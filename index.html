@@ -1994,8 +1994,8 @@ function upcoming(days) {
   const t = todayStr(), nm = new Date().getHours() * 60 + new Date().getMinutes(), out = [], evs = expandEvents();
   for (let i = 0; i <= days; i++) {
     const day = addDays(t, i);
-    for (const e of evs) { if (e.date !== day || absentOfEvent(e)) continue; const s0 = toMin(e.time); if (i === 0 && s0 != null && s0 <= nm) continue; out.push({ date: day, s: s0 == null ? -1 : s0, title: e.title, imp: impOfEvent(e) === 'high' || e.kind === '마감', kind: 'e', id: e.id }); }
-    for (const g of [...gAllDayOn(day), ...gOn(day)]) { if (absentOfG(g)) continue; if (i === 0 && !g.allDay && g.s <= nm) continue; out.push({ date: day, s: g.allDay ? -1 : g.s, title: g.title, imp: impOfG(g) === 'high', kind: 'g', id: gKey(g) }); }
+    for (const e of evs) { if (e.date !== day || absentOfEvent(e)) continue; const s0 = toMin(e.time); if (i === 0 && s0 != null && s0 <= nm) continue; out.push({ date: day, s: s0 == null ? -1 : s0, title: e.title, imp: impOfEvent(e) === 'high' || e.kind === '마감', kind: 'e', id: e.id, rk: e.occ ? 'e:' + e.id : '' }); }
+    for (const g of [...gAllDayOn(day), ...gOn(day)]) { if (absentOfG(g)) continue; if (i === 0 && !g.allDay && g.s <= nm) continue; out.push({ date: day, s: g.allDay ? -1 : g.s, title: g.title, imp: impOfG(g) === 'high', kind: 'g', id: gKey(g), rk: g.recurring ? 'g:' + (g.rid || g.title) : '' }); }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.s - b.s);
 }
@@ -2066,12 +2066,16 @@ function normDate(t) {
 }
 function ddayDlg() {
   const pins = ddayPins(), up = upcoming(180);
-  const seen = new Set(), opts = up.filter(x => { const k = x.date + x.title; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 80);
+  // a series that comes back within a week (weekly or daily repeats) is not a D-day candidate; monthly / yearly ones stay
+  const occ = {}; for (const x of up) if (x.rk) (occ[x.rk] = occ[x.rk] || []).push(x.date);
+  const weekly = new Set(Object.keys(occ).filter(k => { const d = [...new Set(occ[k])].sort(); return d.some((v, i) => i && diff(v) - diff(d[i - 1]) <= 7); }));
+  const pinned = new Set(pins.map(p => p.date + '|' + p.title));
+  const seen = new Set(), opts = up.filter(x => { if (x.rk && weekly.has(x.rk)) return false; const k = x.date + x.title; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 80);
   $('dlgRoot').innerHTML = `<div class="scrim" data-act="closeDlg"></div><div class="dlg"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT">
     <h3 id="dlgT">${ic('flag')}D-day 지정</h3>
     <span class="count">직접 고른 날짜만 나오고, 가까운 날부터 차례로 보입니다. 지난 날짜는 맨 아래로 갑니다.</span>
     <div class="ddpins">${pins.length ? pins.map((x, i) => { const n = diff(x.date); return `<div class="ddpin"><b>${n === 0 ? 'D-day' : n < 0 ? 'D+' + -n : 'D-' + n}</b><span>${esc(fmtShort(x.date))} · ${esc(x.title)}</span><button class="btn small" type="button" data-act="ddayDel" data-i="${i}" aria-label="${esc(x.title)} 빼기">빼기</button></div>`; }).join('') : '<div class="count">아직 지정한 날짜가 없습니다.</div>'}</div>
-    <label>내 일정에서 골라 추가<select class="field" id="ddPick"><option value="">— 고르세요 —</option>${opts.map((x, i) => `<option value="${i}">${esc(fmtShort(x.date))} · ${esc(x.title.slice(0, 40))}${x.imp ? ' ★' : ''}</option>`).join('')}</select></label>
+    <label>내 일정에서 골라 추가<select class="field" id="ddPick"><option value="">— 고르세요 —</option>${opts.map((x, i) => { const on = pinned.has(x.date + '|' + x.title); return `<option value="${i}" ${on ? 'disabled' : ''}>${on ? '✓ ' : ''}${esc(fmtShort(x.date))} · ${esc(x.title.slice(0, 40))}${x.imp ? ' ★' : ''}${on ? ' (추가됨)' : ''}</option>`; }).join('')}</select></label>
     <div class="count">또는 직접 적어 추가</div>
     <div class="row"><input class="field" type="date" id="ddDate" style="width:auto"><input class="field" id="ddTitle" placeholder="이름 (예: 성적 입력 마감)" style="flex:1"><button class="btn primary" type="button" data-act="ddaySave">추가</button></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-act="closeDlg">닫기</button></div></div></div>`;
