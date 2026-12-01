@@ -4736,8 +4736,11 @@ function dayPeek(day) {
   // a peek lasts while the finger is down
   const lift = () => { if (st) cancel(); document.documentElement.classList.remove('calhold'); if (UI.dlg === 'peek') { try { getSelection().removeAllRanges(); } catch {} } if (UI.dlg === 'peek') { $('dlgRoot').innerHTML = ''; UI.dlg = null; } };
   document.addEventListener('pointerup', lift, true);
-  document.addEventListener('pointercancel', lift, true);
-  document.addEventListener('touchend', lift, true);
+  // moving the finger can make the browser cancel the pointer (it starts scrolling): that is not a lift while the peek is open
+  document.addEventListener('pointercancel', () => { if (UI.dlg !== 'peek') lift(); }, true);
+  document.addEventListener('touchend', e => { if (UI.dlg === 'peek' && e.touches && e.touches.length) return; lift(); }, true);
+  // while the peek is open the page does not scroll under the finger
+  document.addEventListener('touchmove', e => { if (UI.dlg === 'peek' && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
   // no iPhone selection, magnifier or menu from a hold on the calendar or its peek
   for (const ev of ['selectstart', 'contextmenu']) document.addEventListener(ev, e => { if (document.documentElement.classList.contains('calhold') || UI.dlg === 'peek' || (e.target.closest && e.target.closest('#cal'))) e.preventDefault(); }, true);
   document.addEventListener('selectionchange', () => { if (UI.dlg === 'peek' || document.documentElement.classList.contains('calhold')) { try { const s = getSelection(); s.rangeCount && !s.isCollapsed && s.removeAllRanges(); } catch {} } });
