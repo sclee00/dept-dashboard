@@ -1215,6 +1215,49 @@ const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: 
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
 const LISTS = ['ddayPins', 'snippets', 'contacts'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
+/* lists shared between devices item by item (D-day): each device remembers which items it last had in common with the shared file,
+   so an item added on one device is added on the other, and one removed on one device is removed on the other.
+   With nothing in common yet (first time, or older data) both are kept and I am asked which to keep. */
+const LIST_KEY = { ddayPins: x => x && isDate(x.date) ? x.date + '|' + String(x.title || '') : '' };
+function listBase() { try { return JSON.parse(localStorage.getItem('dashListBase') || '{}') || {}; } catch { return {}; } }
+function listBaseSave() { try { const b = listBase(); for (const k of Object.keys(LIST_KEY)) b[k] = lst(k).map(LIST_KEY[k]).filter(Boolean); localStorage.setItem('dashListBase', JSON.stringify(b)); } catch {} }
+function listMerge(k, cur, o) {
+  const key = LIST_KEY[k], t = todayStr(), live = x => key(x) && !(k === 'ddayPins' && x.date < t);
+  const mine = cur.v.filter(live), theirs = o.v.filter(live), mk = new Set(mine.map(key)), tk = new Set(theirs.map(key));
+  if (mk.size === tk.size && [...mk].every(x => tk.has(x))) { if ((o.u || 0) > (cur.u || 0)) { S.lists = { ...S.lists, [k]: o }; return true; } return false; }
+  const b = listBase()[k], out = [];
+  if (!Array.isArray(b)) {
+    // nothing in common yet: keep both for now and ask
+    const onlyMine = mine.filter(x => !tk.has(key(x))), onlyTheirs = theirs.filter(x => !mk.has(key(x)));
+    out.push(...mine, ...onlyTheirs);
+    UI.listAsk = { k, mine, theirs, onlyMine, onlyTheirs };
+    setTimeout(listAskShow, 600);
+  } else {
+    const bk = new Set(b);
+    for (const x of mine) if (tk.has(key(x)) || !bk.has(key(x))) out.push(x);          // kept, or added here
+    for (const x of theirs) if (!mk.has(key(x)) && !bk.has(key(x))) out.push(x);       // added on the other device
+  }
+  out.sort((a, c) => String(a.date).localeCompare(String(c.date)));
+  const same = out.length === cur.v.length && out.every((x, i) => key(x) === key(cur.v[i]));
+  if (same) return false;
+  S.lists = { ...S.lists, [k]: { v: out, u: Math.max(cur.u || 0, o.u || 0) } };
+  return true;
+}
+function listAskShow() {
+  const q = UI.listAsk; if (!q) return;
+  if (UI.dlg && UI.dlg !== 'listAsk') { clearTimeout(listAskShow.t); listAskShow.t = setTimeout(listAskShow, 3000); return; }
+  const row = x => `<div class="ddpin"><b>${esc(fmtShort(x.date))}</b><span>${esc(x.title)}</span></div>`;
+  $('dlgRoot').innerHTML = `<div class="scrim"></div><div class="dlg"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h3 id="dlgT">${ic('flag')}D-day가 기기마다 다릅니다</h3>
+    <span class="count">이 기기와 다른 기기(아이폰·PC)의 D-day 목록이 서로 맞지 않습니다. 어떻게 할까요?</span>
+    ${q.onlyMine.length ? `<b class="count" style="margin-top:.4rem">이 기기에만 있는 것</b><div class="ddpins">${q.onlyMine.map(row).join('')}</div>` : ''}
+    ${q.onlyTheirs.length ? `<b class="count" style="margin-top:.4rem">다른 기기에만 있는 것</b><div class="ddpins">${q.onlyTheirs.map(row).join('')}</div>` : ''}
+    <div class="row" style="flex-wrap:wrap;justify-content:flex-end;gap:.4rem;margin-top:.6rem">
+      <button class="btn primary" type="button" data-act="listAsk" data-c="both">합치기 (둘 다 유지)</button>
+      <button class="btn" type="button" data-act="listAsk" data-c="mine">이 기기 것만 남기기</button>
+      <button class="btn" type="button" data-act="listAsk" data-c="theirs">다른 기기 것만 남기기</button></div></div></div>`;
+  UI.dlg = 'listAsk';
+}
 function lstSet(k, v) { S.lists = { ...(S.lists || {}), [k]: { v, u: Date.now() } }; changed(); }
 const UI = { view: 'weeks', wOff: 0, tf: 'open', mf: 'open', month: null, selDay: null, rail: 'day', dayForm: null, prefill: null, finder: null, bd: null, dlg: null, cap: 9, openId: null, edits: {}, analyzeCtl: null, draftCtl: null, confirmDel: false };
 
@@ -2836,7 +2879,7 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 function deepMerge(t, s) { for (const k of Object.keys(s)) { if (isObj(s[k]) && isObj(t[k])) deepMerge(t[k], s[k]); else t[k] = s[k]; } }
 function snapshot() { return { app: 'dept-dashboard', version: 2, savedAt: new Date().toISOString(), settings: S.settings, settingsU: S.settingsU || 0, lists: S.lists || {}, tasks: S.tasks, events: S.events, emails: S.emails, blocks: S.blocks, marks: S.marks, deleted: S.deleted, hist: S.hist || { entries: [] }, gcache: gCacheObj() }; }
 function dataOnly(d) { const o = {}; for (const c of COLS) o[c] = (d && d[c]) || []; o.settings = d && d.settings; o.deleted = d && d.deleted; o.hist = d && d.hist; o.lists = d && d.lists; return JSON.stringify(o); }
-function mergeIn(r) {
+function mergeIn(r, fromFile) {
   if (!isObj(r)) return false;
   let changed = false;
   for (const col of COLS) {
@@ -2858,7 +2901,13 @@ function mergeIn(r) {
     S.settings = { ...DEFAULTS, ...r.settings }; S.settingsU = r.settingsU; changed = true;
     if (conn && !(S.settings.gasUrl && S.settings.gasKey)) { S.settings.gasUrl = conn.u; S.settings.gasKey = conn.k; }
   }
-  if (isObj(r.lists)) for (const k of LISTS) { const o = r.lists[k], cur = (S.lists || {})[k]; if (o && Array.isArray(o.v) && (o.u || 0) > ((cur && cur.u) || 0)) { S.lists = { ...(S.lists || {}), [k]: o }; changed = true; } }
+  if (isObj(r.lists)) for (const k of LISTS) {
+    const o = r.lists[k], cur = (S.lists || {})[k];
+    if (!o || !Array.isArray(o.v)) continue;
+    if (fromFile && LIST_KEY[k] && cur && Array.isArray(cur.v)) { if (listMerge(k, cur, o)) changed = true; continue; }
+    if ((o.u || 0) > ((cur && cur.u) || 0)) { S.lists = { ...(S.lists || {}), [k]: o }; changed = true; }
+  }
+  if (fromFile) listBaseSave();
   if (r.gcache && gCacheAdopt(r.gcache)) changed = true;
   if (r.hist && histMerge(r.hist)) changed = true;
   if (changed) setTimeout(applyLock, 0);
@@ -2934,13 +2983,13 @@ async function gasSync() {
       let remote = null; try { remote = JSON.parse(j.data); } catch {}
       if (remote && typeof remote === 'object') {
         const before = dataOnly(remote);
-        if (mergeIn(remote)) renderAll();
+        if (mergeIn(remote, true)) renderAll();
         if (dataOnly(snapshot()) !== before || (G.changedAt || 0) > ((remote.gcache && remote.gcache.changedAt) || 0)) DRIVE.dirty = true;
         cacheLocal();
       }
     } else if (!j.exists) DRIVE.dirty = true;
     DRIVE.remoteMod = j.modified; DRIVE.where = j.where || DRIVE.where;
-    if (DRIVE.dirty) { DRIVE.dirty = false; const w = await gasPost({ action: 'dataPut', data: JSON.stringify(snapshot()) }); DRIVE.remoteMod = w.modified; DRIVE.where = w.where || DRIVE.where; }
+    if (DRIVE.dirty) { DRIVE.dirty = false; const w = await gasPost({ action: 'dataPut', data: JSON.stringify(snapshot()) }); listBaseSave(); DRIVE.remoteMod = w.modified; DRIVE.where = w.where || DRIVE.where; }
     DRIVE.state = 'ok'; DRIVE.last = Date.now();
   } catch (e) {
     DRIVE.state = e && (e.code === 'action' || /오래된 버전/.test(e.message || '')) ? 'gasold' : 'error'; DRIVE.dirty = true;
@@ -2961,7 +3010,7 @@ async function syncNow() {
       try { remote = JSON.parse(await f.text()); } catch { remote = null; }
       if (remote && typeof remote === 'object') {
         const before = dataOnly(remote);
-        if (mergeIn(remote)) renderAll();
+        if (mergeIn(remote, true)) renderAll();
         if (dataOnly(snapshot()) !== before || (G.changedAt || 0) > ((remote.gcache && remote.gcache.changedAt) || 0)) DRIVE.dirty = true;
         cacheLocal();
         DRIVE.remoteMod = f.lastModified;
@@ -2974,7 +3023,7 @@ async function syncNow() {
         DRIVE.dirty = false;
         const w = await fh.createWritable(); await w.write(JSON.stringify(snapshot(), null, 1)); await w.close();
         DRIVE.remoteMod = (await fh.getFile()).lastModified;
-        dailyBackup();
+        dailyBackup(); listBaseSave();
       }
       DRIVE.state = 'ok'; DRIVE.last = Date.now();
       setTimeout(() => linkPhoneFile(false), 2000);
@@ -3835,7 +3884,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -6839,6 +6888,15 @@ document.addEventListener('click', async ev0 => {
         lstSet('snippets', snippets); $('dlgRoot').innerHTML = ''; UI.dlg = null; renderHeader(); toast(`상용구 ${snippets.length}개를 저장했습니다.`); return;
       }
       case 'ddayEdit': ddayDlg(); return;
+      case 'listAsk': {
+        const q = UI.listAsk; UI.listAsk = null; $('dlgRoot').innerHTML = ''; UI.dlg = null; if (!q) return;
+        const c = el.dataset.c, key = LIST_KEY[q.k];
+        if (c === 'both') { toast('두 기기의 D-day를 합쳤습니다.'); lstSet(q.k, lst(q.k)); return; }
+        const keep = new Set((c === 'mine' ? q.mine : q.theirs).map(key)), extra = new Set([...q.onlyMine, ...q.onlyTheirs].map(key));
+        lstSet(q.k, lst(q.k).filter(x => !extra.has(key(x)) || keep.has(key(x))));
+        toast(c === 'mine' ? '이 기기의 D-day만 남겼습니다. 다른 기기에도 그대로 반영됩니다.' : '다른 기기의 D-day로 맞췄습니다.');
+        return;
+      }
       case 'gGone': { el.disabled = true; try { await gGoneCheck(true); } finally { el.disabled = false; } return; }
       case 'cmdImp': { cmdSync(); const a = UI.cmd && UI.cmd.actions[+el.dataset.i]; if (a) { a.imp = a.imp === 'high' ? 'normal' : 'high'; cmdRedraw(); } return; }
       case 'cmdIcon': cmdSync(); cmdIconDlg(el.dataset.i); return;
@@ -7725,7 +7783,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
