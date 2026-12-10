@@ -2212,6 +2212,7 @@ function renderFocus() {
     const n = diff(e.date);
     // today's timed events that have already ended are not shown here
     if (n === 0 && !e.span && toMin(e.time) != null && evEnd(e) <= nowM0) continue;
+    if (offE(e)) continue; // 완료 · 취소 · 불참
     const act = `data-act="pickDay" data-day="${e.date}"`;
     if (impOfEvent(e) === 'high' && !e.span && n >= 0 && n <= 3) { items.push({ sc: n === 0 ? 95 : n === 1 ? 86 : 74, why: `중요 · ${n === 0 ? '오늘' : n === 1 ? '내일' : 'D-' + n}${e.time ? ' ' + e.time : ''}`, title: e.title, icon: e.kind === '마감' ? '마감' : e.kind || '학사', act }); continue; }
     if (n === 0 && !e.span) items.push({ sc: 90, why: `오늘 ${e.kind || '일정'}${e.time ? ' · ' + e.time : ''}`, title: e.title, icon: e.kind || '학사', act });
@@ -2220,8 +2221,8 @@ function renderFocus() {
     else if (e.kind === '마감' && n > 1 && n <= 3) items.push({ sc: 75, why: `마감 D-${n}`, title: e.title, icon: '마감', act });
   }
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
-  for (let k = 1; k <= 3; k++) for (const g of [...gOn(addDays(todayStr(), k)), ...gAllDayOn(addDays(todayStr(), k))]) if (impOfG(g) === 'high') items.push({ sc: k === 1 ? 84 : 72, why: `중요 · ${k === 1 ? '내일' : 'D-' + k}${g.time ? ' ' + g.time : ''} · 구글`, title: g.title, icon: 'gcal', act: `data-act="pickDay" data-day="${addDays(todayStr(), k)}"` });
-  for (const g of gOn(todayStr())) if (g.e > nowM) items.push({ sc: impOfG(g) === 'high' ? 93 : g.s - nowM < 90 ? 86 : 64, why: `오늘 ${g.time} · 구글`, title: g.title, icon: 'gcal', act: `data-act="pickDay" data-day="${g.date}"` });
+  for (let k = 1; k <= 3; k++) for (const g of [...gOn(addDays(todayStr(), k)), ...gAllDayOn(addDays(todayStr(), k))]) if (impOfG(g) === 'high' && !offG(g)) items.push({ sc: k === 1 ? 84 : 72, why: `중요 · ${k === 1 ? '내일' : 'D-' + k}${g.time ? ' ' + g.time : ''} · 구글`, title: g.title, icon: 'gcal', act: `data-act="pickDay" data-day="${addDays(todayStr(), k)}"` });
+  for (const g of gOn(todayStr())) if (g.e > nowM && !offG(g)) items.push({ sc: impOfG(g) === 'high' ? 93 : g.s - nowM < 90 ? 86 : 64, why: `오늘 ${g.time} · 구글`, title: g.title, icon: 'gcal', act: `data-act="pickDay" data-day="${g.date}"` });
   const nAsk = S.emails.filter(askIgnore).length;
   if (nAsk) items.push({ sc: 40, why: '상관없어 보이는 메일', title: `무시할지 확인 ${nAsk}통`, icon: 'ban', act: 'data-act="gotoMf" data-mf="ask"' });
   items.sort((a, b) => b.sc - a.sc);
