@@ -2024,8 +2024,8 @@ function nextEvent() {
   const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
   for (let i = 0; i <= 14; i++) {
     const day = addDays(todayStr(), i);
-    const list = [...localTimedOn(day).filter(x => x.ev.kind !== '마감' && !absentOfEvent(x.ev)).map(x => ({ s: x.s, e: x.e, title: x.ev.title, kind: 'e', id: x.ev.id, place: x.ev.place || x.ev.location || '' })),
-      ...gOn(day).filter(g => !absentOfG(g)).map(g => ({ s: g.s, e: g.e, title: g.title, kind: 'g', id: gKey(g), place: g.location || '' }))]
+    const list = [...localTimedOn(day).filter(x => x.ev.kind !== '마감' && !offE(x.ev)).map(x => ({ s: x.s, e: x.e, title: x.ev.title, kind: 'e', id: x.ev.id, place: x.ev.place || x.ev.location || '' })),
+      ...gOn(day).filter(g => !offG(g)).map(g => ({ s: g.s, e: g.e, title: g.title, kind: 'g', id: gKey(g), place: g.location || '' }))]
       .filter(x => i > 0 || x.e > nm).sort((a, b) => a.s - b.s);
     if (list.length) return { day, ...list[0], now: i === 0 && list[0].s <= nm };
   }
@@ -2037,8 +2037,8 @@ function upcoming(days) {
   const t = todayStr(), nm = new Date().getHours() * 60 + new Date().getMinutes(), out = [], evs = expandEvents();
   for (let i = 0; i <= days; i++) {
     const day = addDays(t, i);
-    for (const e of evs) { if (e.date !== day || absentOfEvent(e)) continue; const s0 = toMin(e.time); if (i === 0 && s0 != null && s0 <= nm) continue; out.push({ date: day, s: s0 == null ? -1 : s0, title: e.title, imp: impOfEvent(e) === 'high' || e.kind === '마감', kind: 'e', id: e.id, rk: e.occ ? 'e:' + e.id : '' }); }
-    for (const g of [...gAllDayOn(day), ...gOn(day)]) { if (absentOfG(g)) continue; if (i === 0 && !g.allDay && g.s <= nm) continue; out.push({ date: day, s: g.allDay ? -1 : g.s, title: g.title, imp: impOfG(g) === 'high', kind: 'g', id: gKey(g), rk: g.recurring ? 'g:' + (g.rid || g.title) : '' }); }
+    for (const e of evs) { if (e.date !== day || offE(e)) continue; const s0 = toMin(e.time); if (i === 0 && s0 != null && s0 <= nm) continue; out.push({ date: day, s: s0 == null ? -1 : s0, title: e.title, imp: impOfEvent(e) === 'high' || e.kind === '마감', kind: 'e', id: e.id, rk: e.occ ? 'e:' + e.id : '' }); }
+    for (const g of [...gAllDayOn(day), ...gOn(day)]) { if (offG(g)) continue; if (i === 0 && !g.allDay && g.s <= nm) continue; out.push({ date: day, s: g.allDay ? -1 : g.s, title: g.title, imp: impOfG(g) === 'high', kind: 'g', id: gKey(g), rk: g.recurring ? 'g:' + (g.rid || g.title) : '' }); }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.s - b.s);
 }
@@ -2053,7 +2053,7 @@ function ddayPins() {
 // D-day card: only the dates I add myself
 function ddayList() {
   const t = todayStr(), out = [];
-  for (const pin of ddayPins()) out.push({ date: pin.date, title: pin.title, pin: true });
+  for (const pin of ddayPins()) if (!ddayOff(pin)) out.push({ date: pin.date, title: pin.title, pin: true });
   return out.sort((a, b) => ((a.date < t) - (b.date < t)) || (a.date < t ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
 }
 function renderWidgets() {
@@ -4624,6 +4624,13 @@ function statusOfG(g) {
 }
 function absentOfEvent(e) { const st = statusOfE(e); return st === 'absent' || st === 'cancel'; }
 function absentOfG(g) { const st = statusOfG(g); return st === 'absent' || st === 'cancel'; }
+// not coming up any more: 완료 as well as 취소 · 불참 (for 남은 일정 / 다음 일정 / D-day)
+const offE = e => absentOfEvent(e) || statusOfE(e) === 'done', offG = g => absentOfG(g) || statusOfG(g) === 'done';
+// a D-day whose event on that day is marked 완료 (or 취소 · 불참) is not shown; it comes back if the mark is taken off
+function ddayOff(d) {
+  const t = stripSt(d.title).trim(); if (!t || !isDate(d.date)) return false;
+  return expandEvents().some(e => e.date === d.date && stripSt(e.title).trim() === t && offE(e)) || [...gAllDayOn(d.date), ...gOn(d.date)].some(g => stripSt(g.title).trim() === t && offG(g));
+}
 const stCls = st => st ? ' st-' + st + (st === 'cancel' || st === 'absent' ? ' absent' : '') : '';
 const statusBtn = (st, attr) => `<button class="impbtn stbtn ${st ? 'on st-' + st : ''}" type="button" data-act="stOpen" ${attr} title="완료·취소·불참 표시 (구글 캘린더 제목에도 붙습니다)" aria-label="상태: ${st ? ST_KO[st] : '표시 없음'}">${ic(st === 'done' ? 'check' : 'ban')}${st ? ST_KO[st] : '상태'}</button>`;
 async function statusPick(kind, key, date) {

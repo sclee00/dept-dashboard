@@ -100,9 +100,10 @@ async function loadData(fromDay, toDay, noCache) {
   const marks = {};
   for (const m of D.marks || []) { if (m && /^g:/.test(m.id || "")) marks[String(m.id).slice(2)] = m; } // "g:<event id>:<date>"
   // my own events (the ones made in the dashboard)
-  const gIds = new Set();
+  const gIds = new Set(), offKeys = new Set(), stripSt = t => String(t || '').replace(/^\s*\((완료|취소|불참)\)\s*/, '').trim();
   for (const e of D.events || []) {
-    if (!e || !e.date || e.absent || e.status === "absent" || e.status === "cancel" || e.status === "cancelled") continue;
+    if (e && e.date && (e.absent || ["absent", "cancel", "cancelled", "done"].includes(e.status))) offKeys.add(e.date + "|" + stripSt(e.title));
+    if (!e || !e.date || e.absent || e.status === "absent" || e.status === "cancel" || e.status === "cancelled" || e.status === "done") continue;
     if (e.googleId && e.googleId !== "pushed") gIds.add(e.googleId);
     const end = e.endDate && e.endDate > e.date ? e.endDate : e.date;
     if (end < today || e.date > until) continue;
@@ -129,6 +130,9 @@ async function loadData(fromDay, toDay, noCache) {
           if (o.endDate > o.date) o.s = null; // shown as a span
         }
         const mk = marks[x.id + ":" + o.date];
+        // 완료 · 취소 · 불참 are not coming up any more
+        const tagged = /^\s*\((완료|취소|불참)\)/.test(x.summary || ""), markOff = mk && mk.stAt && mk.stAt > Date.parse(x.updated || 0) ? !!mk.st : tagged;
+        if (markOff) { offKeys.add(o.date + "|" + stripSt(x.summary)); continue; }
         items.push({ title: x.summary || "(제목 없음)", ...o, imp: !!(mk && mk.imp === "high"), kind: "", icon: mk && mk.icon && ICONS[mk.icon] ? mk.icon : iconFor(x.summary, "gcal"), tag: tg });
       }
     } catch (e) {}
@@ -140,7 +144,7 @@ async function loadData(fromDay, toDay, noCache) {
     if (seen.has(k)) continue; seen.add(k); list.push(it);
   }
   const lists = D.lists || {};
-  const pins = (lists.ddayPins && Array.isArray(lists.ddayPins.v) ? lists.ddayPins.v : st.ddayPins || []).filter(d => d && d.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const pins = (lists.ddayPins && Array.isArray(lists.ddayPins.v) ? lists.ddayPins.v : st.ddayPins || []).filter(d => d && d.date >= today && !offKeys.has(d.date + "|" + stripSt(d.title))).sort((a, b) => a.date.localeCompare(b.date));
   const mails = (D.emails || []).filter(m => m.status === "open").length;
   const out = { at: Date.now(), events: list, ddays: pins, mails };
   if (!noCache) fm.writeString(cacheFile, JSON.stringify(out));
