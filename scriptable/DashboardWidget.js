@@ -100,7 +100,7 @@ async function loadData(fromDay, toDay, noCache) {
   const marks = {};
   for (const m of D.marks || []) { if (m && /^g:/.test(m.id || "")) marks[String(m.id).slice(2)] = m; } // "g:<event id>:<date>"
   // my own events (the ones made in the dashboard)
-  const gIds = new Set(), offKeys = new Set(), stripSt = t => String(t || '').replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅]\uFE0F?)\s*/, '').trim();
+  const gIds = new Set(), offKeys = new Set(), stripSt = t => String(t || '').replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])\uFE0F?\s*/, '').trim();
   for (const e of D.events || []) {
     const est = e && e.date ? ((e.statusDates || {})[e.date] || e.status) : "";
     if (e && e.date && (e.absent || ["absent", "cancel", "cancelled", "done"].includes(est))) { offKeys.add(e.date + "|" + stripSt(e.title)); continue; }
@@ -132,7 +132,7 @@ async function loadData(fromDay, toDay, noCache) {
         }
         const mk = marks[x.id + ":" + o.date];
         // 완료 · 취소 · 불참 are not coming up any more
-        const tagged = /^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅])/.test(x.summary || ""), markOff = mk && mk.stAt && mk.stAt > (Number(x.updated) || Date.parse(x.updated) || 0) ? !!mk.st : tagged;
+        const tagged = /^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])/.test(x.summary || ""), markOff = mk && mk.stAt && mk.stAt > (Number(x.updated) || Date.parse(x.updated) || 0) ? !!mk.st : tagged;
         if (markOff) { offKeys.add(o.date + "|" + stripSt(x.summary)); continue; }
         items.push({ title: x.summary || "(제목 없음)", ...o, imp: !!(mk && mk.imp === "high"), kind: "", icon: mk && mk.icon && ICONS[mk.icon] ? mk.icon : iconFor(x.summary, "gcal"), tag: tg });
       }
