@@ -4610,17 +4610,17 @@ function highlightRaw(raw, hls) {
   return out.split('\n').map(l => /^\s*(&gt;|>)/.test(l) ? `<span class="hl-quote">${l}</span>` : l).join('\n')
     .replace(/(-{3,}\s*(Original Message|원본 메시지|이어진 메일)[^\n]*)/gi, '<span class="hl-sep">$1</span>');
 }
-/* ---------- event status: 완료 · 취소 · 불참 — dimmed here, "(완료) 제목" on Google ---------- */
+/* ---------- event status: 완료 · 취소 · 불참 — dimmed here, "✓ 제목" on Google ---------- */
 const ST_KO = { done: '완료', cancel: '취소', absent: '불참' };
-const ST_RE = /^\s*\((완료|취소|불참)\)\s*/;
+const ST_RE = /^\s*(?:\((완료|취소|불참)\)|([✓✔☑✅])\uFE0F?)\s*/;  // 완료 is written as a short ✓; older "(완료)" titles are still read
 const ST_OF_KO = { '완료': 'done', '취소': 'cancel', '불참': 'absent' };
 const stripSt = t => String(t || '').replace(ST_RE, '');
-const withSt = (t, st) => (st ? `(${ST_KO[st]}) ` : '') + stripSt(t);
+const withSt = (t, st) => (st === 'done' ? '✓ ' : st ? `(${ST_KO[st]}) ` : '') + stripSt(t);
 function statusOfE(e) { if (!e) return ''; const st = e.occ ? (e.statusDates || {})[e.date] : e.status; return st || (e.absent ? 'absent' : ''); }
 function statusOfG(g) {
   const m = String(g.title || '').match(ST_RE), k = (S.marks || []).find(x => x.id === gKey(g));
   if (k && k.stAt && k.stAt > (g.updated || 0)) return k.st || '';
-  if (m) return ST_OF_KO[m[1]];
+  if (m) return m[2] ? 'done' : ST_OF_KO[m[1]];
   return k && k.absent ? 'absent' : '';
 }
 function absentOfEvent(e) { const st = statusOfE(e); return st === 'absent' || st === 'cancel'; }
@@ -4645,7 +4645,7 @@ async function statusPick(kind, key, date) {
   const live = gasOn() || oauthReady();
   const when = isG ? gWhen(g) : `${fmtShort(e.date)}${e.time ? ' ' + e.time : ''}`;
   const v = await gAsk({ title: '이 일정을 어떻게 표시할까요?', icon: 'check', noLabel: '닫기', rows: [['일정', title], ['언제', when], ...(onGoogle ? [['구글 제목', withSt(title, cur)]] : [])],
-    note: onGoogle ? (live ? '고르면 구글 캘린더 제목 앞에 (완료)·(취소)·(불참)이 붙거나 빠집니다' + (e && e.occ || (g && g.recurring) ? ' (반복 일정은 이 날 것만)' : '') + '. 취소·불참은 빈 시간 계산에서 빠집니다.' : '구글 연결이 없어 대시보드에만 표시합니다.') : '대시보드에만 표시합니다. 취소·불참은 빈 시간 계산에서 빠집니다.',
+    note: onGoogle ? (live ? '고르면 구글 캘린더 제목 앞에 ✓(완료)·(취소)·(불참)이 붙거나 빠집니다' + (e && e.occ || (g && g.recurring) ? ' (반복 일정은 이 날 것만)' : '') + '. 취소·불참은 빈 시간 계산에서 빠집니다.' : '구글 연결이 없어 대시보드에만 표시합니다.') : '대시보드에만 표시합니다. 취소·불참은 빈 시간 계산에서 빠집니다.',
     choices: [['done', '완료'], ['cancel', '취소'], ['absent', '불참'], ['', '표시 없음']].map(([k, l]) => ({ v: k || 'none', label: (cur === k ? '✓ ' : '') + l, primary: k === 'done' && cur !== 'done', off: cur === k })) });
   if (!v) return;
   const st = v === 'none' ? '' : v;
