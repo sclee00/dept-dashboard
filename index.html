@@ -1274,7 +1274,7 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
 /* lists shared between devices item by item (D-day): each device remembers which items it last had in common with the shared file,
    so an item added on one device is added on the other, and one removed on one device is removed on the other.
@@ -3771,6 +3771,14 @@ function scriptableAsk(prompt, title, json, images) {
 }
 const imgOK = () => { const v = bridgeVer(); return v[0] > 1 || (v[0] === 1 && v[1] >= 2); }; // 1.2.1+ uses Gemini's own file input
 async function aiRun(prompt, opts, json) {
+  opts = opts || {};
+  const k = !(opts.images || []).length && !opts.noMemo ? 'm' + strHash((json ? 'J' : 'T') + prompt) : '';
+  if (k) { const m = aiMemo(k); if (m !== undefined) { try { glog('같은 질문이라 전에 받은 답을 씀: ' + (opts.title || '')); } catch {} return m; } }
+  const r = await aiRunRaw(prompt, opts, json);
+  if (k && r != null && (!json || typeof r === 'object')) aiMemo(k, r);
+  return r;
+}
+async function aiRunRaw(prompt, opts, json) {
   // Gemini (web) may otherwise try to act with its own Google Calendar / Gmail extensions instead of answering
   prompt = '(먼저) 이 대화에서는 도구나 확장 기능(Workspace 앱 연결)을 쓰지 말고 텍스트로만 답해 줘.\n\n' + prompt;
   // whatever happens, the answer must stay machine-readable
@@ -6596,7 +6604,7 @@ async function analyzeNew(mode) {
     const r = parseCommand(fixed);
     if (r.sure) renderCmdPreview([r], text, false);
     else if (r.title && (r.date || r.repeat || r.due) && !(r.notes || []).some(n => /찾지 못해/.test(n))) renderCmdPreview([r], text, false, '이렇게 이해했는데 확실하지 않습니다. 다르면 아래 "다르게 이해했어요 · AI에게 맡기기"를 누르세요.');
-    else aiHint('대시보드가 혼자서는 이해하지 못한 명령입니다.');
+    else { const learnt = cmdRuleUse(text); if (learnt && learnt.length) renderCmdPreview(learnt, text, false, '전에 Gemini가 알려 준 방식대로 이해했습니다.'); else aiHint('대시보드가 혼자서는 이해하지 못한 명령입니다.'); }
     return;
   }
   // a pasted schedule (many "MM.DD." lines, not a mail): list it for picking, without AI
@@ -6870,6 +6878,7 @@ async function runCommandAI(text, images) {
   try {
     const j = await sample.json(commandPrompt(text, images.length), { title: images.length ? `캡처에서 일정 찾기 · 그림 ${images.length}장` : '일정 명령 · ' + text.slice(0, 40), images });
     const acts = cleanActions(j && j.actions), note = j && j.note ? String(j.note).slice(0, 1500) : '';
+    if (!images.length && !/지워|지우|삭제|옮겨|미뤄|바꿔|변경|수정/.test(text)) try { cmdRuleLearn(text, acts); } catch {}
     if (!acts.length) { if (note) { st.className = 'status'; st.innerHTML = `<div class="cmdbox"><div class="cmdhead">${ic('chat')}<b>AI의 답</b></div><div class="cmdnote"><span>${esc(note)}</span></div><div class="row"><button class="btn small" type="button" data-act="cmdCancel">닫기</button></div></div>`; } else { st.className = 'status err'; st.textContent = '실행할 내용을 찾지 못했습니다. 조금 더 구체적으로 적어 주세요.'; } return; }
     renderCmdPreview(acts, text, true, note);
   } catch (e) { console.error('command AI', e); st.className = 'status'; st.textContent = e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e); }
@@ -6973,12 +6982,15 @@ async function asCommand(text) {
     try {
       const fixed = normalizeCmd(raw), r = parseCommand(fixed);
       if (r.sure) { const acts = cleanActions([r]); if (acts.length) return asSay('이렇게 넣을까요? 확인하고 실행을 눌러 주세요.', asCard(acts), true); }
+      const learnt = cmdRuleUse(raw);
+      if (learnt && learnt.length) return asSay('전에 Gemini가 알려 준 방식대로 이해했습니다. 확인하고 실행을 눌러 주세요.', asCard(learnt), true);
     } catch {}
   }
   AS.busy = true; asRenderLog();
   try {
     const j = await sample.json(commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40) });
     const acts = cleanActions(j && j.actions), note = j && j.note ? String(j.note).slice(0, 1200) : '';
+    if (!change) try { cmdRuleLearn(raw, acts); } catch {}
     AS.busy = false;
     if (!acts.length) { if (!note) devNoteAdd(raw, 'unclear'); return asSay(note || '무엇을 해야 할지 알아듣지 못했습니다. 조금 다르게 말씀해 주세요. (이 말은 개발 메모에도 적어 두었습니다)'); }
     asSay((note ? note + ' ' : '') + (acts.length > 1 ? `${acts.length}건을 처리할까요?` : '이렇게 처리할까요?') + ' 확인하고 실행을 눌러 주세요.', asCard(acts, note));
@@ -7262,7 +7274,8 @@ async function tripPlan(tr, force) {
   if (c && !force && Date.now() - c.at < 6 * 3600000) return c;
   const plan = { at: Date.now(), ai: (c && c.ai) || null, w: null, rate: null, geo: null };
   // Gemini: where it is, airport → hotel, money, what to bring for this trip
-  if (aiCanRunAlone() && (force || !plan.ai || Date.now() - (c ? c.at : 0) > 86400000)) {
+  if (!force && !plan.ai) { const known = placeAnswer(tr); if (known) plan.ai = known; }
+  if (aiCanRunAlone() && (force || !plan.ai || (!plan.ai.learnt && Date.now() - (c ? c.at : 0) > 86400000))) {
     try {
       const lines = tr.items.map(x => `- ${fmtShort(x.date)}${x.time ? ' ' + x.time + (x.endTime ? '–' + x.endTime : '') : ''} ${x.title}${x.loc ? ' @ ' + x.loc : ''}${x.memo ? ' (메모: ' + x.memo.replace(/\s+/g, ' ').slice(0, 200) + ')' : ''}`).join('\n');
       const j = await sample.json(`곧 출장을 가. 아래는 관련 일정(항공·기차·숙소 등)이야. 내 집(출발지)은 ${tripHome()}이야. ${ctxLine()}
@@ -7275,8 +7288,8 @@ ${lines}
  "toHotel": ["도착 공항/역에서 숙소까지 가는 방법. 교통수단별로 한 줄씩, 소요 시간과 대략 요금 포함. 숙소를 모르면 도심까지"],
  "money": ["돈 준비: 환전 얼마나·어떻게, 카드, 팁 문화, 교통카드 등 (국내면 빈 배열)"],
  "prep": ["이 출장이라서 특히 챙길 것: 비자·ESTA·eTA, 전원 어댑터·전압, 유심/eSIM·로밍, 시차, 현지 주의사항 등"],
- "note": "가장 중요한 한마디 (없으면 null)"}`, { title: '출장 준비 · ' + (tr.dest || tr.items[0].title).slice(0, 30), search: true });
-      if (j && typeof j === 'object') plan.ai = j;
+ "note": "가장 중요한 한마디 (없으면 null)"}`, { title: '출장 준비 · ' + (tr.dest || tr.items[0].title).slice(0, 30), search: true, noMemo: !!force });
+      if (j && typeof j === 'object') { plan.ai = j; try { placeLearn(tr, j); } catch {} }
     } catch (e) { console.warn('trip ai', e); }
   }
   // weather and rate need no AI
@@ -7488,6 +7501,74 @@ function tripItemsDlg() {
     <textarea id="tripItemsTx" rows="12" style="width:100%;margin-top:.5rem">${esc(tripItems().join('\n'))}</textarea>
     <div class="row" style="justify-content:flex-end;gap:.4rem"><button class="btn" type="button" data-act="closeDlg">닫기</button><button class="btn primary" type="button" data-act="tripItemsSave">저장</button></div></div></div>`;
   UI.dlg = 'tripItems';
+}
+/* ---------- Gemini에게 같은 것을 두 번 묻지 않기 ----------
+   1) the same question (same prompt) within two weeks gets the stored answer;
+   2) rules learnt from Gemini's answers, kept in the data file for every device (lists.aiRules):
+      - a command like "다음 주 화요일 3시 학과장 면담 추가해": what it makes (title, kind, length) for that wording,
+        so the next "금요일 2시 학과장 면담 넣어 줘" is done here, with the date and time read locally;
+      - facts about a place (where it is, currency, visa, money, airport → hotel, home → airport). */
+const strHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); };
+function aiMemo(k, v) {
+  try {
+    const o = JSON.parse(localStorage.getItem('dashAiMemo') || '{}') || {};
+    if (v === undefined) { const x = o[k]; return x && Date.now() - x.at < 14 * 86400000 ? x.v : undefined; }
+    const str = JSON.stringify(v); if (str.length > 60000) return;
+    o[k] = { at: Date.now(), v };
+    const ks = Object.keys(o).sort((a, b) => o[a].at - o[b].at); while (ks.length > 150) delete o[ks.shift()];
+    localStorage.setItem('dashAiMemo', JSON.stringify(o));
+  } catch {}
+}
+const aiRules = () => lst('aiRules');
+function aiRuleSet(match, rule) {
+  const v = aiRules().filter(x => !match(x)).slice(-299);
+  v.push({ ...rule, at: nowISO() }); lstSet('aiRules', v);
+}
+// "다음 주 화요일 3시 학과장 면담 추가해" → "{D}{T}학과장면담{V}"
+function cmdTpl(text) {
+  return String(text).replace(/\s+/g, '')
+    .replace(/(이번|다음|다다음)?주?(월|화|수|목|금|토|일)요일/g, '{D}').replace(/오늘|내일|모레|글피/g, '{D}').replace(/\d{1,2}월\d{1,2}일|\d{1,2}[./]\d{1,2}|\d{1,2}일/g, '{D}')
+    .replace(/(오전|오후|아침|저녁|낮|밤)?\d{1,2}시(반|\d{1,2}분)?(부터|에)?(~|-|부터)?(\d{1,2}시(반|\d{1,2}분)?(까지)?)?|\d{1,2}:\d{2}(~\d{1,2}:\d{2})?/g, '{T}')
+    .replace(/(을|를)?(추가|넣어|등록|잡아|만들어)(해)?(줘|주세요|줄래|해줘|둬)?\.?$/, '{V}').replace(/(\{D\})+/g, '{D}').replace(/(\{T\})+/g, '{T}');
+}
+function cmdRuleLearn(raw, acts) {
+  if (acts.length !== 1) return; const a = acts[0]; if (!['event', 'task', 'block'].includes(a.type) || a.repeat) return;
+  const tpl = cmdTpl(raw); if (!/\{V\}/.test(tpl) && !/\{D\}|\{T\}/.test(tpl)) return;
+  const dur = a.time && a.endTime ? toMin(a.endTime) - toMin(a.time) : 0;
+  aiRuleSet(x => x.type === 'cmd' && x.tpl === tpl, { type: 'cmd', tpl, kind: a.kind || '', title: a.title, dur: dur > 0 ? dur : 0, allDay: !!a.allDay, t: a.type, imp: !!a.impSuggest, loc: a.location || '' });
+}
+// a command whose wording Gemini has already explained: dates and times read here, the rest from the rule
+function cmdRuleUse(raw) {
+  const tpl = cmdTpl(raw), rule = aiRules().find(x => x.type === 'cmd' && x.tpl === tpl); if (!rule) return null;
+  let r; try { r = parseCommand(normalizeCmd(raw)); } catch { return null; }
+  const date = r.date || r.due || '', time = rule.allDay ? '' : r.time || '';
+  if (!date && rule.t !== 'task') return null;
+  if (/\{T\}/.test(tpl) && !time && !rule.allDay) return null;
+  const endTime = time ? (/까지|~|\d\s*-\s*\d/.test(raw) && r.endTime && toMin(r.endTime) > toMin(time) ? r.endTime : fromMin(Math.min(toMin(time) + (rule.dur || 60), 1439))) : '';
+  return cleanActions([{ type: rule.t || 'event', title: rule.title, date, time, endTime, allDay: rule.allDay || !time, due: rule.t === 'task' ? date : null, kind: rule.kind || undefined, important: rule.imp, location: rule.loc || undefined }]);
+}
+// places: what Gemini said about a city / an airport / a hotel route
+const placeKey = s => String(s || '').toLowerCase().replace(/[\s·,()]/g, '').replace(/(국제)?공항|시$|역$/g, '');
+function placeLearn(tr, a) {
+  if (!a || !(a.city || a.cityEn)) return;
+  const keys = [...new Set([a.city, a.cityEn, tr.dest].filter(Boolean).map(placeKey))];
+  aiRuleSet(x => x.type === 'place' && x.keys && x.keys.some(k => keys.includes(k)), { type: 'place', keys, city: a.city, cityEn: a.cityEn, country: a.country, domestic: a.domestic, lat: a.lat, lon: a.lon, currency: a.currency, arrive: a.arrive, money: a.money || [], prep: a.prep || [], note: a.note || null });
+  if (a.hotel && a.toHotel && a.toHotel.length) aiRuleSet(x => x.type === 'route' && x.key === placeKey(a.hotel), { type: 'route', key: placeKey(a.hotel), hotel: a.hotel, arrive: a.arrive, toHotel: a.toHotel });
+  const f = a.flight; if (f && f.airport && +f.homeMin) aiRuleSet(x => x.type === 'airport' && x.key === placeKey(f.airport) && x.home === tripHome(), { type: 'airport', key: placeKey(f.airport), airport: f.airport, home: tripHome(), homeMin: +f.homeMin, how: f.how || '' });
+}
+// a trip to a place already learnt: everything but the flight time comes from the rules
+function placeAnswer(tr) {
+  const keys = [tr.dest, ...tr.items.map(x => x.title)].filter(Boolean);
+  const pl = aiRules().find(x => x.type === 'place' && x.keys && x.keys.some(k => k && keys.some(s => placeKey(s).includes(k))));
+  if (!pl) return null;
+  const hotelItem = tr.items.find(x => /호텔|hotel|숙소|airbnb|체크인/i.test(x.title));
+  const route = hotelItem && aiRules().find(x => x.type === 'route' && (placeKey(hotelItem.title + hotelItem.loc).includes(x.key)));
+  if (hotelItem && !route) return null; // a new hotel: ask once
+  const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /항공|비행|flight|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && (x.icon === 'plane' || /항공|비행|flight/i.test(x.title)));
+  let flight = null;
+  if (fl) { const apName = /김포/.test(fl.title) ? '김포공항' : /인천|ICN/i.test(fl.title) || pl.domestic === false ? '인천공항' : ''; const ap = aiRules().find(x => x.type === 'airport' && x.home === tripHome() && apName && placeKey(apName).includes(x.key.slice(0, 2)));
+    if (!ap) return null; flight = { date: fl.date, time: fl.time, airport: ap.airport, intl: pl.domestic === false, homeMin: ap.homeMin, how: ap.how }; }
+  return { city: pl.city, cityEn: pl.cityEn, country: pl.country, domestic: pl.domestic, lat: pl.lat, lon: pl.lon, currency: pl.currency, arrive: (route && route.arrive) || pl.arrive, hotel: route ? route.hotel : null, toHotel: route ? route.toHotel : [], money: pl.money, prep: pl.prep, note: pl.note, flight, learnt: true };
 }
 
 /* ---------- actions ---------- */
@@ -8517,7 +8598,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
