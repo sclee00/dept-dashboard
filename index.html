@@ -147,6 +147,11 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .asmic{width:2.8rem;height:2.8rem;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
 .asmic.on{background:var(--red);border-color:var(--red);color:#fff}
 .asbtn{color:var(--accent)!important}
+.asset{max-width:52rem;width:100%;margin:0 auto .4rem;display:flex;flex-direction:column;gap:.4rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;background:var(--surface)}
+.asset input[type=time],.asset input[type=number]{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.15rem .3rem;font:inherit;margin:0 .3rem}
+.asset .chk input[type=time]{width:7.2rem!important;height:auto!important;appearance:auto!important;-webkit-appearance:auto!important}.asset .chk input[type=number]{width:4.2rem!important;height:auto!important}
+.asorb.wake{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent),0 0 40px color-mix(in srgb,var(--accent) 35%,transparent)}
+.aswaketip{margin-top:-.3rem}
 .legend-off #legend{display:none}
 .themegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.45rem}.themecard{display:flex;flex-direction:column;gap:.35rem;align-items:flex-start;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:.45rem;cursor:pointer;font-size:.85rem;text-align:left}.themecard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}.tsw{display:flex;gap:4px;align-items:flex-end;width:100%;height:2.2rem;border-radius:6px;padding:5px;border:1px solid rgb(127 127 127 / .3)}.tsw i{flex:1;height:100%;border-radius:4px}.tsw i+i{flex:.35;height:45%}
 .legend .lgx{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:.8rem;padding:0 .2rem;opacity:.6}.legend .lgx:hover{opacity:1;color:var(--ink)}
@@ -3934,7 +3939,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -6965,10 +6970,11 @@ function asHandle(text) {
   const range = /이번주|일주일|주간/.test(t) ? 'week' : /내일/.test(t) ? 'tomorrow' : /모레/.test(t) ? addDays(todayStr(), 2) : 'today';
   if (!act && /빈시간|비는시간|비어|시간(이)?(되|비|나|있)/.test(t)) return asFree(range === 'today' || range === 'tomorrow' || range === 'week' ? range : 'today');
   if (!act && /제안|추천|챙길|뭐(부터)?해|할(일|게)(뭐|있)|급한|놓친/.test(t)) return asSuggest();
+  if (!act && /주간정리|이번주정리|한주정리|주간요약|다음주(일정|계획|정리)/.test(t)) { const w = asWeekly(/다음주/.test(t)); return asSay(w.text, w.html); }
   if (!act && /브리핑|일정|스케줄|뭐있|알려|요약|어때/.test(t)) return asBrief(range);
   if (/^(되돌려|방금(거|것)?(취소|되돌려)|실행취소)/.test(t)) { doUndo(false).then(() => asSay('방금 한 것을 되돌렸습니다. 다시 하려면 업무모드에서 다시 하기를 누르세요.')); return; }
   if (/^업무모드/.test(t)) return assistClose();
-  if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
+  if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "주간 정리", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
   asCommand(text);
 }
 function asTodayLine() {
@@ -6980,12 +6986,14 @@ function renderAssist() {
   if (!el) { el = document.createElement('section'); el.id = 'assist'; el.className = 'assist'; el.setAttribute('aria-label', '비서모드'); document.body.appendChild(el); }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   el.innerHTML = `<div class="astop"><div class="asmode" role="group" aria-label="화면 모드"><button type="button" data-act="assistClose">${ic('cal')}업무모드</button><button type="button" class="on" aria-pressed="true">${ic('spark')}비서모드</button></div>
+      <button class="btn small ${AS.setOpen ? 'on' : ''}" type="button" data-act="asSetToggle" aria-expanded="${!!AS.setOpen}">${ic('gear')}자동 기능</button>
       <button class="btn small ${asSpeakOn() ? 'on' : ''}" type="button" data-act="asSpeak" aria-pressed="${asSpeakOn()}" title="답을 소리로 읽어 주기">${ic('sound')}${asSpeakOn() ? '말로 읽기 켬' : '말로 읽기 끔'}</button></div>
+    ${AS.setOpen ? asSettingsHtml() : ''}
     <div class="asmain">
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
-      <div class="astoday" id="asToday">${esc(asTodayLine())}</div>
+      <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'}" aria-label="비서에게 말하기"></textarea>
@@ -7000,10 +7008,11 @@ function assistOpen(save = true) {
   renderAssist();
   if (!AS.log.length) asSay('무엇을 도와드릴까요? 일정 브리핑, 추가·삭제, 빈 시간, 챙길 것을 말씀하시면 됩니다.', '', false);
   setTimeout(() => { const i = $('asIn'); if (i && window.innerWidth > 700) i.focus(); }, 50);
+  setTimeout(asWakeStart, 800);
 }
 function assistClose() {
   AS.open = false; document.documentElement.classList.remove('assist-on');
-  LAY.assist = false; saveLayout(); asMicStop();
+  LAY.assist = false; saveLayout(); asMicStop(); asWakeStop();
   try { speechSynthesis.cancel(); } catch {}
   renderAll();
 }
@@ -7015,17 +7024,118 @@ function asMic() {
     const i = $('asIn'); if (i) i.focus(); return;
   }
   if (AS.listening) return asMicStop();
+  if (AS.wake) { AS.wakeNext = ''; const w = AS.wake; AS.wake = null; try { w.abort(); } catch {} }
   try { speechSynthesis.cancel(); } catch {}
   const r = new SR(); AS.rec = r; r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false;
   let fin = '';
   r.onresult = e => { let it = ''; for (let k = e.resultIndex; k < e.results.length; k++) { if (e.results[k].isFinal) fin += e.results[k][0].transcript; else it += e.results[k][0].transcript; } const i = $('asIn'); if (i) i.value = fin + it; };
   r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') asSay('마이크 사용이 막혀 있습니다. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요.', '', false); };
-  r.onend = () => { AS.listening = false; AS.rec = null; renderAssistState(); const i = $('asIn'), v = (fin || (i && i.value) || '').trim(); if (v) { if (i) i.value = ''; asHandle(v); } };
+  r.onend = () => { AS.listening = false; AS.rec = null; renderAssistState(); const i = $('asIn'), v = (fin || (i && i.value) || '').trim(); if (v) { if (i) i.value = ''; asHandle(v); } setTimeout(asWakeStart, 1500); };
   try { r.start(); AS.listening = true; renderAssistState(); } catch { AS.listening = false; }
 }
-function renderAssistState() { const o = $('asOrb'); if (o) o.classList.toggle('listen', AS.listening); const m = document.querySelector('.asmic'); if (m) m.classList.toggle('on', AS.listening); const i = $('asIn'); if (i) i.placeholder = AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'; }
+function renderAssistState() { const o = $('asOrb'); if (o) { o.classList.toggle('listen', AS.listening); o.classList.toggle('wake', !!AS.wake && !AS.listening); } const wl = $('asWakeTip'); if (wl) wl.hidden = !AS.wake; const m = document.querySelector('.asmic'); if (m) m.classList.toggle('on', AS.listening); const i = $('asIn'); if (i) i.placeholder = AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'; }
 document.addEventListener('submit', e => { if (e.target.id !== 'asForm') return; e.preventDefault(); const i = $('asIn'); const v = i.value; i.value = ''; asHandle(v); });
 document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('asForm').requestSubmit(); } });
+/* ---------- 비서모드: things it does by itself (settings per device) ----------
+   아침 브리핑 at a set time, a spoken reminder before each timed event, 주간 정리 on Friday afternoon,
+   and the wake word "비서야" (Chrome / Edge only, while 비서모드 is open). */
+const AS_BOOT = Date.now();
+const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false };
+const asCfg = () => ({ ...AS_DEF, ...(LAY.asCfg || {}) });
+const asSeen = (k, set) => { try { const o = JSON.parse(localStorage.getItem('dashAsSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 3 * 86400000) delete o[x]; localStorage.setItem('dashAsSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
+// a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
+function asNotify(text, html, label) {
+  asSay(text, html);
+  if (!AS.open) toast(`${label || '비서'}: ${text.slice(0, 120)}${text.length > 120 ? '…' : ''}`);
+}
+function asWeekly(next) {
+  const t = todayStr(), d = parse(t), mon = addDays(t, -((d.getDay() + 6) % 7)), parts = [], html = [];
+  // this week so far
+  let n = 0, done = 0, off = 0;
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(mon, i); if (day > t) break;
+    for (const e of expandEvents()) if (e.date === day) { n++; const st = statusOfE(e); if (st === 'done') done++; else if (st) off++; }
+    for (const g of [...gAllDayOn(day), ...gOn(day)]) { n++; const st = statusOfG(g); if (st === 'done') done++; else if (st) off++; }
+  }
+  if (!next) parts.push(`이번 주 일정은 ${n}개였고, 완료 ${done}개${off ? `, 취소·불참 ${off}개` : ''}입니다.`);
+  // next week
+  const nmon = addDays(mon, 7), rows = [];
+  for (let i = 0; i < 7; i++) { const day = addDays(nmon, i), r = asDayList(day, false); if (r.length) { rows.push([day, r]); html.push(`<div class="asday">${fmtShort(day)}</div>` + asListHtml(r)); } }
+  const total = rows.reduce((s, [, r]) => s + r.length, 0), imp = rows.flatMap(([day, r]) => r.filter(x => x.imp).map(x => `${fmtShort(day)} ${x.title}`));
+  parts.push(total ? `다음 주는 일정 ${total}개입니다. ${rows.map(([day, r]) => `${WD[parse(day).getDay()]}요일 ${r.length}개`).join(', ')}.` : '다음 주에는 아직 일정이 없습니다.');
+  if (imp.length) parts.push(`중요 일정: ${imp.slice(0, 4).join(', ')}.`);
+  const dd = ddayList().map(x => ({ ...x, n: diff(x.date) })).filter(x => x.date >= nmon && x.date <= addDays(nmon, 6));
+  if (dd.length) parts.push(`다음 주 디데이: ${dd.map(x => `${fmtShort(x.date)} ${x.title}`).join(', ')}.`);
+  const left = focusItems().filter(f => /답장|전달|할 일/.test(f.why)).slice(0, 3);
+  if (left.length && !next) parts.push(`남은 일: ${left.map(f => f.title).join(', ')}.`);
+  return { text: parts.join(' '), html: html.join('') };
+}
+function asTick() {
+  const c = asCfg(), now = new Date(), t = todayStr(), hm = fromMin(now.getHours() * 60 + now.getMinutes()), nm = now.getHours() * 60 + now.getMinutes();
+  if (!S || !S.events) return;
+  // wait for the Google calendar to come in (or half a minute) before a briefing, so it is not given without them
+  const ready = !['init', 'loading'].includes(G.state) || Date.now() - AS_BOOT > 30000;
+  // 아침 브리핑: at the set time, or later the same morning if the dashboard was opened late
+  if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); asBrief('today'); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
+  // 회의 전 알림
+  if (c.remindOn) {
+    const lead = Math.max(1, +c.remindMin || 10), list = [];
+    for (const e of expandEvents()) { if (e.date !== t || offE(e) || e.span) continue; const s = toMin(e.time); if (s != null) list.push({ k: 'e:' + e.id, s, title: stripSt(e.title), loc: e.location || '' }); }
+    for (const g of gOn(t)) if (!offG(g)) list.push({ k: gKey(g), s: g.s, title: stripSt(g.title), loc: g.loc || '' });
+    for (const x of list) {
+      const left = x.s - nm; if (left < 0 || left > lead) continue;
+      const key = 'rem:' + t + ':' + x.k + ':' + x.s; if (asSeen(key)) continue; asSeen(key, true);
+      asNotify(`${left ? left + '분 뒤' : '지금'} ${x.title}${x.loc ? ', 장소는 ' + x.loc : ''}입니다.`, '', '곧 시작');
+    }
+  }
+  // 주간 정리: Friday afternoon
+  if (ready && c.weekOn && now.getDay() === 5 && hm >= c.weekAt && !asSeen('week:' + t)) { asSeen('week:' + t, true); const w = asWeekly(false); asNotify('주간 정리입니다. ' + w.text, w.html, '주간 정리'); }
+}
+setInterval(() => { try { asTick(); } catch (e) { console.warn('assistant tick', e); } }, 20000);
+setTimeout(() => { try { asTick(); } catch {} }, 4000);
+function asSettingsHtml() {
+  const c = asCfg(), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  return `<div class="asset" id="asSet">
+    <label class="chk"><input type="checkbox" data-as-cfg="briefOn" ${c.briefOn ? 'checked' : ''}> 아침 브리핑 <input type="time" data-as-cfg="briefAt" value="${c.briefAt}"></label>
+    <label class="chk"><input type="checkbox" data-as-cfg="remindOn" ${c.remindOn ? 'checked' : ''}> 일정 시작 <input type="number" min="1" max="120" data-as-cfg="remindMin" value="${c.remindMin}" style="width:4rem">분 전에 알려 주기</label>
+    <label class="chk"><input type="checkbox" data-as-cfg="weekOn" ${c.weekOn ? 'checked' : ''}> 금요일 주간 정리 <input type="time" data-as-cfg="weekAt" value="${c.weekAt}"></label>
+    <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "비서야"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
+    <span class="count">이 기기에만 적용됩니다. 알림은 업무대시보드가 열려 있을 때 나옵니다. 소리는 화면을 한 번 누른 뒤부터 나옵니다.</span></div>`;
+}
+document.addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.asCfg; if (!k) return;
+  const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
+  LAY.asCfg = { ...(LAY.asCfg || {}), [k]: v }; saveLayout();
+  if (k === 'wake') { if (v) asWakeStart(); else asWakeStop(); }
+});
+// wake word: a quiet recogniser that only listens for "비서야" while 비서모드 is open
+function asWakeStop() { const r = AS.wake; AS.wake = null; AS.wakeNext = ''; try { r && r.stop(); } catch {} renderAssistState(); }
+function asWakeStart() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || !asCfg().wake || !AS.open || AS.listening || AS.wake || document.hidden) return;
+  const r = new SR(); AS.wake = r; r.lang = 'ko-KR'; r.continuous = true; r.interimResults = true;
+  r.onresult = e => {
+    for (let k = e.resultIndex; k < e.results.length; k++) {
+      const tx = e.results[k][0].transcript, flat = tx.replace(/\s+/g, '');
+      if (!/비서야|비서님|비서아/.test(flat)) continue;
+      if (!e.results[k].isFinal) { const o = $('asOrb'); if (o) o.classList.add('listen'); continue; }
+      const rest = tx.replace(/^.*?비\s*서\s*(야|님|아)[,.\s]*/, '').trim();
+      AS.wakeNext = rest.length > 2 ? 'say:' + rest : 'mic';
+      try { r.stop(); } catch {}
+      return;
+    }
+  };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { LAY.asCfg = { ...(LAY.asCfg || {}), wake: false }; saveLayout(); asSay('마이크 사용이 막혀 있어 호출어를 껐습니다. 마이크를 허용한 뒤 설정에서 다시 켜 주세요.', '', false); } };
+  r.onend = () => {
+    const next = AS.wakeNext; AS.wake = null; AS.wakeNext = ''; renderAssistState();
+    if (next === 'mic') { asSpeakText('네'); setTimeout(asMic, 350); return; }
+    if (next && next.startsWith('say:')) { asHandle(next.slice(4)); }
+    setTimeout(asWakeStart, 500);
+  };
+  try { r.start(); } catch { AS.wake = null; }
+  renderAssistState();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) asWakeStop(); else setTimeout(asWakeStart, 300); });
 
 /* ---------- actions ---------- */
 function syncTabs() {
@@ -7129,6 +7239,7 @@ document.addEventListener('click', async ev0 => {
       case 'assistClose': assistClose(); return;
       case 'asSpeak': LAY.asSpeak = !asSpeakOn(); saveLayout(); if (!asSpeakOn()) try { speechSynthesis.cancel(); } catch {} renderAssist(); return;
       case 'asChip': asHandle(el.dataset.q); return;
+      case 'asSetToggle': AS.setOpen = !AS.setOpen; renderAssist(); return;
       case 'asMic': asMic(); return;
       case 'asCancel': { const c = el.dataset.c; delete AS.cards[c]; const box = document.querySelector(`[data-card="${c}"]`); if (box) box.outerHTML = '<div class="count">취소했습니다.</div>'; AS.log.forEach(m => { if (m.html && m.html.includes(`data-card="${c}"`)) m.html = '<div class="count">취소했습니다.</div>'; }); return; }
       case 'asApply': {
