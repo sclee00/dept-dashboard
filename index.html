@@ -1274,7 +1274,7 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
 /* lists shared between devices item by item (D-day): each device remembers which items it last had in common with the shared file,
    so an item added on one device is added on the other, and one removed on one device is removed on the other.
@@ -1475,6 +1475,7 @@ const impOfEvent = e => e.imp === 'high' || e.imp === 'normal' ? e.imp : madeAt(
 const gKey = g => `g:${g.id}:${g.date}`;
 function impOfG(g) { const m = (S.marks || []).find(x => x.id === gKey(g)); return m && (m.imp === 'high' || m.imp === 'normal') ? m.imp : autoImp(g.title); }
 function setMark(id, data) {
+  try { if (typeof actLogAdd === 'function') actLogAdd('marks', id, data); } catch {}
   const m = S.marks.find(x => x.id === id);
   if (m) { Object.assign(m, data); m._u = Date.now(); } else S.marks.push({ id, ...data, _u: Date.now() });
   changed();
@@ -2997,8 +2998,8 @@ function loadLocal() {
   const c = gasConnSaved(); if (c && !gasOn()) { S.settings.gasUrl = c.u; S.settings.gasKey = c.k; }
 }
 function changed() { undoCommit(); renderAll(); cacheLocal(); DRIVE.dirty = true; clearTimeout(DRIVE.timer); DRIVE.timer = setTimeout(syncNow, 1500); }
-async function add(col, data) { const id = uid(); S[col].push({ id, ...data, _u: Date.now() }); changed(); return id; }
-async function patch(col, id, data) { const x = S[col].find(r => r.id === id); if (x) { deepMerge(x, JSON.parse(JSON.stringify(data))); x._u = Date.now(); } changed(); }
+async function add(col, data) { const id = uid(); S[col].push({ id, ...data, _u: Date.now() }); changed(); if ((col === 'emails' || col === 'events') && typeof ruleApply === 'function') setTimeout(() => { try { ruleApply(col, id); } catch (e) { console.warn('rule', e); } }, 1200); return id; }
+async function patch(col, id, data) { try { if (typeof actLogAdd === 'function' && col !== 'lists') actLogAdd(col, id, data); if (col === 'emails' && data && 'subject' in data && typeof ruleApply === 'function') setTimeout(() => { try { ruleApply(col, id); } catch {} }, 1200); } catch {} const x = S[col].find(r => r.id === id); if (x) { deepMerge(x, JSON.parse(JSON.stringify(data))); x._u = Date.now(); } changed(); }
 async function del(col, id) { S[col] = S[col].filter(r => r.id !== id); (S.deleted[col] ||= {})[id] = Date.now(); changed(); }
 async function saveSettings(data) { S.settings = data; S.settingsU = Date.now(); changed(); }
 function dbErr(e) { try { console.warn("dbErr", e && (e.stack || e.message || e)); } catch {} toast('저장하지 못했습니다. 다시 시도해 주세요.'); }
@@ -3969,7 +3970,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -6958,6 +6959,7 @@ function asFree(range) {
 function asSuggest() {
   const t = todayStr(), sug = [], html = [];
   const f = focusItems().slice(0, 5);
+  for (const s of (AS.sugg || []).slice(-3)) sug.push(`${s.text} (평소 하시던 처리)`);
   for (const x of f) sug.push(`${x.title} — ${x.why}`);
   // a long free block today or tomorrow is worth using
   for (const day of [t, addDays(t, 1)]) { const sl = freeSlots(day, 90).filter(([a, b]) => b - a >= 90); if (sl.length) { sug.push(`${day === t ? '오늘' : '내일'} ${fromMin(sl[0][0])}~${fromMin(sl[0][1])}이 비어 있습니다. 집중할 일을 넣어 둘까요?`); break; } }
@@ -7005,6 +7007,7 @@ function asHandle(text) {
   if (/^(되돌려|방금(거|것)?(취소|되돌려)|실행취소)/.test(t)) { doUndo(false).then(() => asSay('방금 한 것을 되돌렸습니다. 다시 하려면 업무모드에서 다시 하기를 누르세요.')); return; }
   if (/^업무모드/.test(t)) return assistClose();
   if (/^(개발메모|메모보기|메모목록|요청목록|개발요청)/.test(t)) return devNotesShow();
+  if (/^(배운규칙|규칙|학습|자동처리규칙|배운것)/.test(t)) return rulesShow();
   { const m = text.match(/^\s*(?:메모|기억|개발\s*메모)\s*(?:해\s*(?:둬|줘|두세요|주세요)?)?\s*[:：,]?\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay('개발 메모에 적어 두었습니다. 다음에 프로그램을 고칠 때 반영하겠습니다.'); } }
   if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "출장 준비", "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "주간 정리", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
   // a wish about the program itself (not a calendar command): keep it for the next round of programming
@@ -7047,7 +7050,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['배운 규칙', '배운 규칙'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'}" aria-label="비서에게 말하기"></textarea>
@@ -7138,6 +7141,8 @@ function asTick() {
   // 아침 브리핑: at the set time, or later the same morning if the dashboard was opened late
   if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); asBrief('today'); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
   // 출장이 5일 안에 있으면 하루 한 번 준비할 것
+  // Google events seen for the first time: the learnt rules for 중요 / 아이콘
+  if (ready && autoRules().some(r => r.col === 'marks' && r.mode !== 'off')) { try { const seen = new Set(JSON.parse(localStorage.getItem('dashRuleSeen') || '[]')); let n = 0; for (const g of (G.events || [])) { const k = gKey(g); if (seen.has(k) || g.date < t) continue; seen.add(k); ruleApply('marks', k); if (++n > 40) break; } localStorage.setItem('dashRuleSeen', JSON.stringify([...seen].slice(-3000))); } catch {} }
   if (ready && now.getHours() >= 7) { tripTick(); for (const tr of tripsSoon(5)) { const n = diff(tr.start); if (n < 2 || n > 5) continue; const k = 'trip:' + tr.key + ':' + t; if (asSeen(k)) continue; asSeen(k, true); tripShow(tr, false, true); } }
   // 회의 전 알림
   if (c.remindOn) {
@@ -7570,6 +7575,92 @@ function placeAnswer(tr) {
     if (!ap) return null; flight = { date: fl.date, time: fl.time, airport: ap.airport, intl: pl.domestic === false, homeMin: ap.homeMin, how: ap.how }; }
   return { city: pl.city, cityEn: pl.cityEn, country: pl.country, domestic: pl.domestic, lat: pl.lat, lon: pl.lon, currency: pl.currency, arrive: (route && route.arrive) || pl.arrive, hotel: route ? route.hotel : null, toHotel: route ? route.toHotel : [], money: pl.money, prep: pl.prep, note: pl.note, flight, learnt: true };
 }
+/* ---------- 내가 하는 일을 배우기 (actLog → 규칙 → 제안 → 자동) ----------
+   What I do by hand in the dashboard is logged (data file, all devices). When the same kind of item keeps getting the same
+   treatment (3 times or more, 80% of the time), the assistant asks once whether to suggest it from now on or just do it.
+   Only reversible, local changes are ever done by itself (mail 무시·완료·분류, event 중요·아이콘·종류); anything that
+   sends, deletes or changes Google stays a suggestion. Every automatic change can be undone. */
+const LEARN = { userAt: 0, auto: false };
+for (const ev of ['click', 'change', 'keydown']) document.addEventListener(ev, e => { if (e.isTrusted) LEARN.userAt = Date.now(); }, true);
+const LEARN_FIELDS = { emails: { status: ['ignored', 'done'], category: null }, events: { imp: null, icon: null, kind: null }, marks: { imp: null, icon: null } };
+const AUTO_OK = { emails: ['status', 'category'], events: ['imp', 'icon', 'kind'], marks: ['imp', 'icon'] };
+const STOP = new Set(['그리고', '관련', '안내', '요청', '드립니다', '부탁', '회의', '일정', '대한', '위한', '관한', '공지', 're', 'fw', 'fwd', '알림', '확인', '및', '수정', '최종', '2025', '2026', '2027']);
+const learnWords = t => [...new Set(String(t || '').toLowerCase().replace(/^\s*(\[[^\]]*\]|re:|fw:|fwd:)\s*/gi, '').split(/[^0-9a-z가-힣]+/).filter(w => w.length >= 2 && !STOP.has(w) && !/^\d+$/.test(w)))].slice(0, 8);
+function learnFeats(col, x) {
+  if (!x) return [];
+  if (col === 'emails') { const a = replyTo(x), d = a.split('@')[1] || ''; return [a && 'from:' + a.toLowerCase(), d && 'dom:' + d.toLowerCase(), ...learnWords(x.subject).map(w => 'w:' + w)].filter(Boolean); }
+  const title = stripSt(x.title || ''); return [...learnWords(title).map(w => 'w:' + w), x.kind ? 'k:' + x.kind : ''].filter(Boolean);
+}
+function learnObj(col, id) { if (col === 'marks') { const g = (G.events || []).find(x => gKey(x) === id); return g ? { title: g.title } : null; } return (S[col] || []).find(r => r.id === id); }
+function actLogAdd(col, id, data) {
+  const F = LEARN_FIELDS[col]; if (!F || !data) return;
+  if (!LEARN.auto && Date.now() - LEARN.userAt > 4000) return; // only what I did (or a rule did for me)
+  const x = learnObj(col, id); if (!x) return;
+  const feats = learnFeats(col, x); if (!feats.length) return;
+  const add = [];
+  for (const f of Object.keys(F)) { if (!(f in data)) continue; const v = data[f]; if (v == null || v === '' || typeof v === 'object') continue; if (F[f] && !F[f].includes(v)) continue; add.push({ at: Date.now(), col, f, v: String(v), feats, t: String(col === 'emails' ? x.subject || '' : x.title || '').slice(0, 60), auto: LEARN.auto || undefined }); }
+  if (!add.length) return;
+  lstSet('actLog', [...lst('actLog'), ...add].slice(-800));
+  clearTimeout(actLogAdd.tm); actLogAdd.tm = setTimeout(learnFind, 1500);
+}
+const autoRules = () => lst('autoRules');
+const ruleDesc = r => { const [t, ...rest] = r.feat.split(':'), v = rest.join(':'); const who = t === 'from' ? `${v}에서 온 메일` : t === 'dom' ? `@${v}에서 온 메일` : t === 'k' ? `종류가 ${v}인 일정` : r.col === 'emails' ? `제목에 "${v}"가 들어간 메일` : `"${v}"가 들어간 일정`;
+  const what = r.f === 'status' ? (r.v === 'ignored' ? '무시' : '처리 완료') : r.f === 'category' ? `"${r.v}" 분류` : r.f === 'imp' ? (r.v === 'high' ? '중요 표시' : '중요 표시 안 함') : r.f === 'icon' ? `아이콘 ${r.v}` : r.f === 'kind' ? `종류 ${r.v}` : `${r.f}=${r.v}`;
+  return { who, what, text: `${who}은 ${what}` }; };
+// look through the log for the same treatment of the same kind of item
+function learnFind() {
+  const log = lst('actLog').filter(e => !e.auto), known = new Set(autoRules().map(r => r.id)), cand = [];
+  const byCF = {};
+  for (const e of log) for (const ft of e.feats) { const k = e.col + '|' + e.f + '|' + ft; (byCF[k] ||= { col: e.col, f: e.f, feat: ft, n: 0, vals: {} }); byCF[k].n++; byCF[k].vals[e.v] = (byCF[k].vals[e.v] || 0) + 1; }
+  const colN = {}; for (const e of log) colN[e.col + '|' + e.f] = (colN[e.col + '|' + e.f] || 0) + 1;
+  for (const g of Object.values(byCF)) {
+    const [v, c] = Object.entries(g.vals).sort((a, b) => b[1] - a[1])[0];
+    if (c < 3 || c / g.n < 0.8) continue;
+    if (g.n / colN[g.col + '|' + g.f] > 0.5 && colN[g.col + '|' + g.f] >= 8) continue; // too common a word to mean anything
+    const id = strHash(g.col + g.f + g.feat + v); if (known.has(id)) continue;
+    cand.push({ id, col: g.col, f: g.f, v, feat: g.feat, n: c, of: g.n, score: c * (g.feat.startsWith('from:') ? 3 : g.feat.startsWith('dom:') ? 2 : 1) });
+  }
+  cand.sort((a, b) => b.score - a.score);
+  const c = cand[0]; if (!c) return;
+  // one question at a time, at most once an hour
+  if (Date.now() - (learnFind.askedAt || 0) < 3600000 && !learnFind.force) return;
+  learnFind.askedAt = Date.now(); learnFind.force = false;
+  const d = ruleDesc(c), canAuto = (AUTO_OK[c.col] || []).includes(c.f);
+  AS.pendRule = AS.pendRule || {}; AS.pendRule[c.id] = c;
+  asNotify(`배운 것이 있습니다. ${d.text}로 하셨습니다 (${c.of}번 중 ${c.n}번). 앞으로 어떻게 할까요?`,
+    `<div class="row" style="flex-wrap:wrap;gap:.4rem">${canAuto ? `<button class="btn small primary" type="button" data-act="ruleSet" data-id="${c.id}" data-m="auto">${ic('spark')}알아서 처리</button>` : ''}<button class="btn small ${canAuto ? '' : 'primary'}" type="button" data-act="ruleSet" data-id="${c.id}" data-m="suggest">${ic('chat')}물어보고 처리</button><button class="btn small" type="button" data-act="ruleSet" data-id="${c.id}" data-m="off">하지 않기</button></div>`, '배운 것');
+}
+// a new or newly analysed item: apply the rules that fit
+function ruleApply(col, id) {
+  const x = learnObj(col, id); if (!x) return;
+  const feats = new Set(learnFeats(col, x)), done = new Set();
+  for (const r of autoRules().filter(r => r.col === col && (r.mode === 'auto' || r.mode === 'suggest') && feats.has(r.feat)).sort((a, b) => (b.feat.startsWith('from:') - a.feat.startsWith('from:')))) {
+    if (done.has(r.f)) continue; done.add(r.f);
+    const cur = col === 'marks' ? ((S.marks || []).find(m => m.id === id) || {})[r.f] : x[r.f];
+    if (String(cur ?? '') === r.v || (x._ruled || {})[r.id]) continue;
+    const d = ruleDesc(r), name = (col === 'emails' ? x.subject : x.title) || '';
+    if (r.mode === 'auto' && (AUTO_OK[col] || []).includes(r.f)) { ruleDo(r, id, true); asNotify(`"${String(name).slice(0, 40)}" — 평소처럼 ${d.what}로 처리했습니다. 아니면 되돌리기를 누르세요.`, `<div class="row"><button class="btn small" type="button" data-act="undo">${ic('undo')}되돌리기</button></div>`, '자동 처리'); }
+    else { AS.sugg = (AS.sugg || []).filter(s => !(s.id === id && s.rule === r.id)); AS.sugg.push({ id, col, rule: r.id, text: `"${String(name).slice(0, 40)}" — ${d.what}`, at: Date.now() });
+      asNotify(`"${String(name).slice(0, 40)}"은 평소처럼 ${d.what}로 할까요?`, `<div class="row"><button class="btn small primary" type="button" data-act="ruleDo" data-id="${esc(id)}" data-r="${r.id}">${ic('check')}그렇게 하기</button><button class="btn small" type="button" data-act="ruleSkip" data-id="${esc(id)}" data-r="${r.id}">이번엔 아니요</button></div>`, '제안'); }
+  }
+}
+async function ruleDo(r, id, auto) {
+  const d = ruleDesc(r); undoArm((auto ? '자동 처리: ' : '') + d.what);
+  LEARN.auto = !!auto;
+  try {
+    if (r.col === 'marks') setMark(id, { [r.f]: r.v });
+    else { const ch = { [r.f]: r.v }; if (r.col === 'emails' && r.f === 'status' && r.v === 'ignored') Object.assign(ch, { relevanceDecided: 'ignored', updatedAt: nowISO() }); await patch(r.col, id, ch); }
+    const x = learnObj(r.col, id); if (x && r.col !== 'marks') x._ruled = { ...(x._ruled || {}), [r.id]: 1 };
+  } finally { LEARN.auto = false; }
+  AS.sugg = (AS.sugg || []).filter(s => !(s.id === id && s.rule === r.id));
+  renderAll();
+}
+function rulesShow() {
+  const v = autoRules(), log = lst('actLog');
+  if (!v.length) { learnFind.force = true; learnFind(); return asSay(`아직 배운 규칙이 없습니다. 지금까지 ${log.length}번의 처리를 기록했습니다. 같은 처리가 세 번 이상 반복되면 여쭤보겠습니다.`); }
+  const lab = { auto: '알아서', suggest: '물어보고', off: '안 함' };
+  asSay(`배운 규칙 ${v.length}개입니다 (기록 ${log.length}건).`, `<div class="trip"><ul class="aslist">${v.map(r => `<li><span>${esc(ruleDesc(r).text)} <span class="count">· ${lab[r.mode] || r.mode}</span> ${['auto', 'suggest', 'off'].filter(m => m !== r.mode && (m !== 'auto' || (AUTO_OK[r.col] || []).includes(r.f))).map(m => `<button class="btn small" type="button" data-act="ruleSet" data-id="${r.id}" data-m="${m}">${lab[m]}</button>`).join('')}</span></li>`).join('')}</ul></div>`, false);
+}
 
 /* ---------- actions ---------- */
 function syncTabs() {
@@ -7675,6 +7766,17 @@ document.addEventListener('click', async ev0 => {
       case 'asChip': asHandle(el.dataset.q); return;
       case 'tripRefresh': { const tr = tripsSoon(30).find(x => x.key === el.dataset.k); if (tr) tripShow(tr, true); else toast('그 출장 일정을 찾지 못했습니다.'); return; }
       case 'tripItemsEdit': tripItemsDlg(); return;
+      case 'ruleSet': {
+        const id2 = el.dataset.id, m2 = el.dataset.m, c = (AS.pendRule || {})[id2], cur = autoRules(), ex = cur.find(r => r.id === id2);
+        const r = ex ? { ...ex, mode: m2 } : c ? { id: c.id, col: c.col, f: c.f, v: c.v, feat: c.feat, n: c.n, of: c.of, mode: m2, at: nowISO() } : null; if (!r) return;
+        lstSet('autoRules', [...cur.filter(x => x.id !== id2), r]);
+        const msgDone = `<div class="count">${m2 === 'auto' ? '앞으로 알아서 처리합니다.' : m2 === 'suggest' ? '앞으로 물어보고 처리합니다.' : '이 규칙은 쓰지 않습니다.'}</div>`; AS.log.forEach(mm => { if (mm.html && mm.html.includes(`data-act="ruleSet" data-id="${id2}"`)) mm.html = msgDone; });
+        el.closest('.row') && (el.closest('.row').outerHTML = `<div class="count">${m2 === 'auto' ? '앞으로 알아서 처리합니다.' : m2 === 'suggest' ? '앞으로 물어보고 처리합니다.' : '이 규칙은 쓰지 않습니다.'} ("배운 규칙"에서 바꿀 수 있습니다)</div>`);
+        if (m2 !== 'off') for (const x of (r.col === 'marks' ? [] : S[r.col]).filter(o => o.status !== 'done' && diff(String(o.createdAt || o.date || todayStr()).slice(0, 10)) > -3)) ruleApply(r.col, x.id);
+        return;
+      }
+      case 'ruleDo': { const r = autoRules().find(x => x.id === el.dataset.r); if (r) { await ruleDo(r, el.dataset.id, false); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">처리했습니다.</div>'); } return; }
+      case 'ruleSkip': { const x = learnObj((autoRules().find(r => r.id === el.dataset.r) || {}).col, el.dataset.id); if (x) x._ruled = { ...(x._ruled || {}), [el.dataset.r]: 1 }; AS.sugg = (AS.sugg || []).filter(s => !(s.id === el.dataset.id && s.rule === el.dataset.r)); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">이번엔 하지 않았습니다.</div>'); return; }
       case 'devNoteDel': { const v = lst('devNotes').slice(); v.splice(+el.dataset.i, 1); lstSet('devNotes', v); const li = el.closest('li'); if (li) li.remove(); return; }
       case 'devNoteClear': { lstSet('devNotes', []); const box = el.closest('.trip'); if (box) box.innerHTML = '<div class="count">개발 메모를 모두 지웠습니다.</div>'; return; }
       case 'tripCard': { const tr = tripsSoon(60, 14).find(x => x.key === el.dataset.k); if (tr) tripShow(tr); return; }
@@ -8598,7 +8700,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
