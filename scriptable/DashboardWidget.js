@@ -444,6 +444,41 @@ render();
   await wv.present(true);
 }
 
+// ---------- spoken briefing (단축어 · 차에 탈 때): Shortcuts runs this script with the parameter "브리핑" and speaks the result ----------
+const sayTime = m => `${m < 720 ? "오전" : "오후"} ${(Math.floor(m / 60) % 12) || 12}시${m % 60 ? " " + (m % 60) + "분" : ""}`;
+async function briefText() {
+  const data = await getData();
+  if (!data) return "업무대시보드와 아직 연결되지 않았습니다. Scriptable에서 이 스크립트를 한 번 실행해 연결해 주세요.";
+  if (data.error) return "일정을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
+  const now = new Date(), today = ymd(now), nm = now.getHours() * 60 + now.getMinutes(), out = [];
+  const evening = now.getHours() >= 18, day = evening ? addDays(today, 1) : today;
+  const line = x => (x.s == null ? "종일 " : sayTime(x.s) + " ") + x.title.replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])\uFE0F?\s*/, "") + (x.imp ? ", 중요" : "");
+  out.push(`${now.getHours() < 11 ? "좋은 아침입니다. " : ""}${now.getMonth() + 1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일입니다.`);
+  const left = data.events.filter(x => x.date === today && x.s != null && (x.e ?? x.s + 60) > nm);
+  if (evening && left.length) out.push(`오늘 남은 일정은 ${left.map(line).join(". ")}입니다.`);
+  const rows = data.events.filter(x => x.date === day && (evening || x.s == null || (x.e ?? x.s + 60) > nm));
+  const label = evening ? "내일" : "오늘 남은";
+  if (rows.length) {
+    out.push(`${label} 일정은 ${rows.length}개입니다. ${rows.slice(0, 6).map(line).join(". ")}${rows.length > 6 ? `. 그 밖에 ${rows.length - 6}개가 더 있습니다` : ""}.`);
+    const nx = rows.find(x => x.s != null && x.s > nm);
+    if (!evening && nx && nx.s - nm <= 120) out.push(`첫 일정까지 ${nx.s - nm >= 60 ? Math.floor((nx.s - nm) / 60) + "시간 " : ""}${(nx.s - nm) % 60 ? (nx.s - nm) % 60 + "분" : ""} 남았습니다.`);
+  } else out.push(`${label} 일정은 없습니다.`);
+  if (!evening) { const tm = data.events.filter(x => x.date === addDays(today, 1)); out.push(tm.length ? `내일은 ${tm.length}개, 첫 일정은 ${line(tm[0])}입니다.` : "내일은 일정이 없습니다."); }
+  const dd = (data.ddays || []).map(x => ({ ...x, n: dayDiff(today, x.date) })).filter(x => x.n >= 0 && x.n <= 14).slice(0, 3);
+  if (dd.length) out.push(`디데이는 ${dd.map(x => `${x.title} ${x.n ? x.n + "일 남음" : "오늘"}`).join(", ")}입니다.`);
+  if (data.mails) out.push(`처리할 메일이 ${data.mails}통 있습니다.`);
+  if (data.stale) out.push("인터넷이 안 되어 마지막으로 받아 둔 일정으로 알려 드렸습니다.");
+  return out.join(" ");
+}
+const SP = String(args.shortcutParameter || "") + String((args.queryParameters || {}).brief || "");
+if (/브리핑|brief/i.test(SP) || config.runsWithSiri) {
+  const t = await briefText();
+  Script.setShortcutOutput(t);
+  if (config.runsInApp && !config.runsWithSiri) { Speech.speak(t); const a = new Alert(); a.title = "브리핑"; a.message = t; a.addAction("확인"); await a.present(); }
+  Script.complete();
+  return;
+}
+
 const family = config.widgetFamily || "large";
 if (config.runsInWidget) Script.setWidget(await build(family));
 else if ((args.queryParameters || {}).big) await bigView();
