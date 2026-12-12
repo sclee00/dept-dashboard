@@ -2075,7 +2075,9 @@ async function verCheck() {
     const r = await fetch(location.pathname + '?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
     const tag = r.headers.get('etag') || r.headers.get('last-modified'); if (!r.ok || !tag) return;
     if (!VER.tag) { VER.tag = tag; return; }
-    if (tag !== VER.tag) { VER.newer = true; const b = $('verBtn'); if (b) b.hidden = false; }
+    if (tag !== VER.tag) { VER.newer = true; const b = $('verBtn'); if (b) b.hidden = false;
+      // 비서모드 covers the button: say it there
+      if (typeof AS !== 'undefined' && AS.open) asSay('업무대시보드가 새 버전으로 바뀌었습니다. 아래 단추를 누르면 새로 고칩니다.', `<div class="row"><button class="btn small primary" type="button" data-act="verReload">${ic('refresh')}새 버전으로 새로고침</button></div>`, false); }
   } catch {}
 }
 setTimeout(verCheck, 4000); setInterval(verCheck, 5 * 60 * 1000);
