@@ -195,7 +195,7 @@ async function loadData(fromDay, toDay, noCache) {
   const lists = D.lists || {};
   const pins = (lists.ddayPins && Array.isArray(lists.ddayPins.v) ? lists.ddayPins.v : st.ddayPins || []).filter(d => d && d.date >= today && !offKeys.has(d.date + "|" + stripSt(d.title))).sort((a, b) => a.date.localeCompare(b.date));
   const mails = (D.emails || []).filter(m => m.status === "open").length;
-  const out = { at: Date.now(), events: list, ddays: pins, mails };
+  const out = { at: Date.now(), events: list, ddays: pins, mails, say: (lists.aiRules && Array.isArray(lists.aiRules.v) ? lists.aiRules.v : []).filter(x => x && x.type === 'say').map(x => ({ k: x.k, v: x.v })) };
   if (!noCache) fm.writeString(cacheFile, JSON.stringify(out));
   return out;
 }
@@ -492,6 +492,31 @@ render();
   await wv.present(true);
 }
 
+// spoken titles (same as the dashboard's 비서모드)
+let SAY_RULES = [];
+const AIRLINE_KO = { OZ: '아시아나항공', KE: '대한항공', '7C': '제주항공', LJ: '진에어', TW: '티웨이항공', ZE: '이스타항공', BX: '에어부산', RS: '에어서울', RF: '에어로케이', YP: '에어프레미아', JL: '일본항공', NH: '전일본공수', MM: '피치항공', UA: '유나이티드항공', DL: '델타항공', AA: '아메리칸항공', AC: '에어캐나다', CX: '캐세이퍼시픽', SQ: '싱가포르항공', TG: '타이항공', VN: '베트남항공', VJ: '비엣젯', CI: '중화항공', BR: '에바항공', MU: '동방항공', CA: '중국국제항공', CZ: '남방항공', AF: '에어프랑스', LH: '루프트한자', BA: '영국항공', KL: 'KLM', QR: '카타르항공', EK: '에미레이트항공', TK: '터키항공', PR: '필리핀항공', '5J': '세부퍼시픽', QF: '콴타스', NZ: '에어뉴질랜드', AY: '핀에어' };
+const PLACE_KO = [[/osaka\s*kansai|kansai/i, '오사카 간사이'], [/osaka/i, '오사카'], [/narita/i, '도쿄 나리타'], [/haneda/i, '도쿄 하네다'], [/tokyo/i, '도쿄'], [/fukuoka/i, '후쿠오카'], [/nagoya|chubu/i, '나고야'], [/sapporo|new chitose|chitose/i, '삿포로'], [/okinawa|naha/i, '오키나와'],
+  [/incheon/i, '인천'], [/gimpo/i, '김포'], [/jeju/i, '제주'], [/gimhae|busan/i, '부산'], [/daegu/i, '대구'], [/taipei|taoyuan/i, '타이베이'], [/hong\s*kong/i, '홍콩'], [/singapore|changi/i, '싱가포르'], [/bangkok|suvarnabhumi/i, '방콕'], [/hanoi/i, '하노이'], [/da\s*nang/i, '다낭'], [/ho\s*chi\s*minh|saigon/i, '호찌민'],
+  [/beijing/i, '베이징'], [/shanghai|pudong/i, '상하이'], [/san\s*francisco/i, '샌프란시스코'], [/los\s*angeles|\blax\b/i, '로스앤젤레스'], [/seattle/i, '시애틀'], [/new\s*york|\bjfk\b/i, '뉴욕'], [/vancouver/i, '밴쿠버'], [/honolulu|hawaii/i, '호놀룰루'], [/las\s*vegas/i, '라스베이거스'], [/chicago/i, '시카고'], [/boston/i, '보스턴'], [/washington/i, '워싱턴'], [/san\s*diego/i, '샌디에이고'],
+  [/paris/i, '파리'], [/london|heathrow/i, '런던'], [/frankfurt/i, '프랑크푸르트'], [/munich/i, '뮌헨'], [/rome/i, '로마'], [/barcelona/i, '바르셀로나'], [/madrid/i, '마드리드'], [/amsterdam/i, '암스테르담'], [/vienna/i, '빈'], [/prague/i, '프라하'], [/zurich/i, '취리히'], [/istanbul/i, '이스탄불'], [/dubai/i, '두바이'], [/sydney/i, '시드니'], [/melbourne/i, '멜버른'], [/manila/i, '마닐라'], [/cebu/i, '세부'], [/kuala\s*lumpur/i, '쿠알라룸푸르']];
+const placeKo = s => { for (const [re, ko] of PLACE_KO) if (re.test(s)) return ko + (/airport|공항/i.test(s) ? ' 공항' : ''); return String(s).replace(/\s*international\s*airport/i, ' 공항').replace(/\s*airport/i, ' 공항').trim(); };
+const flightKo = (code, num) => `${AIRLINE_KO[code.toUpperCase()] || code.toUpperCase()} ${code.toUpperCase()}${num}편`;
+function sayTitle(title) {
+  const t = String(title || '').replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])️?\s*/, '').trim(); let m;
+  if ((m = t.match(/^flight\s+(?:from\s+(.+?)\s+)?to\s+(.+?)\s*\(\s*([A-Z0-9]{2})\s*(\d{1,4})\s*\)/i))) return `${flightKo(m[3], m[4])}, ${m[1] ? placeKo(m[1]) + '에서 ' : ''}${placeKo(m[2])}행 비행기`;
+  if ((m = t.match(/^flight\s+(?:from\s+(.+?)\s+)?to\s+(.+)$/i))) return `${m[1] ? placeKo(m[1]) + '에서 ' : ''}${placeKo(m[2])}행 비행기`;
+  if ((m = t.match(/^\s*([A-Z0-9]{2})\s?(\d{2,4})\s+(.+?)\s*(?:→|->|-)\s*(.+)$/))) return `${flightKo(m[1], m[2])}, ${placeKo(m[3])}에서 ${placeKo(m[4])}행 비행기`;
+  if ((m = t.match(/^stay\s+at\s+(.+)$/i))) return `${m[1]} 숙박`;
+  if ((m = t.match(/^(?:hotel\s+)?check[-\s]?in[:\s]+(.+)$/i))) return `${m[1]} 체크인`;
+  if ((m = t.match(/^(?:hotel\s+)?check[-\s]?out[:\s]+(.+)$/i))) return `${m[1]} 체크아웃`;
+  if ((m = t.match(/^reservation\s+at\s+(.+)$/i))) return `${m[1]} 예약`;
+  if ((m = t.match(/^(?:train|rail)\s+(?:from\s+(.+?)\s+)?to\s+(.+)$/i))) return `${m[1] ? placeKo(m[1]) + '에서 ' : ''}${placeKo(m[2])}행 기차`;
+  if ((m = t.match(/^car\s+rental\s+(?:at\s+)?(.+)$/i))) return `${m[1]} 렌터카`;
+  const learnt = (SAY_RULES || []).find(x => x.k === t);
+  if (learnt) return learnt.v;
+  return t;
+}
+
 // ---------- spoken briefing (단축어 · 차에 탈 때): Shortcuts runs this script with the parameter "브리핑" and speaks the result ----------
 const sayTime = m => `${m < 720 ? "오전" : "오후"} ${(Math.floor(m / 60) % 12) || 12}시${m % 60 ? " " + (m % 60) + "분" : ""}`;
 async function briefText() {
@@ -500,7 +525,8 @@ async function briefText() {
   if (data.error) return "일정을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
   const now = new Date(), today = ymd(now), nm = now.getHours() * 60 + now.getMinutes(), out = [];
   const evening = now.getHours() >= 18, day = evening ? addDays(today, 1) : today;
-  const line = x => (x.s == null ? "종일 " : sayTime(x.s) + " ") + x.title.replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])\uFE0F?\s*/, "") + (x.imp ? ", 중요" : "");
+  SAY_RULES = data.say || [];
+  const line = x => (x.s == null ? "종일 " : sayTime(x.s) + " ") + sayTitle(x.title) + (x.imp ? ", 중요" : "");
   out.push(`${now.getHours() < 11 ? "좋은 아침입니다. " : ""}${now.getMonth() + 1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일입니다.`);
   const left = data.events.filter(x => x.date === today && x.s != null && (x.e ?? x.s + 60) > nm);
   if (evening && left.length) out.push(`오늘 남은 일정은 ${left.map(line).join(". ")}입니다.`);
@@ -514,7 +540,7 @@ async function briefText() {
   if (!evening) { const tm = data.events.filter(x => x.date === addDays(today, 1)); out.push(tm.length ? `내일은 ${tm.length}개, 첫 일정은 ${line(tm[0])}입니다.` : "내일은 일정이 없습니다."); }
   // the rest of this week (to Sunday), after the days already told
   const sun = addDays(today, (7 - now.getDay()) % 7), from = addDays(today, 2), week = [];
-  for (let d = from; d <= sun; d = addDays(d, 1)) { const r = data.events.filter(x => x.date === d); if (r.length) week.push(`${WD[parseD(d).getDay()]}요일 ${r.length}개, ${r.slice(0, 2).map(x => x.title.replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])\uFE0F?\s*/, "")).join(", ")}${r.length > 2 ? " 등" : ""}`); }
+  for (let d = from; d <= sun; d = addDays(d, 1)) { const r = data.events.filter(x => x.date === d); if (r.length) week.push(`${WD[parseD(d).getDay()]}요일 ${r.length}개, ${r.slice(0, 2).map(x => sayTitle(x.title)).join(", ")}${r.length > 2 ? " 등" : ""}`); }
   if (from <= sun) out.push(week.length ? `이번 주 남은 일정은 ${week.join(". ")}입니다.` : "이번 주 남은 날에는 일정이 없습니다.");
   const dd = (data.ddays || []).map(x => ({ ...x, n: dayDiff(today, x.date) })).filter(x => x.n >= 0 && x.n <= 14).slice(0, 3);
   if (dd.length) out.push(`디데이는 ${dd.map(x => `${x.title} ${x.n ? x.n + "일 남음" : "오늘"}`).join(", ")}입니다.`);
