@@ -7155,6 +7155,7 @@ function asHandle(text) {
   if (DEV_CUE.test(text) && !/\d{1,2}\s*시|\d+\s*일|오늘|내일|모레|다음\s*주|월요일|화요일|수요일|목요일|금요일|토요일|일요일|(?:일정|회의|미팅|약속|면담)(?:을|를|은|는|이|가)?\s*(?:추가|넣|지워|삭제|옮겨|바꿔)/.test(text)) { devNoteAdd(text, 'request'); return asSay('프로그램을 고쳐야 하는 요청으로 보여 개발 메모에 적어 두었습니다. 나중에 Claude에게 개발 메모를 붙여넣으면 반영됩니다. "개발 메모"라고 하시면 모아 둔 것을 보여 드립니다.'); }
   if (!act && /빈시간|비는시간|비어|시간(이)?(되|비|나|있)/.test(t)) return asFree(range === 'today' || range === 'tomorrow' || range === 'week' ? range : 'today');
   if (!act && /제안|추천|챙길|뭐(부터)?해|할(일|게)(뭐|있)|급한|놓친/.test(t)) return asSuggest();
+  if (!act && /뉴스|속보|헤드라인|기사/.test(t)) return asNews(/속보/.test(t) ? 5 : 5);
   if (!act && /출장|여행|비행기|항공편|공항|숙소|환율/.test(t) && !/추가|넣어|등록|잡아|지워|삭제/.test(t)) return tripAsk(t);
   if (!act && /다음주|이번주(일정|계획|브리핑|어때|뭐)?$|주간(정리|브리핑|요약)?|한주/.test(t) && !/빈시간/.test(t)) { if (/주간정리|지난주|이번주정리/.test(t)) { const w = asWeekly(false); asSay(w.text, w.html); } return asWeekNarr(/다음주|주간|한주/.test(t) || (new Date().getDay() >= 5 && !/이번주/.test(t))); }
   if (!act && /브리핑|일정|스케줄|뭐있|알려|요약|어때/.test(t)) return asBrief(range);
@@ -7191,7 +7192,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
@@ -7247,7 +7248,7 @@ document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key 
    아침 브리핑 at a set time, a spoken reminder before each timed event, 주간 정리 on Friday afternoon,
    and the wake word "비서야" (Chrome / Edge only, while 비서모드 is open). */
 const AS_BOOT = Date.now();
-const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false };
+const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false, newsOn: true, newsBrief: true };
 const asCfg = () => ({ ...AS_DEF, ...(LAY.asCfg || {}) });
 const asSeen = (k, set) => { try { const o = JSON.parse(localStorage.getItem('dashAsSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 3 * 86400000) delete o[x]; localStorage.setItem('dashAsSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
 // a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
@@ -7283,7 +7284,7 @@ function asTick() {
   // wait for the Google calendar to come in (or half a minute) before a briefing, so it is not given without them
   const ready = !['init', 'loading'].includes(G.state) || Date.now() - AS_BOOT > 30000;
   // 아침 브리핑: at the set time, or later the same morning if the dashboard was opened late
-  if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); asBrief('today'); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
+  if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); asBrief('today'); if (c.newsBrief) setTimeout(() => asNews(3, true), 6000); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
   // 출장이 5일 안에 있으면 하루 한 번 준비할 것
   // Google events seen for the first time: the learnt rules for 중요 / 아이콘
   if (ready && autoRules().some(r => r.col === 'marks' && r.mode !== 'off')) { try { const seen = new Set(JSON.parse(localStorage.getItem('dashRuleSeen') || '[]')); let n = 0; for (const g of (G.events || [])) { const k = gKey(g); if (seen.has(k) || g.date < t) continue; seen.add(k); ruleApply('marks', k); if (++n > 40) break; } localStorage.setItem('dashRuleSeen', JSON.stringify([...seen].slice(-3000))); } catch {} }
@@ -7295,6 +7296,7 @@ function asTick() {
     const d = addDays(t, n);
     for (const x of asDayList(d, false).filter(x => x.imp)) { const k = 'imp' + n + ':' + d + ':' + x.title; if (asSeen(k)) continue; asSeen(k, true); asNotify(`${lab} ${x.s >= 0 ? sayHM(x.s) + '에 ' : ''}중요 일정 ${jo(sayTitle(x.title), '이', '가')} 있어요.${n === 2 ? ' 미리 준비해 두세요.' : ' 내일 아침에 한 번 더 말씀드릴게요.'}`, '', '중요 일정'); }
   }
+  if (ready) newsBreakTick();
   // 기한 하루 전 (마감 일정 · D-day)
   if (ready && now.getHours() >= 9) {
     const tm = addDays(t, 1), seen = new Set();
@@ -7324,6 +7326,8 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="briefOn" ${c.briefOn ? 'checked' : ''}> 아침 브리핑 <input type="time" data-as-cfg="briefAt" value="${c.briefAt}"></label>
     <label class="chk"><input type="checkbox" data-as-cfg="remindOn" ${c.remindOn ? 'checked' : ''}> 일정 시작 <input type="number" min="1" max="120" data-as-cfg="remindMin" value="${c.remindMin}" style="width:4rem">분 전에 알려 주기</label>
     <label class="chk"><input type="checkbox" data-as-cfg="weekOn" ${c.weekOn ? 'checked' : ''}> 금요일 주간 정리 <input type="time" data-as-cfg="weekAt" value="${c.weekAt}"></label>
+    <label class="chk"><input type="checkbox" data-as-cfg="newsOn" ${c.newsOn ? 'checked' : ''}> 속보가 나오면 헤드라인만 알려 주기 (오전 7시~오후 10시)</label>
+    <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑 뒤에 주요 뉴스 3개</label>
     <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "비서야"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
     ${asVoiceHtml()}
     <span class="count">이 기기에만 적용됩니다. 알림은 업무대시보드가 열려 있을 때 나옵니다. 소리는 화면을 한 번 누른 뒤부터 나옵니다.</span></div>`;
@@ -8003,6 +8007,47 @@ function weekBodySay(items, label) {
   const busy = Object.entries(per).filter(([, n]) => n >= (st.busyAt || 5)).map(([d]) => d);
   if (busy.length) say.push(`${jo(busy.map(d => sayDay(d)).join(', '), '은', '는')} 일정이 많아 바쁜 날이에요.`);
   return say;
+}
+/* ---------- 뉴스 · 속보 ----------
+   Headlines come from Google News (Korea) through the Apps Script (the browser cannot read other sites);
+   a script older than version 16 or none at all: Gemini looks them up. Breaking news ([속보]) is told once, by headline only. */
+const NEWS = { at: 0, items: [], brAt: 0 };
+const NEWS_TOP = 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko';
+const NEWS_BREAK = 'https://news.google.com/rss/search?q=%5B%EC%86%8D%EB%B3%B4%5D+when%3A3h&hl=ko&gl=KR&ceid=KR:ko';
+function newsParse(xml) {
+  try {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    return [...doc.querySelectorAll('item')].map(it => { const raw = (it.querySelector('title') || {}).textContent || '', src = (it.querySelector('source') || {}).textContent || ''; const title = raw.replace(new RegExp('\\s*-\\s*' + src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), '').trim(); return { title, src, link: (it.querySelector('link') || {}).textContent || '', at: Date.parse((it.querySelector('pubDate') || {}).textContent || '') || 0 }; }).filter(x => x.title);
+  } catch { return []; }
+}
+const newsHead = t => String(t).replace(/^\s*[\[【(]\s*(속보|단독|종합|1보|2보|긴급)\s*[\]】)]\s*/g, '').replace(/\s*\|\s*.+$/, '').replace(/…$/, '').trim();
+const newsKey = t => newsHead(t).replace(/[^가-힣a-z0-9]/gi, '').slice(0, 24);
+async function newsGet(url) { if (!gasOn()) return null; try { const r = await gas({ action: 'webGet', url, raw: 1 }); return r && r.xml ? newsParse(r.xml) : null; } catch { return null; } }
+// the same story from many outlets: keep one
+function newsDedupe(list) { const seen = [], out = []; for (const x of list.sort((a, b) => b.at - a.at)) { const k = newsKey(x.title); if (!k || seen.some(s => s.slice(0, 10) === k.slice(0, 10))) continue; seen.push(k); out.push(x); } return out; }
+async function asNews(n, quiet) {
+  n = n || 5;
+  let list = Date.now() - NEWS.at < 20 * 60000 ? NEWS.items : await newsGet(NEWS_TOP);
+  if (list && list.length) { NEWS.at = Date.now(); NEWS.items = list; }
+  if (!list || !list.length) {
+    // no feed: Gemini looks the news up
+    if (!aiCanRunAlone()) return quiet ? null : asSay('뉴스를 가져오려면 Apps Script를 버전 16으로 올리거나 Gemini 자동 연결이 필요합니다.');
+    try { const j = await sample.json(`지금 시각 기준 대한민국 주요 뉴스 헤드라인 ${n}개를 찾아 줘. 각 헤드라인은 한 줄로 짧게, 언론사 이름은 빼고. JSON으로: {"news": ["헤드라인", ...]}`, { title: '주요 뉴스', search: true, noMemo: true }); list = (j && j.news || []).map(t => ({ title: String(t), src: '', link: '', at: Date.now() })); } catch { list = []; }
+    if (!list.length) return quiet ? null : asSay('지금은 뉴스를 가져오지 못했습니다.');
+  }
+  const top = newsDedupe(list.slice()).slice(0, n), ord = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
+  asSay(`주요 뉴스입니다. ${top.map((x, i) => `${ord[i]}, ${newsHead(x.title)}.`).join(' ')}`, `<div class="trip"><ul class="aslist sug">${top.map(x => `<li><span>${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(newsHead(x.title))}</a>` : esc(newsHead(x.title))}${x.src ? ` <span class="count">${esc(x.src)}</span>` : ''}</span></li>`).join('')}</ul></div>`, true);
+}
+// 속보: checked every 10 minutes while the dashboard is open, told once each (7 a.m. – 10 p.m.)
+async function newsBreakTick() {
+  const c = asCfg(); if (!c.newsOn || Date.now() - NEWS.brAt < 10 * 60000) return; NEWS.brAt = Date.now();
+  const h = new Date().getHours(); if (h < 7 || h >= 22) return;
+  const list = await newsGet(NEWS_BREAK); if (!list) return;
+  let heard = []; try { heard = JSON.parse(localStorage.getItem('dashNewsHeard') || '[]'); } catch {}
+  const fresh = newsDedupe(list.filter(x => /속보/.test(x.title) && Date.now() - x.at < 90 * 60000)).filter(x => !heard.includes(newsKey(x.title))).slice(0, 2);
+  if (!fresh.length) return;
+  heard = [...heard, ...fresh.map(x => newsKey(x.title))].slice(-300); try { localStorage.setItem('dashNewsHeard', JSON.stringify(heard)); } catch {}
+  for (const x of fresh) asNotify(`속보입니다. ${newsHead(x.title)}.`, x.link ? `<div class="count"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.src || '기사 보기')}</a></div>` : '', '속보');
 }
 
 /* ---------- actions ---------- */
@@ -9055,7 +9100,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
