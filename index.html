@@ -7054,7 +7054,7 @@ function asDayList(day, remainingOnly) {
 }
 const asLine = x => `${x.s < 0 ? '종일' : (x.s < 720 ? '오전 ' : '오후 ') + ((Math.floor(x.s / 60) % 12) || 12) + '시' + (x.s % 60 ? ' ' + x.s % 60 + '분' : '')} ${sayTitle(x.title)}${x.imp ? ', 중요' : ''}`;
 function asListHtml(rows) { return rows.length ? `<ul class="aslist">${rows.map(x => `<li><b>${x.s < 0 ? '종일' : fromMin(x.s)}</b><span>${esc(x.title)}${x.imp ? ' <em>중요</em>' : ''}</span></li>`).join('')}</ul>` : ''; }
-function asBrief(range) {
+async function asBrief(range) {
   setTimeout(sayLearn, 3000);
   const t = todayStr(), d = new Date(), out = [], html = [];
   if (range === 'week') {
@@ -7068,6 +7068,9 @@ function asBrief(range) {
   const moves = all.filter(x => ['out', 'back'].includes(travelKind(x.title))), moveSay = (x, lab) => travelKind(x.title) === 'back' ? `${lab} 출장에서 돌아오시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.` : `${lab} 출장 떠나시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.`;
   if (day === t) out.push(`오늘은 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일입니다.`);
   for (const x of moves) out.push(moveSay(x, label === '오늘' ? '오늘은' : label + '은'));
+  // weather: the day being told (after 6 p.m. "today" also tells tomorrow's)
+  { const wDay = day === t && d.getHours() >= 18 ? addDays(t, 1) : day, wl = wDay === t ? '오늘' : wDay === addDays(t, 1) ? '내일' : fmtShort(wDay) + '에';
+    const w = await Promise.race([dayWeather(wDay), new Promise(r => setTimeout(() => r(null), 3000))]); const ws = weatherSay(w, wl); if (ws) out.push(ws); }
   out.push(rows.length ? `${label} ${day === t ? '남은 ' : ''}일정은 ${rows.length}개입니다. ${rows.slice(0, 6).map(asLine).join(', ')}${rows.length > 6 ? ' 외 ' + (rows.length - 6) + '개' : ''}.` : `${label} ${day === t ? '남은 ' : ''}일정은 없습니다.`);
   html.push(asListHtml(rows));
   if (day === t) {
@@ -8048,6 +8051,36 @@ async function newsBreakTick() {
   if (!fresh.length) return;
   heard = [...heard, ...fresh.map(x => newsKey(x.title))].slice(-300); try { localStorage.setItem('dashNewsHeard', JSON.stringify(heard)); } catch {}
   for (const x of fresh) asNotify(`속보입니다. ${newsHead(x.title)}.`, x.link ? `<div class="count"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.src || '기사 보기')}</a></div>` : '', '속보');
+}
+/* ---------- 날씨 (브리핑용): 집 근처 (출장 설정의 '집'), Open-Meteo ---------- */
+const WX = { geo: null, at: 0, days: null };
+async function homeGeo() {
+  if (WX.geo) return WX.geo;
+  try { const c = JSON.parse(localStorage.getItem('dashHomeGeo') || 'null'); if (c && c.q === tripHome()) return (WX.geo = c); } catch {}
+  const q = tripHome().replace(/(근처|부근|쪽|대학교?|인하대|캠퍼스|집)/g, ' ').trim().split(/\s+/)[0] || '서울';
+  const g = await tripGeo(q); if (!g) return null;
+  WX.geo = { q: tripHome(), lat: g.lat, lon: g.lon, name: g.name || q }; try { localStorage.setItem('dashHomeGeo', JSON.stringify(WX.geo)); } catch {}
+  return WX.geo;
+}
+async function dayWeather(day) {
+  try {
+    if (!WX.days || Date.now() - WX.at > 3600000) {
+      const g = await homeGeo(); if (!g) return null;
+      const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,apparent_temperature_min&timezone=Asia%2FSeoul&forecast_days=7`).then(r => r.json());
+      const d = j && j.daily; if (!d || !d.time) return null;
+      WX.days = d.time.map((x, i) => ({ day: x, code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), feel: Math.round(d.apparent_temperature_min[i]), rain: d.precipitation_probability_max[i] ?? 0 })); WX.at = Date.now();
+    }
+    const w = WX.days.find(x => x.day === day); return w ? { ...w, place: (WX.geo && WX.geo.name) || '' } : null;
+  } catch { return null; }
+}
+function weatherSay(w, lab) {
+  if (!w) return '';
+  const sky = { '맑음': '맑고', '구름 조금': '구름이 조금 있고', '흐림': '흐리고', '안개': '안개가 끼고', '이슬비': '이슬비가 내리고', '비': '비가 오고', '눈': '눈이 오고', '소나기': '소나기가 오고', '눈보라': '눈보라가 치고', '뇌우': '천둥번개가 치고' }[WMO(w.code)] || WMO(w.code) + ',', wear = tripWear([w]);
+  const first = `${lab} ${w.place ? jo(w.place, '은', '는') + ' ' : ''}${sky} 최저 ${w.min}도 최고 ${w.max}도예요${w.feel < w.min - 3 ? ` (체감 ${w.feel}도)` : ''}.`;
+  const cloth = (wear[0] || '').replace(/^최저 -?\d+°C(, 최고 -?\d+°C)?\.?\s*|^최고 -?\d+°C로 덥습니다\.\s*/, '').replace(/°C/g, '도');
+  const rain = (wear.find(x => /우산|비 소식/.test(x)) || '').replace(/최고 /, '');
+  const gap = wear.find(x => /일교차/.test(x)) || '';
+  return [first, cloth, gap.replace(/°C/g, '도'), rain].filter(Boolean).join(' ');
 }
 
 /* ---------- actions ---------- */

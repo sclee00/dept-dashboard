@@ -195,7 +195,7 @@ async function loadData(fromDay, toDay, noCache) {
   const lists = D.lists || {};
   const pins = (lists.ddayPins && Array.isArray(lists.ddayPins.v) ? lists.ddayPins.v : st.ddayPins || []).filter(d => d && d.date >= today && !offKeys.has(d.date + "|" + stripSt(d.title))).sort((a, b) => a.date.localeCompare(b.date));
   const mails = (D.emails || []).filter(m => m.status === "open").length;
-  const out = { at: Date.now(), events: list, ddays: pins, mails, say: (lists.aiRules && Array.isArray(lists.aiRules.v) ? lists.aiRules.v : []).filter(x => x && x.type === 'say').map(x => ({ k: x.k, v: x.v })) };
+  const out = { at: Date.now(), events: list, ddays: pins, mails, home: st.tripHome || '인천', say: (lists.aiRules && Array.isArray(lists.aiRules.v) ? lists.aiRules.v : []).filter(x => x && x.type === 'say').map(x => ({ k: x.k, v: x.v })) };
   if (!noCache) fm.writeString(cacheFile, JSON.stringify(out));
   return out;
 }
@@ -526,6 +526,21 @@ function travelKind(title) {
   const m = t.match(/(?:\bto\s+|→\s*|->\s*)([^()]+)/i);
   return HOME_DEST.test(m ? m[1] : t) ? "back" : "out";
 }
+// weather for the briefing (Open-Meteo, near home)
+async function briefWeather(home, day, lab) {
+  try {
+    const q = String(home || "인천").replace(/(근처|부근|쪽|대학교?|인하대|캠퍼스|집)/g, " ").trim().split(/\s+/)[0] || "서울";
+    const g = await new Request("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name=" + encodeURIComponent(q)).loadJSON();
+    const p = g && g.results && g.results[0]; if (!p) return "";
+    const j = await new Request(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=3`).loadJSON();
+    const d = j.daily, i = d.time.indexOf(day); if (i < 0) return "";
+    const c = d.weather_code[i], lo = Math.round(d.temperature_2m_min[i]), hi = Math.round(d.temperature_2m_max[i]), rain = d.precipitation_probability_max[i] || 0;
+    const sky = c === 0 ? "맑고" : c <= 2 ? "구름이 조금 있고" : c === 3 ? "흐리고" : c <= 48 ? "안개가 끼고" : c <= 67 ? "비가 오고" : c <= 77 ? "눈이 오고" : c <= 82 ? "소나기가 오고" : c <= 86 ? "눈보라가 치고" : "천둥번개가 치고";
+    const wear = lo <= -5 ? "아주 추우니 두꺼운 패딩과 장갑을 챙기세요." : lo <= 3 ? "패딩이나 두꺼운 코트가 필요해요." : lo <= 10 ? "코트나 두꺼운 재킷이 좋아요." : lo <= 17 ? "가벼운 재킷이면 됩니다." : hi >= 28 ? "더우니 얇게 입으세요." : "얇은 겉옷 하나면 충분해요.";
+    const um = rain >= 60 ? `비 올 확률이 ${rain}%라 우산을 꼭 챙기세요.` : rain >= 30 ? `비 올 확률이 ${rain}%라 접이식 우산을 챙기세요.` : "";
+    return `${lab} ${p.name}은 ${sky} 최저 ${lo}도 최고 ${hi}도예요. ${wear} ${um}`.trim();
+  } catch (e) { return ""; }
+}
 // ---------- spoken briefing (단축어 · 차에 탈 때): Shortcuts runs this script with the parameter "브리핑" and speaks the result ----------
 const sayTime = m => `${m < 720 ? "오전" : "오후"} ${(Math.floor(m / 60) % 12) || 12}시${m % 60 ? " " + (m % 60) + "분" : ""}`;
 async function briefText() {
@@ -534,9 +549,11 @@ async function briefText() {
   if (data.error) return "일정을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
   const now = new Date(), today = ymd(now), nm = now.getHours() * 60 + now.getMinutes(), out = [];
   const evening = now.getHours() >= 18, day = evening ? addDays(today, 1) : today;
+  const wx = await briefWeather(data.home, day, evening ? "내일" : "오늘");
   SAY_RULES = data.say || [];
   const line = x => (x.s == null ? "종일 " : sayTime(x.s) + " ") + sayTitle(x.title) + (x.imp ? ", 중요" : "");
   out.push(`${now.getHours() < 11 ? "좋은 아침입니다. " : ""}${now.getMonth() + 1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일입니다.`);
+  if (wx) out.push(wx);
   const mv = x => travelKind(x.title), moveSay = (x, lab) => `${lab} 출장${mv(x) === "back" ? "에서 돌아오시는" : " 떠나시는"} 날이에요. ${x.s != null ? sayTime(x.s) + " " : ""}${sayTitle(x.title)}입니다.`;
   for (const [d, lab] of [[today, "오늘은"], [addDays(today, 1), "내일은"]]) for (const x of data.events.filter(x => x.date === d && ["out", "back"].includes(mv(x)) && (d !== today || x.s == null || x.s > nm))) out.push(moveSay(x, lab));
   const left = data.events.filter(x => x.date === today && !mv(x) && x.s != null && (x.e ?? x.s + 60) > nm);
