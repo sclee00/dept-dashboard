@@ -464,6 +464,10 @@ async function briefText() {
     if (!evening && nx && nx.s - nm <= 120) out.push(`첫 일정까지 ${nx.s - nm >= 60 ? Math.floor((nx.s - nm) / 60) + "시간 " : ""}${(nx.s - nm) % 60 ? (nx.s - nm) % 60 + "분" : ""} 남았습니다.`);
   } else out.push(`${label} 일정은 없습니다.`);
   if (!evening) { const tm = data.events.filter(x => x.date === addDays(today, 1)); out.push(tm.length ? `내일은 ${tm.length}개, 첫 일정은 ${line(tm[0])}입니다.` : "내일은 일정이 없습니다."); }
+  // the rest of this week (to Sunday), after the days already told
+  const sun = addDays(today, (7 - now.getDay()) % 7), from = addDays(today, 2), week = [];
+  for (let d = from; d <= sun; d = addDays(d, 1)) { const r = data.events.filter(x => x.date === d); if (r.length) week.push(`${WD[parseD(d).getDay()]}요일 ${r.length}개, ${r.slice(0, 2).map(x => x.title.replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])\uFE0F?\s*/, "")).join(", ")}${r.length > 2 ? " 등" : ""}`); }
+  if (from <= sun) out.push(week.length ? `이번 주 남은 일정은 ${week.join(". ")}입니다.` : "이번 주 남은 날에는 일정이 없습니다.");
   const dd = (data.ddays || []).map(x => ({ ...x, n: dayDiff(today, x.date) })).filter(x => x.n >= 0 && x.n <= 14).slice(0, 3);
   if (dd.length) out.push(`디데이는 ${dd.map(x => `${x.title} ${x.n ? x.n + "일 남음" : "오늘"}`).join(", ")}입니다.`);
   if (data.mails) out.push(`처리할 메일이 ${data.mails}통 있습니다.`);
