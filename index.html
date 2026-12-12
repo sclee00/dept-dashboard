@@ -7074,6 +7074,10 @@ function asBrief(range) {
     const tmAll = asDayList(addDays(t, 1), false), tm = tmAll.filter(x => !travelKind(x.title));
     for (const x of tmAll.filter(x => ['out', 'back'].includes(travelKind(x.title)))) out.push(moveSay(x, '내일은'));
     out.push(tm.length ? `내일은 일정이 ${tm.length}개, 첫 일정은 ${asLine(tm[0])}입니다.` : '내일은 다른 일정이 없습니다.');
+    const imps = [1, 2].flatMap(n => asDayList(addDays(t, n), false).filter(x => x.imp && !travelKind(x.title)).map(x => `${n === 1 ? '내일' : '모레'} ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}`));
+    const impToday = rows.filter(x => x.imp);
+    if (impToday.length) out.push(`오늘 중요한 건 ${jo(impToday.map(x => sayTitle(x.title)).join(', '), '이에요', '예요')}.`);
+    if (imps.length) out.push(`중요 일정이 다가와요. ${imps.join(', ')}.`);
     const dd = ddayList().map(x => ({ ...x, n: diff(x.date) })).filter(x => x.n >= 0 && x.n <= 14);
     if (dd.length) out.push(`다가오는 디데이: ${dd.slice(0, 3).map(x => `${x.title} D-${x.n || 'day'}`).join(', ')}.`);
     const urg = focusItems().filter(f => !/^오늘|^내일|^중요 ·/.test(f.why)).slice(0, 3);
@@ -7144,6 +7148,7 @@ function asHandle(text) {
   if (/^업무모드/.test(t)) return assistClose();
   if (/^(개발메모|메모보기|메모목록|요청목록|개발요청)/.test(t)) return devNotesShow();
   if (/^(배운규칙|규칙|학습|자동처리규칙|배운것)/.test(t)) return rulesShow();
+  if (/(브리핑|보고)(방식|스타일)?(배워|학습|다시배워)|브리핑배우기|보고방식/.test(t)) return learnBriefStyle(true);
   { const m = text.match(/^\s*(?:메모|기억|개발\s*메모)\s*(?:해\s*(?:둬|줘|두세요|주세요)?)?\s*[:：,]?\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay('개발 메모에 적어 두었습니다. 다음에 프로그램을 고칠 때 반영하겠습니다.'); } }
   if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "출장 준비", "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "주간 정리", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
   // a wish about the program itself (not a calendar command): keep it for the next round of programming
@@ -7186,7 +7191,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['배운 규칙', '배운 규칙'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
@@ -7283,6 +7288,13 @@ function asTick() {
   // Google events seen for the first time: the learnt rules for 중요 / 아이콘
   if (ready && autoRules().some(r => r.col === 'marks' && r.mode !== 'off')) { try { const seen = new Set(JSON.parse(localStorage.getItem('dashRuleSeen') || '[]')); let n = 0; for (const g of (G.events || [])) { const k = gKey(g); if (seen.has(k) || g.date < t) continue; seen.add(k); ruleApply('marks', k); if (++n > 40) break; } localStorage.setItem('dashRuleSeen', JSON.stringify([...seen].slice(-3000))); } catch {} }
   if (ready && now.getHours() >= 7) { tripTick(); for (const tr of tripsSoon(5)) { const n = diff(tr.start); if (n < 2 || n > 5) continue; const k = 'trip:' + tr.key + ':' + t; if (asSeen(k)) continue; asSeen(k, true); tripShow(tr, false, true); } }
+  // 주간 브리핑 방식: learnt once, then refreshed every 4 weeks from the newer weeks
+  if (ready && aiCanRunAlone() && now.getHours() >= 20) { const bs = briefStyle(); if ((!bs.learnt || Date.now() - Date.parse(bs.at || 0) > 28 * 86400000) && !asSeen('styleTry:' + t)) { asSeen('styleTry:' + t, true); learnBriefStyle(false); } }
+  // 중요 일정: 이틀 전 · 하루 전
+  if (ready && now.getHours() >= 8) for (const [n, lab] of [[2, '모레'], [1, '내일']]) {
+    const d = addDays(t, n);
+    for (const x of asDayList(d, false).filter(x => x.imp)) { const k = 'imp' + n + ':' + d + ':' + x.title; if (asSeen(k)) continue; asSeen(k, true); asNotify(`${lab} ${x.s >= 0 ? sayHM(x.s) + '에 ' : ''}중요 일정 ${jo(sayTitle(x.title), '이', '가')} 있어요.${n === 2 ? ' 미리 준비해 두세요.' : ' 내일 아침에 한 번 더 말씀드릴게요.'}`, '', '중요 일정'); }
+  }
   // 기한 하루 전 (마감 일정 · D-day)
   if (ready && now.getHours() >= 9) {
     const tm = addDays(t, 1), seen = new Set();
@@ -7877,14 +7889,14 @@ async function asWeekNarr(next) {
   const trips = tripsSoon(Math.max(1, diff(to)), 0).filter(tr => tr.start >= from && tr.start <= to);
   for (const tr of trips) {
     const p = await tripPlan(tr), a = (p && p.ai) || {}, name = tripName(tr, p);
-    say.push(`${label}에는 ${name}${/[가-힣]$/.test(name) && (name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '이' : '가'} 있네요.`.replace(' 출장이 있네요', ' 출장이 있네요'));
+    say.push(`${label}에는 ${jo(name, '이', '가')} 있네요.`);
     const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /flight|항공|비행|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && /flight|항공|비행|→/i.test(x.title));
     const hotel = a.hotel || (tr.items.find(x => /호텔|hotel|숙소|stay at|airbnb|체크인/i.test(x.title)) || {}).title;
     const bits = [];
-    if (fl) bits.push(`${sayDay(fl.date)} ${sayHM(toMin(fl.time))} ${sayTitle(fl.title)}이고`);
-    if (hotel) bits.push(`숙소는 ${String(hotel).replace(/^stay at\s*/i, '').replace(/\s*숙박$/, '')}이니`);
+    if (fl) bits.push(`${sayDay(fl.date)} ${sayHM(toMin(fl.time))} ${jo(sayTitle(fl.title), '이고', '고')}`);
+    if (hotel) bits.push(`숙소는 ${jo(String(hotel).replace(/^stay at\s*/i, '').replace(/\s*숙박$/, ''), '이니', '니')}`);
     const done = new Set(tripChecked(tr.key)), must = [...(a.prep || []).slice(0, 2).map(s => String(s).split(/[(:,·]/)[0].trim()), ...tripItems().filter(s => !done.has(s)).slice(0, 2).map(s => s.split(/[(/·]/)[0].trim())].filter(Boolean).slice(0, 4);
-    if (bits.length || must.length) say.push(`${bits.join(' ')} ${must.length ? must.join(', ') + '은 꼭 챙기세요.' : '준비물을 확인하세요.'}`.trim());
+    if (bits.length || must.length) say.push(`${bits.join(' ')} ${must.length ? jo(must.join(', '), '은', '는') + ' 꼭 챙기세요.' : '준비물을 확인하세요.'}`.trim());
     if (p && p.leave) say.push(`그날은 ${p.leave.prev ? '전날 ' : ''}${sayHM(toMin(p.leave.at))}에 집에서 나가시면 됩니다.`);
     if (tr.end > tr.start) say.push(`돌아오시는 날은 ${sayDay(tr.end)}인데, 제가 하루 전에 알려 드릴게요.`);
     // meetings during the trip
@@ -7898,16 +7910,16 @@ async function asWeekNarr(next) {
       const off = p && p.tzOff;
       const when = x.time ? (off != null && off !== 9 * 3600 ? `현지 시간 ${localTimeSay(x.date, toMin(x.time), off)}(한국 ${sayHM(toMin(x.time))})` : sayHM(toMin(x.time))) : '';
       const how = /zoom|줌/i.test(x.title + x.loc + (x.link || '')) ? '줌으로' : /teams/i.test(x.title + x.loc) ? '팀즈로' : /meet/i.test(x.title + x.loc + (x.link || '')) ? '구글 미트로' : '온라인으로';
-      say.push(`온라인으로 하시는 ${sayTitle(x.title).replace(/\s*\((zoom|줌|온라인|teams|화상)\)/i, '')}은 ${sayDay(x.date)} ${when}에 ${how} 접속하시면 됩니다.`);
+      say.push(`온라인으로 하시는 ${jo(sayTitle(x.title).replace(/\s*\((zoom|줌|온라인|teams|화상)\)/i, ''), '은', '는')} ${sayDay(x.date)} ${when}에 ${how} 접속하시면 됩니다.`);
     }
   }
   // the rest of the range (not trips)
   const inTrip = d => trips.some(tr => d >= tr.start && d <= tr.end);
-  const others = []; for (let d = from; d <= to; d = addDays(d, 1)) if (!inTrip(d)) for (const x of asDayList(d, d === t)) others.push({ ...x, d });
-  const imp = others.filter(x => x.imp);
+  const dueKeys = new Set(); for (const e of expandEvents()) if (e.kind === '마감' && e.date >= from && e.date <= to) dueKeys.add(e.date + '|' + stripSt(e.title)); for (const x of ddayList()) dueKeys.add(x.date + '|' + x.title);
+  const others = []; for (let d = from; d <= to; d = addDays(d, 1)) if (!inTrip(d)) for (const x of asDayList(d, d === t)) if (!travelKind(x.title) && !dueKeys.has(d + '|' + x.title) && !/마감|deadline|기한/i.test(x.title)) others.push({ ...x, d });
   if (!trips.length) say.push(others.length ? `${label}에는 일정이 ${others.length}개 있어요.` : `${label}에는 아직 일정이 없어요.`);
   else if (others.length) say.push(`출장 말고도 일정이 ${others.length}개 있어요.`);
-  if (imp.length) say.push(`중요한 건 ${imp.slice(0, 3).map(x => `${sayDay(x.d)} ${sayTitle(x.title)}`).join(', ')}예요.`);
+  say.push(...weekBodySay(others, label));
   // deadlines
   const dues = [];
   for (const e of expandEvents()) if (e.kind === '마감' && !offE(e) && e.date >= from && e.date <= to) dues.push({ d: e.date, title: stripSt(e.title) });
@@ -7916,6 +7928,81 @@ async function asWeekNarr(next) {
   const list = []; for (let d = from; d <= to; d = addDays(d, 1)) { const r = asDayList(d, d === t); if (r.length) list.push(`<div class="asday">${fmtShort(d)}</div>` + asListHtml(r)); }
   if (list.length) html.push(`<details class="trsec"><summary><b>${label} 전체 일정</b></summary>${list.join('')}</details>`);
   asSay(say.join(' '), html.length ? `<div class="trip">${html.join('')}</div>` : '');
+}
+// 조사: 받침이 있으면 a, 없으면 b ("수업" + 은/는 → 수업은, "회의" → 회의는)
+function hasBatchim(w) { const c = String(w || '').replace(/[\s)\]'"”’.]+$/, '').slice(-1); if (!c) return false; const code = c.charCodeAt(0);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0;
+  if (/[0-9]/.test(c)) return /[013678]/.test(c);
+  if (/[a-z]/i.test(c)) return !/[aeiouyw]/i.test(c);
+  return false; }
+const jo = (w, a, b) => String(w) + (hasBatchim(w) ? a : b);
+/* ---------- 주간 브리핑 방식 배우기 ----------
+   Gemini gets my past weeks (and imagines other kinds of weeks too) and answers with a briefing style:
+   how to group things (수업·회의·면담·식사 …), which are routine and only counted, what always matters, when a day is "busy".
+   The style is kept (lists.aiRules, type 'briefStyle'); briefings then follow it here, without Gemini. */
+const STYLE_DEF = { groups: [
+  { name: '수업', match: ['수업', '강의', 'class', 'lecture'], routine: true, order: 3 },
+  { name: '회의', match: ['회의', '미팅', 'meeting', '위원회', '협의'], routine: false, order: 2 },
+  { name: '면담', match: ['면담', '상담', '멘토링'], routine: true, order: 4 },
+  { name: '식사', match: ['점심', '저녁', '식사', '회식', '오찬', '만찬', '조찬'], routine: false, order: 5 },
+  { name: '행사', match: ['행사', '세미나', '특강', '설명회', '워크숍', '학회'], routine: false, order: 1 }], importantWords: [], skipWords: [], busyAt: 5, learnt: false };
+const briefStyle = () => { const r = (typeof aiRules === 'function' ? aiRules() : []).find(x => x.type === 'briefStyle'); return r && r.style ? { ...STYLE_DEF, ...r.style, learnt: true, at: r.at } : STYLE_DEF; };
+function pastWeeksText(n) {
+  const t = todayStr(), mon = addDays(t, -((parse(t).getDay() + 6) % 7)), out = [];
+  for (let w = n; w >= 1; w--) {
+    const from = addDays(mon, -7 * w), lines = [];
+    for (let i = 0; i < 7; i++) { const d = addDays(from, i), rows = []; for (const e of expandEvents()) if (e.date === d && !e.span) rows.push(`${e.time || '종일'} ${stripSt(e.title)}${e.kind ? ' [' + e.kind + ']' : ''}${impOfEvent(e) === 'high' ? ' ★' : ''}${statusOfE(e) ? ' (' + ST_KO[statusOfE(e)] + ')' : ''}`); for (const g of [...gAllDayOn(d), ...gOn(d)]) rows.push(`${g.allDay ? '종일' : g.time} ${stripSt(g.title)}${impOfG(g) === 'high' ? ' ★' : ''}`); if (rows.length) lines.push(`${fmtShort(d)}: ${rows.slice(0, 12).join(' / ')}`); }
+    if (lines.length) out.push(`[${fmtShort(from)} 주]\n${lines.join('\n')}`);
+  }
+  return out.join('\n\n');
+}
+async function learnBriefStyle(manual) {
+  const weeks = pastWeeksText(8);
+  if (!weeks && !manual) return;
+  if (manual) { AS.busy = true; asRenderLog(); }
+  try {
+    const j = await sample.json(`나는 대학 학과장(교수)이야. 아래는 내 지난 몇 주의 캘린더야 (★ 중요, (완료)(취소)(불참) 표시 포함).
+${weeks || '(지난 일정 기록이 거의 없음)'}
+
+너는 내 비서야. 월요일 아침이나 금요일 오후에 "다음 주 일정"을 말로 보고한다고 생각해 줘. 위의 실제 주들뿐 아니라 여러 상황도 가정해 봐: 시험 기간, 회의가 몰린 주, 휴일이 낀 주, 학생 면담이 많은 주, 마감이 겹친 주, 일정이 거의 없는 주.
+좋은 비서라면 무엇을 묶어서 말하고(예: 수업은 몇 번만), 무엇을 꼭 짚고, 무엇은 생략하는지 그 규칙을 뽑아 줘. 내 일정 제목에 실제로 나오는 단어를 기준으로.
+답은 JSON 하나로:
+{"groups": [{"name": "묶음 이름(수업·정례 회의·면담·식사·행사 등)", "match": ["제목에 들어가면 이 묶음인 단어", ...], "routine": 반복되는 일이라 개수와 요일만 말하면 되면 true, "order": 말하는 순서(작을수록 먼저)}],
+ "importantWords": ["제목에 있으면 꼭 따로 짚어 말할 단어 (교수회의·운영위원회·심사·마감 등)"],
+ "skipWords": ["말하지 않아도 되는 일정 단어 (개인 메모·알림 등)"],
+ "busyAt": 하루 일정이 몇 개 이상이면 "바쁜 날"이라고 말할지 (숫자),
+ "tips": ["보고할 때 지킬 점 한 줄씩, 3~6개"],
+ "example": "위 지난 주 중 하나를 이 방식으로 보고한 예 (말투 그대로, 4~6문장)"}`, { title: '주간 브리핑 방식 배우기', noMemo: true });
+    AS.busy = false;
+    if (!j || !Array.isArray(j.groups)) { if (manual) asSay('Gemini에게서 쓸 만한 답을 받지 못했습니다. 잠시 뒤 다시 해 주세요.'); return; }
+    const clean = a => (Array.isArray(a) ? a : []).map(x => String(x).trim()).filter(x => x && x.length <= 30).slice(0, 40);
+    const style = { groups: j.groups.filter(g => g && g.name && Array.isArray(g.match)).slice(0, 10).map(g => ({ name: String(g.name).slice(0, 20), match: clean(g.match), routine: !!g.routine, order: +g.order || 5 })), importantWords: clean(j.importantWords), skipWords: clean(j.skipWords), busyAt: Math.min(10, Math.max(3, +j.busyAt || 5)), tips: clean(j.tips || []).length ? (j.tips || []).map(String).slice(0, 6) : [], example: String(j.example || '').slice(0, 1200) };
+    aiRuleSet(x => x.type === 'briefStyle', { type: 'briefStyle', style });
+    if (manual) asSay(`지난 ${weeks ? '주 일정' : '일정'}과 여러 경우를 Gemini와 함께 살펴보고 보고 방식을 배웠습니다. 이제 주간 브리핑을 이 방식으로 할게요.`, `<div class="trip"><div class="trsec"><b>묶어서 말하기</b><ul class="aslist sug">${style.groups.sort((a, b) => a.order - b.order).map(g => `<li><span>${esc(g.name)}${g.routine ? ' (개수·요일만)' : ''}: ${esc(g.match.slice(0, 6).join(', '))}</span></li>`).join('')}</ul></div>${style.importantWords.length ? `<div class="trsec"><b>꼭 짚는 것</b><div>${esc(style.importantWords.join(', '))}</div></div>` : ''}${style.tips.length ? `<div class="trsec"><b>보고할 때</b><ul class="aslist sug">${style.tips.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>` : ''}${style.example ? `<div class="trsec"><b>예시</b><div>${esc(style.example)}</div></div>` : ''}</div>`, false);
+  } catch (e) { AS.busy = false; if (manual) asSay(e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e)); }
+}
+// the non-trip part of a week, told the learnt way
+function weekBodySay(items, label) {
+  const st = briefStyle(), say = [];
+  const hit = (title, words) => words.some(w => w && title.toLowerCase().includes(String(w).toLowerCase()));
+  const list = items.filter(x => !hit(x.title, st.skipWords || []));
+  if (!list.length) return say;
+  const used = new Set(), dayName = d => `${WD[parse(d).getDay()]}`;
+  // what always matters, first
+  const must = list.filter(x => x.imp || hit(x.title, st.importantWords || []));
+  if (must.length) { say.push(`꼭 챙기실 건 ${jo(must.slice(0, 4).map(x => `${sayDay(x.d)} ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}`).join(', '), '이에요', '예요')}.`); must.forEach(x => used.add(x)); }
+  for (const g of (st.groups || []).slice().sort((a, b) => (a.order || 5) - (b.order || 5))) {
+    const gi = list.filter(x => !used.has(x) && hit(x.title, g.match || [])); if (!gi.length) continue; gi.forEach(x => used.add(x));
+    const days = [...new Set(gi.map(x => dayName(x.d)))].join('·');
+    if (g.routine || gi.length >= 4) say.push(`${jo(g.name, '은', '는')} ${gi.length}번 있어요(${days}).`);
+    else say.push(`${jo(g.name, '은', '는')} ${jo(gi.map(x => `${sayDay(x.d)} ${sayTitle(x.title)}`).join(', '), '이에요', '예요')}.`);
+  }
+  const rest = list.filter(x => !used.has(x));
+  if (rest.length) { const s3 = rest.slice(0, 3).map(x => `${sayDay(x.d)} ${sayTitle(x.title)}`).join(', ') + (rest.length > 3 ? ` 등 ${rest.length}개` : ''); say.push(`그 밖에 ${jo(s3, '이', '가')} 있어요.`); }
+  const per = {}; for (const x of list) per[x.d] = (per[x.d] || 0) + 1;
+  const busy = Object.entries(per).filter(([, n]) => n >= (st.busyAt || 5)).map(([d]) => d);
+  if (busy.length) say.push(`${jo(busy.map(d => sayDay(d)).join(', '), '은', '는')} 일정이 많아 바쁜 날이에요.`);
+  return say;
 }
 
 /* ---------- actions ---------- */
@@ -8968,7 +9055,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
