@@ -156,6 +156,8 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .trip{display:flex;flex-direction:column;gap:.55rem;margin-top:.4rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem;background:var(--surface-2)}
 .trhead{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}.trhead b{font-size:1.05rem}
 .trsec>b{display:block;font-size:.82rem;color:var(--muted);margin-bottom:.15rem}
+.trcopy{display:flex;flex-direction:column;gap:.3rem}.trcopy textarea{width:100%;resize:vertical;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.5rem;font:inherit;font-size:.85rem}.trcopy .btn{align-self:flex-start}
+.trset{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.4rem .8rem;margin-top:.5rem}.trset input{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.2rem .35rem;font:inherit}.trset input[type=number]{width:4rem}
 .trchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.25rem .8rem}
 .asset{max-width:52rem;width:100%;margin:0 auto .4rem;display:flex;flex-direction:column;gap:.4rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;background:var(--surface)}
 .asset input[type=time],.asset input[type=number]{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.15rem .3rem;font:inherit;margin:0 .3rem}
@@ -1272,7 +1274,7 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
 /* lists shared between devices item by item (D-day): each device remembers which items it last had in common with the shared file,
    so an item added on one device is added on the other, and one removed on one device is removed on the other.
@@ -3959,7 +3961,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -6978,7 +6980,7 @@ async function asCommand(text) {
     const j = await sample.json(commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40) });
     const acts = cleanActions(j && j.actions), note = j && j.note ? String(j.note).slice(0, 1200) : '';
     AS.busy = false;
-    if (!acts.length) return asSay(note || '무엇을 해야 할지 알아듣지 못했습니다. 조금 다르게 말씀해 주세요.');
+    if (!acts.length) { if (!note) devNoteAdd(raw, 'unclear'); return asSay(note || '무엇을 해야 할지 알아듣지 못했습니다. 조금 다르게 말씀해 주세요. (이 말은 개발 메모에도 적어 두었습니다)'); }
     asSay((note ? note + ' ' : '') + (acts.length > 1 ? `${acts.length}건을 처리할까요?` : '이렇게 처리할까요?') + ' 확인하고 실행을 눌러 주세요.', asCard(acts, note));
   } catch (e) { AS.busy = false; asSay(e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e)); }
 }
@@ -6988,15 +6990,34 @@ function asHandle(text) {
   AS.log.push({ who: 'me', text }); asRenderLog();
   const t = text.replace(/\s+/g, ''), act = /추가|넣어|넣어줘|등록|잡아|만들어|지워|지우|삭제|옮겨|미뤄|바꿔|변경|수정|취소해|완료/.test(t);
   const range = /이번주|일주일|주간/.test(t) ? 'week' : /내일/.test(t) ? 'tomorrow' : /모레/.test(t) ? addDays(todayStr(), 2) : 'today';
+  if (/^(되돌려|방금(거|것)?(취소|되돌려)|실행취소)/.test(t)) { doUndo(false).then(() => asSay('방금 한 것을 되돌렸습니다. 다시 하려면 업무모드에서 다시 하기를 누르세요.')); return; }
+  if (/^업무모드/.test(t)) return assistClose();
+  if (/^(개발메모|메모보기|메모목록|요청목록|개발요청)/.test(t)) return devNotesShow();
+  { const m = text.match(/^\s*(?:메모|기억|개발\s*메모)\s*(?:해\s*(?:둬|줘|두세요|주세요)?)?\s*[:：,]?\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay('개발 메모에 적어 두었습니다. 다음에 프로그램을 고칠 때 반영하겠습니다.'); } }
+  if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "출장 준비", "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "주간 정리", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
+  // a wish about the program itself (not a calendar command): keep it for the next round of programming
+  if (DEV_CUE.test(text) && !/\d{1,2}\s*시|\d+\s*일|오늘|내일|모레|다음\s*주|월요일|화요일|수요일|목요일|금요일|토요일|일요일|(?:일정|회의|미팅|약속|면담)(?:을|를|은|는|이|가)?\s*(?:추가|넣|지워|삭제|옮겨|바꿔)/.test(text)) { devNoteAdd(text, 'request'); return asSay('프로그램을 고쳐야 하는 요청으로 보여 개발 메모에 적어 두었습니다. 나중에 Claude에게 개발 메모를 붙여넣으면 반영됩니다. "개발 메모"라고 하시면 모아 둔 것을 보여 드립니다.'); }
   if (!act && /빈시간|비는시간|비어|시간(이)?(되|비|나|있)/.test(t)) return asFree(range === 'today' || range === 'tomorrow' || range === 'week' ? range : 'today');
   if (!act && /제안|추천|챙길|뭐(부터)?해|할(일|게)(뭐|있)|급한|놓친/.test(t)) return asSuggest();
   if (!act && /출장|여행|비행기|항공편|공항|숙소|환율/.test(t) && !/추가|넣어|등록|잡아|지워|삭제/.test(t)) return tripAsk(t);
   if (!act && /주간정리|이번주정리|한주정리|주간요약|다음주(일정|계획|정리)/.test(t)) { const w = asWeekly(/다음주/.test(t)); return asSay(w.text, w.html); }
   if (!act && /브리핑|일정|스케줄|뭐있|알려|요약|어때/.test(t)) return asBrief(range);
-  if (/^(되돌려|방금(거|것)?(취소|되돌려)|실행취소)/.test(t)) { doUndo(false).then(() => asSay('방금 한 것을 되돌렸습니다. 다시 하려면 업무모드에서 다시 하기를 누르세요.')); return; }
-  if (/^업무모드/.test(t)) return assistClose();
-  if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "출장 준비", "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "주간 정리", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
   asCommand(text);
+}
+/* 개발 메모: what I ask for in 비서모드 that needs the program changed is kept (in the data file, all devices),
+   so it can be copied and handed to Claude when the dashboard is worked on next */
+const DEV_CUE = /앞으로는|항상|매번|기능(을|이)?|만들어\s*(줘|주)|있었으면|하면\s*좋겠|해\s*줬으면|됐으면|되면\s*좋|불편|안\s*돼|안되|이상해|고쳐\s*(줘|주)|추가해\s*줘\s*기능|개선/;
+function devNoteAdd(text, kind) {
+  const v = lst('devNotes').slice(-199);
+  v.push({ t: String(text).slice(0, 600), at: nowISO(), dev: devName(), kind: kind || 'request' });
+  lstSet('devNotes', v);
+}
+function devNotesShow() {
+  const v = lst('devNotes');
+  if (!v.length) return asSay('개발 메모가 비어 있습니다. 프로그램에 바라는 점을 말씀하시면 적어 둡니다. 예) "메모해 줘: 출장 카드에 비자 신청 링크도 넣어"');
+  const all = v.map(x => `- [${String(x.at).slice(0, 10)} ${x.dev || ''}] ${x.t}`).join('\n');
+  asSay(`개발 메모 ${v.length}개입니다. 아래 "전체 복사"를 눌러 Claude에게 붙여넣으면 프로그램에 반영합니다.`,
+    `<div class="trip"><ul class="aslist">${v.map((x, i) => `<li><b>${esc(String(x.at).slice(5, 10))}</b><span>${esc(x.t)} <button class="btn small" type="button" data-act="devNoteDel" data-i="${i}" aria-label="지우기">${ic('ban')}</button></span></li>`).join('')}</ul>${tripCopyBox('Claude에게 줄 메모', '업무대시보드 비서모드에서 적어 둔 요청입니다. 반영해 줘.\n' + all)}<div class="row"><button class="btn small" type="button" data-act="devNoteClear">${ic('ban')}반영 끝 · 모두 지우기</button></div></div>`, false);
 }
 function asTodayLine() {
   const rows = asDayList(todayStr(), true), d = new Date();
@@ -7014,7 +7035,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'}" aria-label="비서에게 말하기"></textarea>
@@ -7105,7 +7126,7 @@ function asTick() {
   // 아침 브리핑: at the set time, or later the same morning if the dashboard was opened late
   if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); asBrief('today'); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
   // 출장이 5일 안에 있으면 하루 한 번 준비할 것
-  if (ready && now.getHours() >= 7) for (const tr of tripsSoon(5)) { const k = 'trip:' + tr.key + ':' + t; if (asSeen(k)) continue; asSeen(k, true); tripShow(tr, false, true); }
+  if (ready && now.getHours() >= 7) { tripTick(); for (const tr of tripsSoon(5)) { const n = diff(tr.start); if (n < 2 || n > 5) continue; const k = 'trip:' + tr.key + ':' + t; if (asSeen(k)) continue; asSeen(k, true); tripShow(tr, false, true); } }
   // 회의 전 알림
   if (c.remindOn) {
     const lead = Math.max(1, +c.remindMin || 10), list = [];
@@ -7183,14 +7204,15 @@ function tripScanItems(from, to) {
 }
 const isTripItem = x => ['plane', 'train'].includes(x.icon) || TRIP_RE.test(x.title + ' ' + x.loc) || (x.end > x.date && /학회|conference|워크숍|workshop|심포지엄/i.test(x.title));
 // trips that start within `days` days: the first travel item, and the related ones up to two weeks later (return flight, check-out)
-function tripsSoon(days = 5) {
-  const t = todayStr(), all = tripScanItems(t, addDays(t, days + 14)).filter(isTripItem), trips = [];
+function tripsSoon(days = 5, back = 0) {
+  const t = todayStr(), all = tripScanItems(addDays(t, -back - 14), addDays(t, days + 14)).filter(isTripItem), trips = [];
   for (const x of all) {
     const last = trips[trips.length - 1];
     if (last && x.date <= addDays(last.end, 2)) { last.items.push(x); if (x.end > last.end) last.end = x.end; if (x.date > last.end) last.end = x.date; continue; }
     if (x.date > addDays(t, days)) continue;
     trips.push({ start: x.date, end: x.end > x.date ? x.end : x.date, items: [x] });
   }
+  for (let i = trips.length - 1; i >= 0; i--) if (trips[i].end < addDays(t, -back)) trips.splice(i, 1);
   for (const tr of trips) { tr.key = tr.start + '|' + tr.items[0].title.replace(/\s+/g, '').slice(0, 20); tr.dest = tripDestGuess(tr); }
   return trips;
 }
@@ -7203,12 +7225,14 @@ function tripDestGuess(tr) {
 const tripJson = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
 const tripPut = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch {} };
 const WMO = c => c === 0 ? '맑음' : c <= 2 ? '구름 조금' : c === 3 ? '흐림' : c <= 48 ? '안개' : c <= 57 ? '이슬비' : c <= 67 ? '비' : c <= 77 ? '눈' : c <= 82 ? '소나기' : c <= 86 ? '눈보라' : '뇌우';
+let TRIP_TZ = null;
 async function tripWeather(lat, lon, from, to) {
   if (!(isFinite(lat) && isFinite(lon))) return null;
   const last = addDays(todayStr(), 15); if (from > last) return null; if (to > last) to = last;
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${from}&end_date=${to}`;
   const j = await fetch(u).then(r => r.json());
   const d = j && j.daily; if (!d || !d.time) return null;
+  TRIP_TZ = j.utc_offset_seconds;
   return d.time.map((day, i) => ({ day, code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max[i] ?? 0 }));
 }
 async function tripGeo(name) {
@@ -7259,7 +7283,7 @@ ${lines}
   try {
     const a = plan.ai || {};
     plan.geo = isFinite(+a.lat) && isFinite(+a.lon) && (+a.lat || +a.lon) ? { lat: +a.lat, lon: +a.lon, cc: '' } : await tripGeo(a.cityEn || a.city || tr.dest);
-    if (plan.geo) plan.w = await tripWeather(plan.geo.lat, plan.geo.lon, tr.start, tr.end);
+    if (plan.geo) { TRIP_TZ = null; plan.w = await tripWeather(plan.geo.lat, plan.geo.lon, tr.start < todayStr() ? todayStr() : tr.start, tr.end); if (TRIP_TZ != null) plan.tzOff = TRIP_TZ; else if (c && c.tzOff != null) plan.tzOff = c.tzOff; }
     const cur = a.currency || (plan.geo && CC_CUR[plan.geo.cc]) || '';
     // when to leave home for the flight: international 3 hours before, domestic 1 hour before, plus the drive
     const f = a.flight;
@@ -7310,9 +7334,139 @@ async function tripShow(tr, force, auto) {
   msg.html = `<div id="${id}">${tripHtml(tr, p)}</div>`; const el = $(id); if (el) el.innerHTML = tripHtml(tr, p);
   asSpeakText(tripSpeech(tr, p));
 }
+/* ---------- 출장 전 과정 (잡힌 순간 → 1주 전 → 하루 전 → 출발일 → 출장 중 → 귀국 후) ----------
+   Each stage speaks up once per trip (remembered on this device). School rules and my passport date live in 출장 설정. */
+const TRIP_CFG_DEF = { applyDays: 7, settleDays: 7, passport: '', deputy: '' };
+const tripRule = () => ({ ...TRIP_CFG_DEF, ...((S.settings && S.settings.tripCfg) || {}) });
+const tripDone = (k, set) => { try { const o = JSON.parse(localStorage.getItem('dashTripSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 120 * 86400000) delete o[x]; localStorage.setItem('dashTripSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
+const KR_PLACES = /김포|제주|김해|부산|대구|광주|청주|여수|울산|포항|양양|원주|사천|군산|무안|대전|서울|인천|수원|강릉|전주|경주|세종|창원|천안|오송|광명|ktx|srt/i;
+function tripIntl(tr, p) {
+  const a = (p && p.ai) || {};
+  if (a.domestic === true) return false; if (a.domestic === false) return true;
+  if (p && p.geo && p.geo.cc) return p.geo.cc !== 'KR';
+  const flights = tr.items.filter(x => x.icon === 'plane' || /항공|비행|flight|공항/i.test(x.title) || /\b[A-Z0-9]{2}\s?\d{2,4}\b/.test(x.title));
+  if (!flights.length) return false;
+  return !KR_PLACES.test(tr.dest || '') || /인천공항|ICN/i.test(flights.map(x => x.title).join(' '));
+}
+const isClass = t => /수업|강의|lecture|class|휴강|보강/i.test(t);
+// what is already on the calendar while I am away
+function tripConflicts(tr) {
+  const out = [], seen = new Set();
+  for (let d = tr.start; d <= tr.end; d = addDays(d, 1)) {
+    for (const e of expandEvents()) { if (e.date !== d || offE(e) || e.span) continue; const x = { title: stripSt(e.title), loc: e.location || '', icon: e.icon || iconFor(e.title, ''), date: d, end: d }; if (isTripItem(x)) continue; const k = d + '|' + x.title; if (seen.has(k)) continue; seen.add(k); out.push({ ...x, time: e.time || '', kind: 'e', key: e.id }); }
+    for (const g of [...gAllDayOn(d), ...gOn(d)]) { if (offG(g) || (g.endDate && g.endDate > g.date)) continue; const x = { title: stripSt(g.title), loc: g.loc || '', icon: iconFor(g.title, ''), date: d, end: d }; if (isTripItem(x)) continue; const k = d + '|' + x.title; if (seen.has(k)) continue; seen.add(k); out.push({ ...x, time: g.allDay ? '' : g.time, kind: 'g', key: gKey(g) }); }
+  }
+  return out;
+}
+// what seems to be missing from the bookings
+function tripMissing(tr, p) {
+  const out = [], intl = tripIntl(tr, p), titles = tr.items.map(x => x.title + ' ' + x.memo).join(' | ');
+  const flights = tr.items.filter(x => x.icon === 'plane' || /항공|비행|flight|→|->/i.test(x.title));
+  if (flights.length === 1 && intl) out.push('돌아오는 항공편이 일정에 없습니다. 귀국편을 예약했는지 확인하세요.');
+  const hotel = tr.items.some(x => /호텔|hotel|숙소|airbnb|에어비앤비|체크인|check-?in|inn|resort/i.test(x.title + ' ' + x.loc));
+  if (tr.end > tr.start && !hotel) out.push('숙소 일정이 보이지 않습니다. 숙소를 예약했다면 일정으로 넣어 두면 공항→숙소 길까지 챙겨 드립니다.');
+  if (/학회|conference|심포지엄|symposium|workshop|워크숍|포럼|forum/i.test(titles)) out.push('학회 참가 등록(등록비 결제)과 발표 시간·장소를 확인하세요.');
+  return out;
+}
+function tripCopyBox(label, text) { return `<div class="trcopy"><div class="trsec"><b>${esc(label)}</b></div><textarea readonly rows="${Math.min(9, text.split('\n').length + 1)}">${esc(text)}</textarea><button class="btn small" type="button" data-act="asCopy">${ic('copy')}복사</button></div>`; }
+function tripTaText(tr, dest, conf) {
+  const c = tripRule();
+  return `조교 선생님, ${fmtShort(tr.start)}~${fmtShort(tr.end)} ${dest ? dest + ' ' : ''}출장으로 자리를 비웁니다.
+- 그동안 급한 결재·공문은 ${c.deputy ? c.deputy + ' 교수님(학과장 직무대리)께' : '메일이나 카톡으로 저에게'} 알려 주세요.
+${conf.length ? '- 이 기간에 잡힌 일정: ' + conf.map(x => `${fmtShort(x.date)} ${x.title}`).join(', ') + '\n  참석이 어렵다고 관련된 분들께 안내 부탁드립니다.\n' : ''}- 학과 메일과 전화 문의는 정리해서 하루 한 번 보내 주세요.
+감사합니다.`;
+}
+function tripAwayText(tr, dest) {
+  return `[부재 안내] ${fmtShort(tr.start)}~${fmtShort(tr.end)} ${dest ? dest + ' ' : ''}출장 중이라 답장이 늦을 수 있습니다. 급한 일은 학과 사무실로 연락 부탁드립니다.
+
+I am traveling from ${tr.start} to ${tr.end} with limited access to email. For urgent matters, please contact the department office.`;
+}
+// stage 1: as soon as the trip is on the calendar
+async function tripPlanned(tr) {
+  const p = await tripPlan(tr), a = (p && p.ai) || {}, dest = a.city || tr.dest || '', intl = tripIntl(tr, p), c = tripRule(), n = diff(tr.start);
+  const conf = tripConflicts(tr), miss = tripMissing(tr, p), say = [`${fmtShort(tr.start)}부터 ${dest ? dest + ' ' : ''}출장이 잡혀 있습니다.`], html = [];
+  if (conf.length) {
+    say.push(`출장 기간에 겹치는 일정이 ${conf.length}개 있습니다.`);
+    html.push(`<div class="trsec"><b>겹치는 일정 (불참·대리·이동을 정하세요)</b><ul class="aslist">${conf.map(x => `<li><b>${esc(fmtShort(x.date))}</b><span>${x.time ? esc(x.time) + ' ' : ''}${esc(x.title)}${isClass(x.title) ? ' <em>수업 · 휴강 신고와 보강일</em>' : ''} <button class="btn small" type="button" data-act="stOpen" data-kind="${x.kind}" data-id="${esc(x.key)}" data-date="${x.date}">불참·취소 표시</button></span></li>`).join('')}</ul></div>`);
+    const cls = conf.filter(x => isClass(x.title));
+    if (cls.length) { const cands = []; for (let d = addDays(tr.end, 1); cands.length < 3 && d <= addDays(tr.end, 21); d = addDays(d, 1)) { const sl = freeSlots(d, 90).filter(([s, e]) => e - s >= 90); if (sl.length) cands.push(`${fmtShort(d)} ${fromMin(sl[0][0])}`); } if (cands.length) { say.push(`수업이 ${cls.length}개 겹칩니다. 보강은 ${cands[0]} 등이 비어 있습니다.`); html.push(`<div class="trsec"><b>보강 후보 (귀국 후 비어 있는 시간)</b><div>${cands.map(esc).join(' · ')}</div></div>`); } }
+  }
+  if (miss.length) { say.push(miss[0]); html.push(`<div class="trsec"><b>예약 확인</b><ul class="aslist sug">${miss.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>`); }
+  const admin = [];
+  if (intl) { const due = addDays(tr.start, -c.applyDays); admin.push(`국외출장 신청·결재: ${fmtShort(due)}까지 (출발 ${c.applyDays}일 전)${diff(due) < 0 ? ' — 이미 지났습니다. 바로 확인하세요' : ''}`); }
+  else admin.push('출장 신청·결재를 올렸는지 확인하세요.');
+  admin.push('연구비로 가는 출장이면 연구비 시스템에도 출장 신청을 미리 올리세요.');
+  if (intl) {
+    if (!c.passport) admin.push('여권 만료일을 출장 설정에 넣어 두면 6개월 남았는지 확인해 드립니다.');
+    else if (c.passport < addDays(tr.end, 183)) { admin.push(`여권이 ${c.passport}에 만료됩니다. 귀국일 기준 6개월이 안 남아 입국이 거절될 수 있습니다. 바로 재발급을 알아보세요.`); say.push('여권 유효기간이 6개월이 안 남았습니다.'); }
+    if ((a.prep || []).some(s => /비자|visa|esta|eta/i.test(s))) admin.push(...a.prep.filter(s => /비자|visa|esta|eta/i.test(s)).slice(0, 2));
+    else if (!a.prep) admin.push('비자·ESTA가 필요한 나라인지 확인하세요 (Gemini에게 물으면 알려 드립니다).');
+  }
+  if (!c.deputy) admin.push('학과장 직무대리를 둘지 정하세요. 정하면 출장 설정에 이름을 넣어 두세요.');
+  html.push(`<div class="trsec"><b>행정</b><ul class="aslist sug">${admin.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>`);
+  html.push(tripCopyBox('조교에게 보낼 지시', tripTaText(tr, dest, conf)));
+  html.push(`<div class="row"><button class="btn small" type="button" data-act="tripCard" data-k="${esc(tr.key)}">${ic('plane')}준비 카드 (날씨·돈·공항→숙소·준비물)</button><button class="btn small" type="button" data-act="tripItemsEdit">${ic('gear')}출장 설정</button></div>`);
+  asNotify(say.join(' ') + (n > 0 ? ' 정리해 둔 것을 확인해 주세요.' : ''), `<div class="trip">${html.join('')}</div>`, '출장');
+}
+// stage 2: a week before
+function tripWeek(tr, p) {
+  const a = (p && p.ai) || {}, dest = a.city || tr.dest || '', intl = tripIntl(tr, p), items = ['발표 자료·포스터 마무리 (포스터는 인쇄·튜브)', '출장 중 마감·답장 미리 처리'];
+  if (intl) items.push('환전 (카드 위주면 소액만)', '해외 결제 되는 카드 · 해외 결제 차단 해제', '로밍 또는 eSIM 신청');
+  const html = `<div class="trip"><div class="trsec"><b>1주일 전에 할 것</b><ul class="aslist sug">${items.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>${tripCopyBox('부재중 자동응답 문구', tripAwayText(tr, dest))}<div class="row"><button class="btn small" type="button" data-act="tripCard" data-k="${esc(tr.key)}">${ic('plane')}준비 카드 보기</button></div></div>`;
+  asNotify(`${dest ? dest + ' ' : ''}출장이 일주일 남았습니다. 발표 자료${intl ? ', 환전, 로밍' : ''}, 부재중 자동응답을 준비하세요.`, html, '출장 1주 전');
+}
+// stage 3: the day before
+function tripEve(tr, p) {
+  const done = new Set(tripChecked(tr.key)), left = [...tripItems()].filter(s => !done.has(s)), lv = p && p.leave;
+  const say = ['내일 출장입니다.'];
+  if (lv) say.push(`${lv.prev ? '오늘 밤 ' : '내일 '}${lv.at}에 집에서 출발하세요.`);
+  if (p && p.leave && p.leave.flight && p.leave.flight.intl !== undefined) say.push('항공사 앱에서 온라인 체크인을 하세요. 보통 출발 24시간 전에 열립니다.');
+  if (left.length) say.push(`아직 체크 안 한 준비물이 ${left.length}개 있습니다.`);
+  const html = `<div class="trip"><div class="trsec"><b>하루 전</b><ul class="aslist sug">${[lv ? `집 출발 ${lv.prev ? '오늘 ' : '내일 '}${lv.at} (공항 ${lv.arrive} 도착 목표)` : '', '온라인 체크인 (출발 24시간 전부터)', '공항 주차 예약 (자가용이면)', '여권·충전기·노트북을 가방에'].filter(Boolean).map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>${left.length ? `<div class="trsec"><b>아직 안 챙긴 것</b><div>${left.map(esc).join(' · ')}</div></div>` : ''}<div class="row"><button class="btn small" type="button" data-act="tripCard" data-k="${esc(tr.key)}">${ic('plane')}준비 카드 · 날씨</button></div></div>`;
+  asNotify(say.join(' '), html, '출장 하루 전');
+}
+const tripLocalTime = off => { const d = new Date(Date.now() + (off - 9 * 3600) * 1000); return d; };
+function tripTick() {
+  const now = new Date(), t = todayStr(), nm = now.getHours() * 60 + now.getMinutes(), c = tripRule();
+  for (const tr of tripsSoon(60, 14)) {
+    const n = diff(tr.start), after = -diff(tr.end), cache = tripJson('dashTripPlan')[tr.key], K = s => 'trip|' + tr.key + '|' + s;
+    const once = (s, fn) => { if (tripDone(K(s))) return false; tripDone(K(s), true); try { fn(); } catch (e) { console.warn('trip stage', s, e); } return true; };
+    if (n >= 1 && once('plan', () => tripPlanned(tr))) continue;
+    if (n >= 2 && n <= 7 && once('week', () => tripPlan(tr).then(p => tripWeek(tr, p)))) continue;
+    if (n === 1 && now.getHours() >= 9 && once('eve', () => tripPlan(tr).then(p => tripEve(tr, p)))) continue;
+    const lv = cache && cache.leave;
+    if (lv) {
+      const ld = lv.prev ? addDays(lv.date, -1) : lv.date, lm = toMin(lv.at), fm = toMin(lv.flight.time);
+      if (ld === t && nm >= lm - 30 && nm < lm && once('leave30', () => asNotify(`30분 뒤 ${lv.at}에 집에서 출발해야 합니다. ${lv.flight.airport || '공항'} ${lv.flight.time} 출발입니다.`, '', '출발 30분 전'))) continue;
+      if (ld === t && nm >= lm && nm < lm + 90 && once('leave', () => asNotify(`지금 출발하세요. ${lv.flight.airport || '공항'}까지 약 ${lv.drive}분, ${lv.flight.time} 출발 ${lv.flight.intl === false ? '국내선' : '국제선'}입니다. 여권과 휴대폰 충전기를 확인하세요.`, '', '출발'))) continue;
+      // online check-in opens about 24 hours before
+      if (isDate(lv.date) && fm != null) { const dep = parse(lv.date).getTime() + fm * 60000; if (Date.now() >= dep - 24 * 3600000 && Date.now() < dep - 3 * 3600000 && once('checkin', () => asNotify('온라인 체크인이 열렸을 시간입니다. 항공사 앱에서 체크인하고 좌석을 확인하세요.', '', '체크인'))) continue; }
+    }
+    if (n === 0 && now.getHours() >= 6 && once('day0', () => tripShow(tr, false, true))) continue;
+    // during the trip: local time, urgent mail, receipts
+    if (n <= 0 && after <= 0) {
+      if (now.getHours() >= 8 && once('during|' + t, () => {
+        const off = cache && cache.tzOff, s = [];
+        if (off != null && off !== 9 * 3600) { const lt = tripLocalTime(off), h = (off - 9 * 3600) / 3600; s.push(`현지 시각은 ${lt.getMonth() + 1}월 ${lt.getDate()}일 ${lt.getHours()}시 ${lt.getMinutes()}분입니다 (한국보다 ${Math.abs(h)}시간 ${h < 0 ? '늦음' : '빠름'}).`); }
+        const urg = focusItems().filter(f => /답장|기한|전달/.test(f.why)).slice(0, 3);
+        if (urg.length) s.push(`급한 메일: ${urg.map(f => f.title).join(', ')}.`);
+        s.push(after === 0 ? '오늘 돌아오는 날입니다. 영수증과 탑승권을 챙기세요.' : '영수증과 탑승권은 정산에 필요하니 버리지 마세요.');
+        asNotify(s.join(' '), '', '출장 중');
+      })) continue;
+    }
+    // back home
+    if (after === 1 && once('back', () => {
+      const due = addDays(tr.end, c.settleDays), urg = focusItems().slice(0, 5);
+      asNotify(`출장 다녀오셨습니다. 출장 보고서와 경비 정산은 ${fmtShort(due)}까지입니다.${urg.length ? ` 밀린 일 ${urg.length}가지를 정리했습니다.` : ''}`, `<div class="trip"><div class="trsec"><b>귀국 후</b><ul class="aslist sug"><li><span>출장 보고서 · 경비 정산 (영수증, 탑승권) — ${esc(fmtShort(due))}까지</span></li>${urg.map(f => `<li><span>${esc(f.title)} — ${esc(f.why)}</span></li>`).join('')}</ul></div></div>`, '귀국');
+    })) continue;
+    if (after >= 2 && after === Math.max(2, c.settleDays - 2) && once('settle', () => asNotify(`출장 정산 마감이 ${fmtShort(addDays(tr.end, c.settleDays))}입니다. 보고서와 영수증을 정리하세요.`, '', '정산'))) continue;
+  }
+}
 function tripAsk(t) {
-  const tr = tripsSoon(30)[0];
-  if (!tr) return asSay('앞으로 한 달 안에 출장으로 보이는 일정(항공·기차·숙소·출장)이 없습니다. 일정 제목에 "출장"이나 항공편·숙소를 넣어 두면 챙겨 드립니다.');
+  const tr = tripsSoon(60, 14).filter(x => x.end >= todayStr())[0];
+  if (!tr) return asSay('앞으로 두 달 안에 출장으로 보이는 일정(항공·기차·숙소·출장)이 없습니다. 일정 제목에 "출장"이나 항공편·숙소를 넣어 두면 챙겨 드립니다.');
+  if (/겹치|정리|조교|행정|신청|여권|비자/.test(t)) return tripPlanned(tr);
+  if (/자동응답|부재/.test(t)) return tripPlan(tr).then(p => tripWeek(tr, p));
   tripShow(tr, /다시|새로/.test(t));
 }
 document.addEventListener('change', e => {
@@ -7323,7 +7477,12 @@ document.addEventListener('change', e => {
 });
 function tripItemsDlg() {
   $('dlgRoot').innerHTML = `<div class="scrim" data-act="closeDlg"></div><div class="dlg"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT">
-    <h3 id="dlgT">${ic('plane')}내가 출장 때 챙기는 것</h3>
+    <h3 id="dlgT">${ic('plane')}출장 설정</h3>
+    <div class="trset"><label>국외출장 신청 마감: 출발 <input type="number" id="tcApply" min="0" max="60" value="${tripRule().applyDays}">일 전</label>
+      <label>보고서·정산 마감: 귀국 후 <input type="number" id="tcSettle" min="1" max="90" value="${tripRule().settleDays}">일 안</label>
+      <label>여권 만료일 <input type="date" id="tcPass" value="${esc(tripRule().passport)}"></label>
+      <label>학과장 직무대리 <input id="tcDeputy" value="${esc(tripRule().deputy)}" placeholder="예) 김○○"></label></div>
+    <b style="display:block;margin-top:.6rem">내가 출장 때 챙기는 것</b>
     <span class="count">한 줄에 하나씩. 출장이 다가오면 이 목록에 Gemini가 이번 출장에 맞는 것을 더해 보여 줍니다.</span>
     <label style="display:block;margin-top:.5rem">집 (공항까지 이동 시간을 잴 출발지) <input id="tripHomeIn" value="${esc(tripHome())}" style="width:100%"></label>
     <textarea id="tripItemsTx" rows="12" style="width:100%;margin-top:.5rem">${esc(tripItems().join('\n'))}</textarea>
@@ -7435,11 +7594,16 @@ document.addEventListener('click', async ev0 => {
       case 'asChip': asHandle(el.dataset.q); return;
       case 'tripRefresh': { const tr = tripsSoon(30).find(x => x.key === el.dataset.k); if (tr) tripShow(tr, true); else toast('그 출장 일정을 찾지 못했습니다.'); return; }
       case 'tripItemsEdit': tripItemsDlg(); return;
+      case 'devNoteDel': { const v = lst('devNotes').slice(); v.splice(+el.dataset.i, 1); lstSet('devNotes', v); const li = el.closest('li'); if (li) li.remove(); return; }
+      case 'devNoteClear': { lstSet('devNotes', []); const box = el.closest('.trip'); if (box) box.innerHTML = '<div class="count">개발 메모를 모두 지웠습니다.</div>'; return; }
+      case 'tripCard': { const tr = tripsSoon(60, 14).find(x => x.key === el.dataset.k); if (tr) tripShow(tr); return; }
+      case 'asCopy': { const tx = el.parentElement && el.parentElement.querySelector('textarea'); if (!tx) return; try { await navigator.clipboard.writeText(tx.value); toast('복사했습니다.'); } catch { tx.select(); document.execCommand('copy'); toast('복사했습니다.'); } return; }
       case 'tripItemsSave': {
         const items = $('tripItemsTx').value.split('\n').map(x => x.trim()).filter(Boolean), home = $('tripHomeIn').value.trim();
         lstSet('tripItems', items);
-        if (home && home !== tripHome()) await saveSettings({ ...S.settings, tripHome: home });
-        $('dlgRoot').innerHTML = ''; UI.dlg = null; toast(`출장 준비물 ${items.length}개를 저장했습니다. 다음 출장부터 이 목록으로 챙깁니다.`); return;
+        const tc = { applyDays: Math.max(0, +$('tcApply').value || 0), settleDays: Math.max(1, +$('tcSettle').value || 7), passport: $('tcPass').value || '', deputy: $('tcDeputy').value.trim() };
+        await saveSettings({ ...S.settings, ...(home ? { tripHome: home } : {}), tripCfg: tc });
+        $('dlgRoot').innerHTML = ''; UI.dlg = null; toast(`출장 설정과 준비물 ${items.length}개를 저장했습니다.`); return;
       }
       case 'asSetToggle': AS.setOpen = !AS.setOpen; renderAssist(); return;
       case 'asMic': asMic(); return;
