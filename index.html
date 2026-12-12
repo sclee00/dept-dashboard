@@ -108,7 +108,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
 html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscroll-behavior:none}
-.assist{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0)}
+.assist{position:fixed;left:0;right:0;top:0;height:100%;z-index:45;background:var(--bg);display:flex;flex-direction:column;padding:max(env(safe-area-inset-top,0px),var(--wco-h,0px),.4rem) 16px max(env(safe-area-inset-bottom,0px),.4rem)}
 .astop{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.7rem 0;max-width:52rem;width:100%;margin:0 auto;padding-right:3.2rem;position:relative;z-index:2}
 .astop .btn{white-space:nowrap}
 @media (max-width:560px){.astop .aslab{display:none}.astop{flex-wrap:nowrap}.astop .btn{padding:.4rem .55rem}}
@@ -152,7 +152,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .asin .btn{height:2.8rem;border-radius:14px}
 .asmic{width:2.8rem;height:2.8rem;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
 .asmic.on{background:var(--red);border-color:var(--red);color:#fff}
-.asbtn{color:var(--accent)!important}
+.asbtn{color:var(--accent)!important;position:relative}.asbadge{position:absolute;top:-.35rem;right:-.35rem;min-width:1.1rem;height:1.1rem;padding:0 .25rem;border-radius:999px;background:var(--red);color:#fff;font-size:.7rem;font-weight:700;display:grid;place-items:center;line-height:1}
 .trip{display:flex;flex-direction:column;gap:.55rem;margin-top:.4rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem;background:var(--surface-2)}
 .trhead{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}.trhead b{font-size:1.05rem}
 .trsec>b{display:block;font-size:.82rem;color:var(--muted);margin-bottom:.15rem}
@@ -416,7 +416,7 @@ textarea.field{resize:vertical;width:100%;line-height:1.55}
 #dlgDraft{min-height:13rem;font-size:.92rem}
 .sec.delegsec{border:1px solid var(--accent-soft);background:color-mix(in srgb, var(--accent-soft) 35%, transparent);border-radius:12px;padding:.8rem}
 .toast{position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.5rem 1rem;border-radius:8px;z-index:30;font-size:.9rem;max-width:calc(100% - 32px)}
-.toast{pointer-events:none}
+.toast{pointer-events:none}.toast.tap{pointer-events:auto;cursor:pointer}.toastgo{color:var(--accent);white-space:nowrap}
 .dlg{position:fixed;inset:0;display:grid;place-items:center;z-index:25;padding:16px}
 .dlgbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.2rem;width:min(30rem,100%);display:flex;flex-direction:column;gap:.7rem}
 .dlgbox h3{font-family:var(--display);margin:0}
@@ -2066,7 +2066,7 @@ function dchip(s) {
   return `<span class="dchip ${cls}" title="${esc(fmtShort(s))}">${lab}</span>`;
 }
 const TLOG = []; // recent notices, shown in the 상태 tab
-function toast(msg) { TLOG.unshift({ at: Date.now(), msg: String(msg) }); if (TLOG.length > 12) TLOG.pop(); if (typeof UI !== 'undefined' && UI.qtab === 'stat') setTimeout(renderStat, 0); const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2600); }
+function toast(msg, o) { o = o || {}; TLOG.unshift({ at: Date.now(), msg: String(msg) }); if (TLOG.length > 12) TLOG.pop(); if (typeof UI !== 'undefined' && UI.qtab === 'stat') setTimeout(renderStat, 0); const t = $('toast'); t.textContent = msg; if (o.act) { t.insertAdjacentHTML('beforeend', ' <b class="toastgo">· 눌러서 보기</b>'); t.dataset.act = o.act; t.classList.add('tap'); } else { delete t.dataset.act; t.classList.remove('tap'); } t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, o.ms || (o.act ? 12000 : 2600)); }
 const nowISO = () => new Date().toISOString();
 
 /* ---------- header ---------- */
@@ -7002,10 +7002,14 @@ function asSpeakText(t) {
   } catch {}
 }
 function asSay(text, html, speak) {
-  AS.log.push({ who: 'ai', text, html: html || '' });
-  asRenderLog();
+  AS.log.push({ who: 'ai', text, html: html || '', at: Date.now() });
+  asRenderLog(); asLogSave();
   if (speak !== false) asSpeakText(text);
 }
+function asLogSave() { try { localStorage.setItem('dashAsLog', JSON.stringify(AS.log.slice(-60).map(m => ({ ...m, html: m.html && m.html.length > 20000 ? '' : m.html })))); } catch {} }
+try { AS.log = JSON.parse(localStorage.getItem('dashAsLog') || '[]') || []; AS.unread = +localStorage.getItem('dashAsUnread') || 0; } catch {}
+function asBadge() { try { localStorage.setItem('dashAsUnread', String(AS.unread || 0)); } catch {} document.querySelectorAll('.asbtn').forEach(b => { let x = b.querySelector('.asbadge'); if (!AS.unread) { if (x) x.remove(); return; } if (!x) { x = document.createElement('span'); x.className = 'asbadge'; b.appendChild(x); } x.textContent = AS.unread > 9 ? '9+' : AS.unread; }); }
+setTimeout(asBadge, 500);
 function asRenderLog() {
   const box = $('asLog'); if (!box) return;
   box.innerHTML = AS.log.map(m => `<div class="asmsg ${m.who}">${m.who === 'ai' ? `<span class="asav">${ic('spark')}</span>` : ''}<div class="asbub">${m.text ? `<div class="astx">${esc(m.text)}</div>` : ''}${m.html || ''}</div></div>`).join('')
@@ -7100,7 +7104,7 @@ async function asCommand(text) {
 function asHandle(text) {
   text = String(text || '').trim(); if (!text) return;
   try { speechSynthesis && speechSynthesis.cancel(); } catch {}
-  AS.log.push({ who: 'me', text }); asRenderLog();
+  AS.log.push({ who: 'me', text, at: Date.now() }); asRenderLog(); asLogSave();
   const t = text.replace(/\s+/g, ''), act = /추가|넣어|넣어줘|등록|잡아|만들어|지워|지우|삭제|옮겨|미뤄|바꿔|변경|수정|취소해|완료/.test(t);
   const range = /이번주|일주일|주간/.test(t) ? 'week' : /내일/.test(t) ? 'tomorrow' : /모레/.test(t) ? addDays(todayStr(), 2) : 'today';
   if (/^(되돌려|방금(거|것)?(취소|되돌려)|실행취소)/.test(t)) { doUndo(false).then(() => asSay('방금 한 것을 되돌렸습니다. 다시 하려면 업무모드에서 다시 하기를 누르세요.')); return; }
@@ -7152,20 +7156,23 @@ function renderAssist() {
       <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['배운 규칙', '배운 규칙'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
-        <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'}" aria-label="비서에게 말하기"></textarea>
+        <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
         <button class="btn primary" type="submit" aria-label="보내기">${ic('send')}</button>
       </form>
     </div>`;
   asRenderLog();
 }
 function assistOpen(save = true) {
-  AS.open = true; document.documentElement.classList.add('assist-on');
+  AS.open = true; document.documentElement.classList.add('assist-on'); AS.unread = 0; asBadge();
   if (save) { LAY.assist = true; saveLayout(); }
-  renderAssist();
+  renderAssist(); asFit();
   if (!AS.log.length) asSay('무엇을 도와드릴까요? 일정 브리핑, 추가·삭제, 빈 시간, 챙길 것을 말씀하시면 됩니다.', '', false);
   setTimeout(() => { const i = $('asIn'); if (i && window.innerWidth > 700) i.focus(); }, 50);
   setTimeout(asWakeStart, 800);
 }
+// iPhone: keep the assistant inside what is really visible (the keyboard and the status bar move it)
+function asFit() { const a = $('assist'), v = window.visualViewport; if (!a || !AS.open || !v) return; a.style.top = v.offsetTop + 'px'; a.style.height = v.height + 'px'; }
+if (window.visualViewport) { visualViewport.addEventListener('resize', asFit); visualViewport.addEventListener('scroll', asFit); }
 function assistClose() {
   AS.open = false; document.documentElement.classList.remove('assist-on');
   LAY.assist = false; saveLayout(); asMicStop(); asWakeStop();
@@ -7189,7 +7196,7 @@ function asMic() {
   r.onend = () => { AS.listening = false; AS.rec = null; renderAssistState(); const i = $('asIn'), v = (fin || (i && i.value) || '').trim(); if (v) { if (i) i.value = ''; asHandle(v); } setTimeout(asWakeStart, 1500); };
   try { r.start(); AS.listening = true; renderAssistState(); } catch { AS.listening = false; }
 }
-function renderAssistState() { const o = $('asOrb'); if (o) { o.classList.toggle('listen', AS.listening); o.classList.toggle('wake', !!AS.wake && !AS.listening); } const wl = $('asWakeTip'); if (wl) wl.hidden = !AS.wake; const m = document.querySelector('.asmic'); if (m) m.classList.toggle('on', AS.listening); const i = $('asIn'); if (i) i.placeholder = AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'; }
+function renderAssistState() { const o = $('asOrb'); if (o) { o.classList.toggle('listen', AS.listening); o.classList.toggle('wake', !!AS.wake && !AS.listening); } const wl = $('asWakeTip'); if (wl) wl.hidden = !AS.wake; const m = document.querySelector('.asmic'); if (m) m.classList.toggle('on', AS.listening); const i = $('asIn'); if (i) i.placeholder = AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'); }
 // iPhone: a finger lifted on the 업무모드 button always goes back, even if something on the page catches the tap
 document.addEventListener('touchend', e => {
   if (!AS.open) return; const b = document.querySelector('.asmode [data-act="assistClose"]'); if (!b) return;
@@ -7208,7 +7215,7 @@ const asSeen = (k, set) => { try { const o = JSON.parse(localStorage.getItem('da
 // a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
 function asNotify(text, html, label) {
   asSay(text, html);
-  if (!AS.open) toast(`${label || '비서'}: ${text.slice(0, 120)}${text.length > 120 ? '…' : ''}`);
+  if (!AS.open) { AS.unread = (AS.unread || 0) + 1; asBadge(); toast(`${label || '비서'}: ${text.slice(0, 140)}${text.length > 140 ? '…' : ''}`, { act: 'assistOpen' }); }
 }
 function asWeekly(next) {
   const t = todayStr(), d = parse(t), mon = addDays(t, -((d.getDay() + 6) % 7)), parts = [], html = [];
@@ -8809,7 +8816,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
