@@ -104,12 +104,16 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
-.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(script){visibility:hidden}
-.assist{position:fixed;inset:0;z-index:19;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0)}
-.astop{display:flex;align-items:center;gap:.5rem;padding:.7rem 0;max-width:52rem;width:100%;margin:0 auto;padding-right:6rem}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
+.assist{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0)}
+.astop{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.7rem 0;max-width:52rem;width:100%;margin:0 auto;padding-right:3.2rem;position:relative;z-index:2}
+.astop .btn{white-space:nowrap}
+@media (max-width:560px){.astop .aslab{display:none}.astop{flex-wrap:nowrap}.astop .btn{padding:.4rem .55rem}}
 .astop .btn.on{border-color:var(--accent);color:var(--accent)}
-.asmode{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-right:auto}
-.asmode button{display:inline-flex;align-items:center;gap:.3rem;border:0;background:none;color:var(--muted);padding:.35rem .8rem;font:inherit;font-size:.85rem;cursor:pointer}
+.asmode{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-right:auto}
+.asmode button{display:inline-flex;align-items:center;gap:.3rem;border:0;background:none;color:var(--muted);padding:.45rem .85rem;font:inherit;font-size:.85rem;cursor:pointer;white-space:nowrap;flex:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.asmode button:not(.on){color:var(--ink)}
 .asmode button.on{background:var(--accent-soft);color:var(--accent);font-weight:700;cursor:default}
 .asmain{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;max-width:52rem;width:100%;margin:0 auto;gap:.6rem;padding-bottom:.8rem}
 .asorb{width:5.5rem;height:5.5rem;border-radius:50%;flex:none;margin-top:.4rem;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent) 45%,color-mix(in srgb,var(--accent) 35%,var(--bg)));box-shadow:0 0 40px color-mix(in srgb,var(--accent) 35%,transparent);animation:asbreathe 4s ease-in-out infinite}
@@ -6991,8 +6995,8 @@ function renderAssist() {
   if (!el) { el = document.createElement('section'); el.id = 'assist'; el.className = 'assist'; el.setAttribute('aria-label', '비서모드'); document.body.appendChild(el); }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   el.innerHTML = `<div class="astop"><div class="asmode" role="group" aria-label="화면 모드"><button type="button" data-act="assistClose">${ic('cal')}업무모드</button><button type="button" class="on" aria-pressed="true">${ic('spark')}비서모드</button></div>
-      <button class="btn small ${AS.setOpen ? 'on' : ''}" type="button" data-act="asSetToggle" aria-expanded="${!!AS.setOpen}">${ic('gear')}자동 기능</button>
-      <button class="btn small ${asSpeakOn() ? 'on' : ''}" type="button" data-act="asSpeak" aria-pressed="${asSpeakOn()}" title="답을 소리로 읽어 주기">${ic('sound')}${asSpeakOn() ? '말로 읽기 켬' : '말로 읽기 끔'}</button></div>
+      <button class="btn small ${AS.setOpen ? 'on' : ''}" type="button" data-act="asSetToggle" title="자동 기능" aria-label="자동 기능" aria-expanded="${!!AS.setOpen}">${ic('gear')}<span class="aslab">자동 기능</span></button>
+      <button class="btn small ${asSpeakOn() ? 'on' : ''}" type="button" data-act="asSpeak" aria-pressed="${asSpeakOn()}" title="답을 소리로 읽어 주기">${ic('sound')}<span class="aslab">${asSpeakOn() ? '말로 읽기 켬' : '말로 읽기 끔'}</span></button></div>
     ${AS.setOpen ? asSettingsHtml() : ''}
     <div class="asmain">
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
