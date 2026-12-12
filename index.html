@@ -7002,7 +7002,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'}" aria-label="비서에게 말하기"></textarea>
@@ -7043,6 +7043,12 @@ function asMic() {
   try { r.start(); AS.listening = true; renderAssistState(); } catch { AS.listening = false; }
 }
 function renderAssistState() { const o = $('asOrb'); if (o) { o.classList.toggle('listen', AS.listening); o.classList.toggle('wake', !!AS.wake && !AS.listening); } const wl = $('asWakeTip'); if (wl) wl.hidden = !AS.wake; const m = document.querySelector('.asmic'); if (m) m.classList.toggle('on', AS.listening); const i = $('asIn'); if (i) i.placeholder = AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'; }
+// iPhone: a finger lifted on the 업무모드 button always goes back, even if something on the page catches the tap
+document.addEventListener('touchend', e => {
+  if (!AS.open) return; const b = document.querySelector('.asmode [data-act="assistClose"]'); if (!b) return;
+  const p = e.changedTouches && e.changedTouches[0], r = b.getBoundingClientRect(); if (!p) return;
+  if (p.clientX >= r.left - 4 && p.clientX <= r.right + 4 && p.clientY >= r.top - 4 && p.clientY <= r.bottom + 4) { if (e.cancelable) e.preventDefault(); assistClose(); }
+}, { capture: true, passive: false });
 document.addEventListener('submit', e => { if (e.target.id !== 'asForm') return; e.preventDefault(); const i = $('asIn'); const v = i.value; i.value = ''; asHandle(v); });
 document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('asForm').requestSubmit(); } });
 /* ---------- 비서모드: things it does by itself (settings per device) ----------
