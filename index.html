@@ -155,6 +155,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .asin .btn{height:2.8rem;border-radius:14px}
 .asmic{width:2.8rem;height:2.8rem;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
 .asmic.on{background:var(--red);border-color:var(--red);color:#fff}
+.nxrow.travel b{display:inline-flex;align-items:center;gap:.2rem;color:var(--k-event,#58D1CA)}.nxrow.travel b .ic{width:.85rem;height:.85rem}.nxrow.travel span{color:var(--muted)}
 .asbtn{color:var(--accent)!important;position:relative}.asbadge{position:absolute;top:-.35rem;right:-.35rem;min-width:1.1rem;height:1.1rem;padding:0 .25rem;border-radius:999px;background:var(--red);color:#fff;font-size:.7rem;font-weight:700;display:grid;place-items:center;line-height:1}
 .trip{display:flex;flex-direction:column;gap:.55rem;margin-top:.4rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem;background:var(--surface-2)}
 .trhead{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}.trhead b{font-size:1.05rem}
@@ -2098,6 +2099,15 @@ async function verCheck() {
 setTimeout(verCheck, 1500); setInterval(verCheck, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) verCheck(); });
 /* ---------- header cards: next event countdown, D-day, copyable snippets ---------- */
+/* 출장 이동 (가는 비행기 · 돌아오는 비행기 · 숙박): part of a trip, not a schedule of its own */
+const HOME_DEST = /인천|김포|서울|incheon|gimpo|seoul|광명|용산|수서|\bicn\b|\bgmp\b/i;
+function travelKind(title) {
+  const t = String(title || '').replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])️?\s*/, '');
+  if (/stay at|호텔|hotel|숙소|숙박|airbnb|에어비앤비|체크인|체크아웃|check-?in|check-?out/i.test(t)) return 'stay';
+  if (!/flight|항공|비행|\b(OZ|KE|LJ|7C|TW|ZE|BX|RS|JL|NH|UA|DL|AA|CX|SQ|TG|VN|CI|BR|AF|LH|BA|KL|QR|EK|TK)\s?\d{2,4}\b|→|->|ktx|srt|기차|열차|train\b/i.test(t)) return null;
+  const m = t.match(/(?:\bto\s+|→\s*|->\s*)([^()]+)/i);
+  return HOME_DEST.test(m ? m[1] : t) && !(!m && /출국|departure/i.test(t)) ? 'back' : 'out';
+}
 function nextEvent() {
   const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
   for (let i = 0; i <= 14; i++) {
@@ -2143,11 +2153,14 @@ function renderWidgets() {
   const tmr = addDays(todayStr(), 1), soonL = upcoming(1).filter(x => x.date <= tmr);
   if (ne && ne.now && ne.day === todayStr()) soonL.unshift({ date: ne.day, s: ne.s, title: ne.title, kind: ne.kind, id: ne.id, now: true, e: ne.e });
   const srow = x => `<button type="button" class="ddrow nxrow ${x.now ? 'live' : ''} ${x.imp ? 'imp' : ''}" data-act="ipOpen" data-kind="${x.kind}" data-id="${esc(x.id)}" title="${esc(x.title)}"><b>${x.now ? '지금' : x.s < 0 ? '종일' : fromMin(x.s)}</b><span>${esc(x.title)}</span>${x.now ? `<i>${durTxt(x.e - nm)} 남음</i>` : ''}</button>`;
-  const tL = soonL.filter(x => x.date === todayStr()), mL = soonL.filter(x => x.date === tmr);
+  const trow = x => { const k = travelKind(x.title); return `<button type="button" class="ddrow nxrow travel" data-act="ipOpen" data-kind="${x.kind}" data-id="${esc(x.id)}" title="${esc(x.title)}"><b>${ic('plane')}${k === 'back' ? '귀국' : k === 'stay' ? '숙박' : '출국'}</b><span>${x.s >= 0 ? fromMin(x.s) + ' ' : ''}${esc(sayTitle(x.title))}</span></button>`; };
+  const isMove = x => !!travelKind(x.title);
+  const tAll = soonL.filter(x => x.date === todayStr()), mAll = soonL.filter(x => x.date === tmr);
+  const tL = tAll.filter(x => !isMove(x)), mL = mAll.filter(x => !isMove(x)), tMv = tAll.filter(x => isMove(x) && travelKind(x.title) !== 'stay'), mMv = mAll.filter(x => isMove(x) && travelKind(x.title) !== 'stay');
   const soon = ne && !ne.now && ne.day === todayStr() && ne.s - nm <= 15;
-  let nx = `<div class="hw nexthw ${ne && ne.now ? 'live' : ''} ${soon ? 'soon' : ''}" data-ok="next"><span class="hwl">${ic('clock')}오늘 남은 일정${ne && ne.day === todayStr() && !ne.now ? ` · <b>${durTxt(ne.s - nm)} 후</b>` : ''}</span>
-    <div class="ddlist">${tL.length ? tL.map(srow).join('') : '<span class="ddrow none">남은 일정 없음</span>'}
-    <span class="nxsep">내일 ${parse(tmr).getMonth() + 1}/${parse(tmr).getDate()}(${WD[parse(tmr).getDay()]})</span>${mL.length ? mL.map(srow).join('') : '<span class="ddrow none">일정 없음</span>'}</div></div>`;
+  let nx = `<div class="hw nexthw ${ne && ne.now ? 'live' : ''} ${soon ? 'soon' : ''}" data-ok="next"><span class="hwl">${ic('clock')}오늘 남은 일정${ne && ne.day === todayStr() && !ne.now ? ` · <b>${travelKind(ne.title) ? (travelKind(ne.title) === 'back' ? '귀국편 ' : '출국편 ') : ''}${durTxt(ne.s - nm)} 후</b>` : ''}</span>
+    <div class="ddlist">${tL.length ? tL.map(srow).join('') : '<span class="ddrow none">남은 일정 없음</span>'}${tMv.map(trow).join('')}
+    <span class="nxsep">내일 ${parse(tmr).getMonth() + 1}/${parse(tmr).getDate()}(${WD[parse(tmr).getDay()]})</span>${mL.length ? mL.map(srow).join('') : '<span class="ddrow none">일정 없음</span>'}${mMv.map(trow).join('')}</div></div>`;
   const dl = ddayList(), hasPin = dl.some(x => x.pin);
   const ddRow = x => { const n = diff(x.date); return `<button type="button" class="ddrow" ${x.pin ? 'data-act="pickDay" data-day="' + x.date + '"' : `data-act="ipOpen" data-kind="${x.kind}" data-id="${esc(x.id)}"`} title="${esc(x.title)} · ${fmtShort(x.date)}"><b class="${n < 0 ? '' : n <= 3 ? 'hot' : n <= 7 ? 'warm' : ''}">${n === 0 ? 'D-day' : n < 0 ? 'D+' + -n : 'D-' + n}</b><span>${esc(x.title)}</span></button>`; };
   const ddRowX = x => `<div class="ddwrap">${ddRow(x)}<button type="button" class="ddx" data-act="ddayX" data-date="${x.date}" data-title="${esc(x.title)}" data-pin="${x.pin ? 1 : ''}" title="${x.pin ? 'D-day에서 빼기' : '이 일정은 D-day에 안 보이기 (다음 중요 일정이 나옴)'}" aria-label="${esc(x.title)} D-day에서 빼기">✕</button></div>`;
@@ -7051,13 +7064,16 @@ function asBrief(range) {
     return asSay(say, html.join(''));
   }
   const day = range === 'tomorrow' ? addDays(t, 1) : range && isDate(range) ? range : t;
-  const rows = asDayList(day, day === t), label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
+  const all = asDayList(day, day === t), rows = all.filter(x => !travelKind(x.title)), label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
+  const moves = all.filter(x => ['out', 'back'].includes(travelKind(x.title))), moveSay = (x, lab) => travelKind(x.title) === 'back' ? `${lab} 출장에서 돌아오시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.` : `${lab} 출장 떠나시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.`;
   if (day === t) out.push(`오늘은 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일입니다.`);
+  for (const x of moves) out.push(moveSay(x, label === '오늘' ? '오늘은' : label + '은'));
   out.push(rows.length ? `${label} ${day === t ? '남은 ' : ''}일정은 ${rows.length}개입니다. ${rows.slice(0, 6).map(asLine).join(', ')}${rows.length > 6 ? ' 외 ' + (rows.length - 6) + '개' : ''}.` : `${label} ${day === t ? '남은 ' : ''}일정은 없습니다.`);
   html.push(asListHtml(rows));
   if (day === t) {
-    const tm = asDayList(addDays(t, 1), false);
-    out.push(tm.length ? `내일은 ${tm.length}개, 첫 일정은 ${asLine(tm[0])}입니다.` : '내일은 일정이 없습니다.');
+    const tmAll = asDayList(addDays(t, 1), false), tm = tmAll.filter(x => !travelKind(x.title));
+    for (const x of tmAll.filter(x => ['out', 'back'].includes(travelKind(x.title)))) out.push(moveSay(x, '내일은'));
+    out.push(tm.length ? `내일은 일정이 ${tm.length}개, 첫 일정은 ${asLine(tm[0])}입니다.` : '내일은 다른 일정이 없습니다.');
     const dd = ddayList().map(x => ({ ...x, n: diff(x.date) })).filter(x => x.n >= 0 && x.n <= 14);
     if (dd.length) out.push(`다가오는 디데이: ${dd.slice(0, 3).map(x => `${x.title} D-${x.n || 'day'}`).join(', ')}.`);
     const urg = focusItems().filter(f => !/^오늘|^내일|^중요 ·/.test(f.why)).slice(0, 3);
@@ -7155,8 +7171,8 @@ function devNotesShow() {
     `<div class="trip"><ul class="aslist">${v.map((x, i) => `<li><b>${esc(String(x.at).slice(5, 10))}</b><span>${esc(x.t)} <button class="btn small" type="button" data-act="devNoteDel" data-i="${i}" aria-label="지우기">${ic('ban')}</button></span></li>`).join('')}</ul>${tripCopyBox('Claude에게 줄 메모', '업무대시보드 비서모드에서 적어 둔 요청입니다. 반영해 줘.\n' + all)}<div class="row"><button class="btn small" type="button" data-act="devNoteClear">${ic('ban')}반영 끝 · 모두 지우기</button></div></div>`, false);
 }
 function asTodayLine() {
-  const rows = asDayList(todayStr(), true), d = new Date();
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 · ${rows.length ? `남은 일정 ${rows.length}개 · 다음 ${asLine(rows[0])}` : '오늘 남은 일정 없음'}`;
+  const all = asDayList(todayStr(), true), rows = all.filter(x => !travelKind(x.title)), mv = all.find(x => ['out', 'back'].includes(travelKind(x.title))), d = new Date();
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 · ${rows.length ? `남은 일정 ${rows.length}개 · 다음 ${asLine(rows[0])}` : '오늘 남은 일정 없음'}${mv ? ` · ✈ ${travelKind(mv.title) === 'back' ? '귀국' : '출국'} ${mv.s >= 0 ? fromMin(mv.s) : ''}` : ''}`;
 }
 function renderAssist() {
   let el = $('assist');

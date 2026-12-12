@@ -517,6 +517,15 @@ function sayTitle(title) {
   return t;
 }
 
+// a trip's flights and stays are part of the trip, not schedules of their own
+const HOME_DEST = /인천|김포|서울|incheon|gimpo|seoul|광명|용산|수서|\bicn\b|\bgmp\b/i;
+function travelKind(title) {
+  const t = String(title || "").replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])️?\s*/, "");
+  if (/stay at|호텔|hotel|숙소|숙박|airbnb|에어비앤비|체크인|체크아웃|check-?in|check-?out/i.test(t)) return "stay";
+  if (!/flight|항공|비행|\b(OZ|KE|LJ|7C|TW|ZE|BX|RS|JL|NH|UA|DL|AA|CX|SQ|TG|VN|CI|BR|AF|LH|BA|KL|QR|EK|TK)\s?\d{2,4}\b|→|->|ktx|srt|기차|열차|train\b/i.test(t)) return null;
+  const m = t.match(/(?:\bto\s+|→\s*|->\s*)([^()]+)/i);
+  return HOME_DEST.test(m ? m[1] : t) ? "back" : "out";
+}
 // ---------- spoken briefing (단축어 · 차에 탈 때): Shortcuts runs this script with the parameter "브리핑" and speaks the result ----------
 const sayTime = m => `${m < 720 ? "오전" : "오후"} ${(Math.floor(m / 60) % 12) || 12}시${m % 60 ? " " + (m % 60) + "분" : ""}`;
 async function briefText() {
@@ -528,19 +537,21 @@ async function briefText() {
   SAY_RULES = data.say || [];
   const line = x => (x.s == null ? "종일 " : sayTime(x.s) + " ") + sayTitle(x.title) + (x.imp ? ", 중요" : "");
   out.push(`${now.getHours() < 11 ? "좋은 아침입니다. " : ""}${now.getMonth() + 1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일입니다.`);
-  const left = data.events.filter(x => x.date === today && x.s != null && (x.e ?? x.s + 60) > nm);
+  const mv = x => travelKind(x.title), moveSay = (x, lab) => `${lab} 출장${mv(x) === "back" ? "에서 돌아오시는" : " 떠나시는"} 날이에요. ${x.s != null ? sayTime(x.s) + " " : ""}${sayTitle(x.title)}입니다.`;
+  for (const [d, lab] of [[today, "오늘은"], [addDays(today, 1), "내일은"]]) for (const x of data.events.filter(x => x.date === d && ["out", "back"].includes(mv(x)) && (d !== today || x.s == null || x.s > nm))) out.push(moveSay(x, lab));
+  const left = data.events.filter(x => x.date === today && !mv(x) && x.s != null && (x.e ?? x.s + 60) > nm);
   if (evening && left.length) out.push(`오늘 남은 일정은 ${left.map(line).join(". ")}입니다.`);
-  const rows = data.events.filter(x => x.date === day && (evening || x.s == null || (x.e ?? x.s + 60) > nm));
+  const rows = data.events.filter(x => x.date === day && !mv(x) && (evening || x.s == null || (x.e ?? x.s + 60) > nm));
   const label = evening ? "내일" : "오늘 남은";
   if (rows.length) {
     out.push(`${label} 일정은 ${rows.length}개입니다. ${rows.slice(0, 6).map(line).join(". ")}${rows.length > 6 ? `. 그 밖에 ${rows.length - 6}개가 더 있습니다` : ""}.`);
     const nx = rows.find(x => x.s != null && x.s > nm);
     if (!evening && nx && nx.s - nm <= 120) out.push(`첫 일정까지 ${nx.s - nm >= 60 ? Math.floor((nx.s - nm) / 60) + "시간 " : ""}${(nx.s - nm) % 60 ? (nx.s - nm) % 60 + "분" : ""} 남았습니다.`);
   } else out.push(`${label} 일정은 없습니다.`);
-  if (!evening) { const tm = data.events.filter(x => x.date === addDays(today, 1)); out.push(tm.length ? `내일은 ${tm.length}개, 첫 일정은 ${line(tm[0])}입니다.` : "내일은 일정이 없습니다."); }
+  if (!evening) { const tm = data.events.filter(x => x.date === addDays(today, 1) && !mv(x)); out.push(tm.length ? `내일은 ${tm.length}개, 첫 일정은 ${line(tm[0])}입니다.` : (data.events.some(x => x.date === addDays(today, 1) && mv(x)) ? "내일은 다른 일정이 없습니다." : "내일은 일정이 없습니다.")); }
   // the rest of this week (to Sunday), after the days already told
   const sun = addDays(today, (7 - now.getDay()) % 7), from = addDays(today, 2), week = [];
-  for (let d = from; d <= sun; d = addDays(d, 1)) { const r = data.events.filter(x => x.date === d); if (r.length) week.push(`${WD[parseD(d).getDay()]}요일 ${r.length}개, ${r.slice(0, 2).map(x => sayTitle(x.title)).join(", ")}${r.length > 2 ? " 등" : ""}`); }
+  for (let d = from; d <= sun; d = addDays(d, 1)) { const r = data.events.filter(x => x.date === d && !mv(x)); if (r.length) week.push(`${WD[parseD(d).getDay()]}요일 ${r.length}개, ${r.slice(0, 2).map(x => sayTitle(x.title)).join(", ")}${r.length > 2 ? " 등" : ""}`); }
   if (from <= sun) out.push(week.length ? `이번 주 남은 일정은 ${week.join(". ")}입니다.` : "이번 주 남은 날에는 일정이 없습니다.");
   const dd = (data.ddays || []).map(x => ({ ...x, n: dayDiff(today, x.date) })).filter(x => x.n >= 0 && x.n <= 14).slice(0, 3);
   if (dd.length) out.push(`디데이는 ${dd.map(x => `${x.title} ${x.n ? x.n + "일 남음" : "오늘"}`).join(", ")}입니다.`);
