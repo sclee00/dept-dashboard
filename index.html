@@ -106,6 +106,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav .grow{flex:1}
 .assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(script) *{visibility:hidden!important;pointer-events:none!important}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
+html:not(.assist-on) #assist{display:none!important}
+html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscroll-behavior:none}
 .assist{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0)}
 .astop{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.7rem 0;max-width:52rem;width:100%;margin:0 auto;padding-right:3.2rem;position:relative;z-index:2}
 .astop .btn{white-space:nowrap}
