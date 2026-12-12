@@ -164,6 +164,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .trchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.25rem .8rem}
 .asset{max-width:52rem;width:100%;margin:0 auto .4rem;display:flex;flex-direction:column;gap:.4rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;background:var(--surface)}
 .asset input[type=time],.asset input[type=number]{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.15rem .3rem;font:inherit;margin:0 .3rem}
+.asvoice{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;border-top:1px solid var(--line);padding-top:.5rem}.asvoice select{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.2rem .3rem;font:inherit;max-width:18rem}.asvoice .count{flex-basis:100%}
 .asset .chk input[type=time]{width:7.2rem!important;height:auto!important;appearance:auto!important;-webkit-appearance:auto!important}.asset .chk input[type=number]{width:4.2rem!important;height:auto!important}
 .asorb.wake{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent),0 0 40px color-mix(in srgb,var(--accent) 35%,transparent)}
 .aswaketip{margin-top:-.3rem}
@@ -4071,7 +4072,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -6994,15 +6995,27 @@ async function runCommandAI(text, images) {
 const AS = { open: false, log: [], rec: null, listening: false, busy: false, cards: {}, n: 0 };
 const asSpeakOn = () => LAY.asSpeak !== false;
 const asHM = m => m < 0 ? '종일' : `${Math.floor(m / 60)}시${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
-function asSpeakText(t) {
-  if (!asSpeakOn() || !window.speechSynthesis) return;
+/* voice: the most natural Korean voice the device has (Edge "Natural" neural voices, iPhone Premium/Enhanced, Google), or the one I picked */
+const asVoices = () => { try { return speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); } catch { return []; } };
+const voiceScore = v => (/natural|online|neural/i.test(v.name) ? 60 : 0) + (/premium|프리미엄/i.test(v.name) ? 45 : 0) + (/enhanced|향상/i.test(v.name) ? 30 : 0) + (/google/i.test(v.name) ? 20 : 0) + (/sunhi|injoon|yuna|hyunsu|sora|jimin|seoyeon/i.test(v.name) ? 5 : 0) + (v.localService ? 0 : 3);
+function asVoice() { const vs = asVoices(); if (!vs.length) return null; const pick = LAY.asVoice && vs.find(v => v.name === LAY.asVoice); return pick || vs.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0]; }
+function asSpeakText(t, force) {
+  if ((!asSpeakOn() && !force) || !window.speechSynthesis) return;
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(t).replace(/[✓✕⊘★·•]/g, ' ').replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => `${+h}시${+mi ? ' ' + +mi + '분' : ''}`).slice(0, 600));
-    u.lang = 'ko-KR'; u.rate = 1.05;
-    const v = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)); if (v) u.voice = v;
-    speechSynthesis.speak(u);
+    const text = String(t).replace(/[✓✕⊘★·•]/g, ' ').replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => `${+h < 12 ? '오전' : '오후'} ${(+h % 12) || 12}시${+mi ? ' ' + +mi + '분' : ''}`).slice(0, 2400);
+    // sentence by sentence: long speech otherwise stops halfway in some browsers
+    const parts = text.match(/[^.?!。]+[.?!。]?/g) || [text], v = asVoice();
+    for (const p of parts) { const s = p.trim(); if (!s) continue; const u = new SpeechSynthesisUtterance(s); u.lang = 'ko-KR'; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; if (v) u.voice = v; speechSynthesis.speak(u); }
   } catch {}
+}
+try { speechSynthesis.onvoiceschanged = () => { if ($('asSet')) renderAssist(); }; } catch {}
+function asVoiceHtml() {
+  const vs = asVoices().sort((a, b) => voiceScore(b) - voiceScore(a)), cur = asVoice();
+  return `<div class="asvoice"><label>목소리 <select data-as-voice>${vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${cur && cur.name === v.name ? 'selected' : ''}>${esc(v.name)}${voiceScore(v) >= 30 ? ' ★' : ''}</option>`).join('') : '<option>한국어 목소리 없음</option>'}</select></label>
+    <label>빠르기 <input type="range" min="0.8" max="1.3" step="0.05" value="${+LAY.asRate || 1}" data-as-rate></label>
+    <button class="btn small" type="button" data-act="asVoiceTry">${ic('sound')}들어 보기</button>
+    <span class="count">★는 사람 목소리에 가까운 것입니다. ${isIOS() ? '아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 "유나(프리미엄)"나 "향상됨" 목소리를 내려받으면 여기 나타납니다.' : window.__dashHost ? '윈도우 프로그램에는 기본 목소리만 있습니다. 엣지(Edge)로 열면 "SunHi Online (Natural)" 같은 사람 같은 목소리를 쓸 수 있습니다.' : /Edg\//.test(navigator.userAgent) ? '엣지의 "Online (Natural)" 목소리가 가장 자연스럽습니다.' : '엣지(Edge)로 열면 "SunHi Online (Natural)" 같은 더 자연스러운 목소리를 쓸 수 있습니다.'}</span></div>`;
 }
 function asSay(text, html, speak) {
   AS.log.push({ who: 'ai', text, html: html || '', at: Date.now() });
@@ -7284,9 +7297,12 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="remindOn" ${c.remindOn ? 'checked' : ''}> 일정 시작 <input type="number" min="1" max="120" data-as-cfg="remindMin" value="${c.remindMin}" style="width:4rem">분 전에 알려 주기</label>
     <label class="chk"><input type="checkbox" data-as-cfg="weekOn" ${c.weekOn ? 'checked' : ''}> 금요일 주간 정리 <input type="time" data-as-cfg="weekAt" value="${c.weekAt}"></label>
     <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "비서야"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
+    ${asVoiceHtml()}
     <span class="count">이 기기에만 적용됩니다. 알림은 업무대시보드가 열려 있을 때 나옵니다. 소리는 화면을 한 번 누른 뒤부터 나옵니다.</span></div>`;
 }
 document.addEventListener('change', e => {
+  if (e.target.matches && e.target.matches('[data-as-voice]')) { LAY.asVoice = e.target.value; saveLayout(); asSpeakText('안녕하세요. 이 목소리로 안내해 드릴게요.', true); return; }
+  if (e.target.matches && e.target.matches('[data-as-rate]')) { LAY.asRate = +e.target.value; saveLayout(); asSpeakText('이 빠르기로 말씀드릴게요.', true); return; }
   const k = e.target.dataset && e.target.dataset.asCfg; if (!k) return;
   const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
   LAY.asCfg = { ...(LAY.asCfg || {}), [k]: v }; saveLayout();
@@ -8022,6 +8038,7 @@ document.addEventListener('click', async ev0 => {
         await saveSettings({ ...S.settings, ...(home ? { tripHome: home } : {}), tripCfg: tc });
         $('dlgRoot').innerHTML = ''; UI.dlg = null; toast(`출장 설정과 준비물 ${items.length}개를 저장했습니다.`); return;
       }
+      case 'asVoiceTry': asSpeakText('다음 주에는 학회 출장이 있네요. 화요일 오전 9시 30분 비행기이고, 여권은 꼭 챙기세요.', true); return;
       case 'asSetToggle': AS.setOpen = !AS.setOpen; renderAssist(); return;
       case 'asMic': asMic(); return;
       case 'asCancel': { const c = el.dataset.c; delete AS.cards[c]; const box = document.querySelector(`[data-card="${c}"]`); if (box) box.outerHTML = '<div class="count">취소했습니다.</div>'; AS.log.forEach(m => { if (m.html && m.html.includes(`data-card="${c}"`)) m.html = '<div class="count">취소했습니다.</div>'; }); return; }
