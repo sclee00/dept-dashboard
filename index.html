@@ -104,6 +104,49 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(script){visibility:hidden}
+.assist{position:fixed;inset:0;z-index:19;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0)}
+.astop{display:flex;align-items:center;gap:.5rem;padding:.7rem 0;max-width:52rem;width:100%;margin:0 auto;padding-right:6rem}
+.astop .btn.on{border-color:var(--accent);color:var(--accent)}
+.asmode{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-right:auto}
+.asmode button{display:inline-flex;align-items:center;gap:.3rem;border:0;background:none;color:var(--muted);padding:.35rem .8rem;font:inherit;font-size:.85rem;cursor:pointer}
+.asmode button.on{background:var(--accent-soft);color:var(--accent);font-weight:700;cursor:default}
+.asmain{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;max-width:52rem;width:100%;margin:0 auto;gap:.6rem;padding-bottom:.8rem}
+.asorb{width:5.5rem;height:5.5rem;border-radius:50%;flex:none;margin-top:.4rem;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent) 45%,color-mix(in srgb,var(--accent) 35%,var(--bg)));box-shadow:0 0 40px color-mix(in srgb,var(--accent) 35%,transparent);animation:asbreathe 4s ease-in-out infinite}
+.asorb.listen{animation:aspulse 1s ease-in-out infinite}
+@keyframes asbreathe{50%{transform:scale(1.05);box-shadow:0 0 55px color-mix(in srgb,var(--accent) 45%,transparent)}}
+@keyframes aspulse{50%{transform:scale(1.14);box-shadow:0 0 70px color-mix(in srgb,var(--accent) 65%,transparent)}}
+@media (prefers-reduced-motion:reduce){.asorb,.asorb.listen{animation:none}}
+.astoday{color:var(--muted);font-size:.9rem;text-align:center}
+.aslog{flex:1;min-height:0;overflow:auto;width:100%;display:flex;flex-direction:column;gap:.6rem;padding:.3rem .1rem}
+.asmsg{display:flex;gap:.5rem;align-items:flex-start;max-width:100%}
+.asmsg.me{justify-content:flex-end}
+.asav{width:1.8rem;height:1.8rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.asav .ic{width:1rem;height:1rem}
+.asbub{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.55rem .8rem;max-width:min(40rem,88%);line-height:1.55}
+.asmsg.me .asbub{background:var(--accent-soft);border-color:transparent}
+.astx{white-space:pre-wrap}
+.aslist{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-direction:column;gap:.2rem}
+.aslist li{display:flex;gap:.6rem}.aslist li b{min-width:3.2rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.aslist em{font-style:normal;color:var(--amber);font-size:.8rem}.aslist.sug li::before{content:'•';color:var(--accent)}
+.asday{margin-top:.5rem;font-weight:700;font-size:.85rem;color:var(--muted)}
+.ascard{margin-top:.5rem;display:flex;flex-direction:column;gap:.4rem}
+.asact{display:flex;gap:.5rem;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;background:var(--surface-2);cursor:pointer}
+.asact.del{border-color:color-mix(in srgb,var(--red) 50%,var(--line))}
+.asact .ask{font-size:.75rem;font-weight:700;color:var(--accent);white-space:nowrap;padding-top:.1rem}.asact.del .ask{color:var(--red)}
+.asact em{font-style:normal;color:var(--red);font-size:.8rem}
+.asimp{font-size:.82rem;color:var(--amber)}
+.asdots{display:inline-flex;gap:4px}.asdots i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:asdot 1.2s infinite}.asdots i:nth-child(2){animation-delay:.2s}.asdots i:nth-child(3){animation-delay:.4s}
+@keyframes asdot{50%{opacity:.25}}
+.aschips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
+.aschips .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.3rem .75rem;font:inherit;font-size:.85rem;cursor:pointer}
+.aschips .chip:hover{border-color:var(--accent)}
+.asin{display:flex;gap:.45rem;width:100%;align-items:flex-end}
+.asin textarea{flex:1;resize:none;min-height:2.8rem;max-height:8rem;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:.7rem .9rem;font:inherit;font-size:1rem}
+.asin .btn{height:2.8rem;border-radius:14px}
+.asmic{width:2.8rem;height:2.8rem;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.asmic.on{background:var(--red);border-color:var(--red);color:#fff}
+.asbtn{color:var(--accent)!important}
 .legend-off #legend{display:none}
 .themegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.45rem}.themecard{display:flex;flex-direction:column;gap:.35rem;align-items:flex-start;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:.45rem;cursor:pointer;font-size:.85rem;text-align:left}.themecard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}.tsw{display:flex;gap:4px;align-items:flex-end;width:100%;height:2.2rem;border-radius:6px;padding:5px;border:1px solid rgb(127 127 127 / .3)}.tsw i{flex:1;height:100%;border-radius:4px}.tsw i+i{flex:.35;height:45%}
 .legend .lgx{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:.8rem;padding:0 .2rem;opacity:.6}.legend .lgx:hover{opacity:1;color:var(--ink)}
@@ -1188,6 +1231,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
   </section>
   <div class="gutter v" data-split="qrow" role="separator" aria-orientation="vertical" tabindex="0" title="끌어서 자동 처리·버튼 너비 조절 · 두 번 누르면 원래대로"></div>
       <div class="tools toolgrid" data-sec="tools" aria-label="도구">
+        <button class="iconbtn asbtn" data-act="assistOpen" data-ok="assist" draggable="true" type="button" title="비서모드: AI 비서 하나와 말·글로만 일하기"><span data-ic="spark"></span>비서모드</button>
         <button class="gchip" id="syncchip" type="button" data-act="sync" data-ok="sync" draggable="true"><span data-ic="drive"></span><span>저장 위치 확인 중</span></button>
         <button class="gchip" id="gchip" type="button" data-act="gchip" data-ok="gchip" draggable="true"><span data-ic="gcal"></span><span>구글 로그인</span></button>
         <button class="iconbtn" id="undoBtn" data-act="undo" data-ok="undo" draggable="true" type="button" disabled title="되돌릴 것이 없습니다"><span data-ic="undo"></span><span class="ul">되돌리기</span></button>
@@ -1312,6 +1356,8 @@ Object.assign(IP, {
   gavel: '<path d="m14 4 6 6M11 7l6 6M12.5 5.5l-4 4M17.5 10.5l-4 4"/><path d="m10.5 11.5-7 7"/><path d="M13 21h8"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/>',
   lecture: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20l4-4 4 4M7 8h6M7 11h4"/>',
+  send: '<path d="M4 12 20 4l-6 16-3-7-7-1z"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
   paper: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/>',
   exam: '<rect x="4" y="3" width="12" height="18" rx="1"/><path d="M7 8h6M7 12h6M7 16h3"/><path d="m20 6-4 9-1.5 1 .2-1.8 4-9z"/>',
@@ -2182,7 +2228,7 @@ function renderHeader() {
 }
 
 /* ---------- focus rail: what needs attention now ---------- */
-function renderFocus() {
+function focusItems() {
   const items = [];
   for (const x of liveTasks()) {
     if (x.done) continue;
@@ -2226,7 +2272,10 @@ function renderFocus() {
   const nAsk = S.emails.filter(askIgnore).length;
   if (nAsk) items.push({ sc: 40, why: '상관없어 보이는 메일', title: `무시할지 확인 ${nAsk}통`, icon: 'ban', act: 'data-act="gotoMf" data-mf="ask"' });
   items.sort((a, b) => b.sc - a.sc);
-  const top = items.slice(0, 8);
+  return items;
+}
+function renderFocus() {
+  const top = focusItems().slice(0, 8);
   $('focus').innerHTML = top.length ? top.map(f => {
     const lv = f.sc >= 85 ? 'lv3' : f.sc >= 65 ? 'lv2' : 'lv1';
     return `<button type="button" class="fcard ${lv}" ${f.act || 'data-act="noop"'}><span class="fi">${(() => { const k = GENERIC_ICONS.has(f.icon) ? iconFor(f.title, f.icon) : f.icon; return ic(k, k === 'gcal' ? 'kc-g' : ''); })()}</span><span style="min-width:0"><div class="why">${colorTimes(esc(f.why))}</div><div class="ft">${esc(f.title)}</div></span></button>`;
@@ -3885,7 +3934,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -6799,6 +6848,185 @@ async function runCommandAI(text, images) {
   } catch (e) { console.error('command AI', e); st.className = 'status'; st.textContent = e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e); }
 }
 
+/* ---------- 비서모드 (완전 자동화; the usual screen is 업무모드): one assistant on screen, spoken or typed ----------
+   The dashboard stays as it is; this mode covers it with a single conversation.
+   Briefings, free time and suggestions are worked out here from my own data (no AI needed);
+   adding / changing / deleting goes through the same command pipeline as 자동 처리, and nothing is changed before I press 실행. */
+const AS = { open: false, log: [], rec: null, listening: false, busy: false, cards: {}, n: 0 };
+const asSpeakOn = () => LAY.asSpeak !== false;
+const asHM = m => m < 0 ? '종일' : `${Math.floor(m / 60)}시${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
+function asSpeakText(t) {
+  if (!asSpeakOn() || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(t).replace(/[✓✕⊘★·•]/g, ' ').replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => `${+h}시${+mi ? ' ' + +mi + '분' : ''}`).slice(0, 600));
+    u.lang = 'ko-KR'; u.rate = 1.05;
+    const v = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+function asSay(text, html, speak) {
+  AS.log.push({ who: 'ai', text, html: html || '' });
+  asRenderLog();
+  if (speak !== false) asSpeakText(text);
+}
+function asRenderLog() {
+  const box = $('asLog'); if (!box) return;
+  box.innerHTML = AS.log.map(m => `<div class="asmsg ${m.who}">${m.who === 'ai' ? `<span class="asav">${ic('spark')}</span>` : ''}<div class="asbub">${m.text ? `<div class="astx">${esc(m.text)}</div>` : ''}${m.html || ''}</div></div>`).join('')
+    + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asdots"><i></i><i></i><i></i></span></div></div>` : '');
+  box.scrollTop = box.scrollHeight;
+}
+function asDayList(day, remainingOnly) {
+  const nm = new Date().getHours() * 60 + new Date().getMinutes(), t = todayStr();
+  const evs = expandEvents().filter(e => e.date === day && !offE(e) && (day !== t || !remainingOnly || toMin(e.time) == null || evEnd(e) > nm)).map(e => ({ s: toMin(e.time) ?? -1, title: stripSt(e.title), imp: impOfEvent(e) === 'high' }));
+  const gs = [...gAllDayOn(day), ...gOn(day)].filter(g => !offG(g) && (day !== t || !remainingOnly || g.allDay || g.e > nm)).map(g => ({ s: g.allDay ? -1 : g.s, title: stripSt(g.title), imp: impOfG(g) === 'high' }));
+  const seen = new Set();
+  return [...evs, ...gs].filter(x => { const k = x.s + '|' + x.title.replace(/\s+/g, ''); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.s - b.s);
+}
+const asLine = x => `${x.s < 0 ? '종일' : fromMin(x.s)} ${x.title}${x.imp ? ' ★' : ''}`;
+function asListHtml(rows) { return rows.length ? `<ul class="aslist">${rows.map(x => `<li><b>${x.s < 0 ? '종일' : fromMin(x.s)}</b><span>${esc(x.title)}${x.imp ? ' <em>중요</em>' : ''}</span></li>`).join('')}</ul>` : ''; }
+function asBrief(range) {
+  const t = todayStr(), d = new Date(), out = [], html = [];
+  if (range === 'week') {
+    const parts = [];
+    for (let i = 0; i < 7; i++) { const day = addDays(t, i), rows = asDayList(day, i === 0); if (!rows.length) continue; parts.push(`${i === 0 ? '오늘' : i === 1 ? '내일' : fmtShort(day)} ${rows.length}개`); html.push(`<div class="asday">${i === 0 ? '오늘' : i === 1 ? '내일' : fmtShort(day)}</div>` + asListHtml(rows)); }
+    const say = parts.length ? `앞으로 일주일 일정입니다. ${parts.join(', ')}.` : '앞으로 일주일 동안 잡힌 일정이 없습니다.';
+    return asSay(say, html.join(''));
+  }
+  const day = range === 'tomorrow' ? addDays(t, 1) : range && isDate(range) ? range : t;
+  const rows = asDayList(day, day === t), label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
+  if (day === t) out.push(`오늘은 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일입니다.`);
+  out.push(rows.length ? `${label} ${day === t ? '남은 ' : ''}일정은 ${rows.length}개입니다. ${rows.slice(0, 6).map(asLine).join(', ')}${rows.length > 6 ? ' 외 ' + (rows.length - 6) + '개' : ''}.` : `${label} ${day === t ? '남은 ' : ''}일정은 없습니다.`);
+  html.push(asListHtml(rows));
+  if (day === t) {
+    const tm = asDayList(addDays(t, 1), false);
+    out.push(tm.length ? `내일은 ${tm.length}개, 첫 일정은 ${asLine(tm[0])}입니다.` : '내일은 일정이 없습니다.');
+    const dd = ddayList().map(x => ({ ...x, n: diff(x.date) })).filter(x => x.n >= 0 && x.n <= 14);
+    if (dd.length) out.push(`다가오는 디데이: ${dd.slice(0, 3).map(x => `${x.title} D-${x.n || 'day'}`).join(', ')}.`);
+    const urg = focusItems().filter(f => !/^오늘|^내일|^중요 ·/.test(f.why)).slice(0, 3);
+    if (urg.length) out.push(`챙길 것: ${urg.map(f => `${f.title} (${f.why})`).join(', ')}.`);
+  }
+  asSay(out.join(' '), html.join(''));
+}
+function asFree(range) {
+  const t = todayStr(), days = range === 'week' ? [...Array(7)].map((_, i) => addDays(t, i)) : [range === 'tomorrow' ? addDays(t, 1) : t];
+  const parts = [], html = [];
+  for (const day of days) {
+    const sl = freeSlots(day, 30).filter(([a, b]) => b - a >= 30); if (!sl.length) continue;
+    const lab = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
+    parts.push(`${lab} ${sl.slice(0, 3).map(([a, b]) => `${fromMin(a)}부터 ${fromMin(b)}까지`).join(', ')}`);
+    html.push(`<div class="asday">${lab}</div><ul class="aslist">${sl.map(([a, b]) => `<li><b>${fromMin(a)}</b><span>~ ${fromMin(b)} (${Math.round((b - a) / 6) / 10}시간)</span></li>`).join('')}</ul>`);
+  }
+  asSay(parts.length ? `비어 있는 시간입니다. ${parts.slice(0, 3).join('. ')}.` : '근무 시간 안에 비어 있는 시간이 없습니다.', html.join(''));
+}
+function asSuggest() {
+  const t = todayStr(), sug = [], html = [];
+  const f = focusItems().slice(0, 5);
+  for (const x of f) sug.push(`${x.title} — ${x.why}`);
+  // a long free block today or tomorrow is worth using
+  for (const day of [t, addDays(t, 1)]) { const sl = freeSlots(day, 90).filter(([a, b]) => b - a >= 90); if (sl.length) { sug.push(`${day === t ? '오늘' : '내일'} ${fromMin(sl[0][0])}~${fromMin(sl[0][1])}이 비어 있습니다. 집중할 일을 넣어 둘까요?`); break; } }
+  // events that overlap
+  for (let i = 0; i < 3; i++) { const day = addDays(t, i), r = asDayList(day, i === 0).filter(x => x.s >= 0); for (let j = 1; j < r.length; j++) if (r[j].s === r[j - 1].s) { sug.push(`${i === 0 ? '오늘' : i === 1 ? '내일' : fmtShort(day)} ${fromMin(r[j].s)}에 "${r[j - 1].title}"과 "${r[j].title}"이 겹칩니다.`); break; } }
+  const dd = ddayList().map(x => ({ ...x, n: diff(x.date) })).filter(x => x.n >= 0 && x.n <= 3);
+  for (const x of dd) sug.push(`${x.title}이 ${x.n ? x.n + '일' : '오늘'} 남았습니다.`);
+  if (!sug.length) return asSay('지금 따로 챙길 것은 없어 보입니다.');
+  html.push(`<ul class="aslist sug">${sug.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul>`);
+  asSay(`챙기실 것 ${sug.length}가지입니다. ${sug.slice(0, 3).join('. ')}.`, html.join(''));
+}
+function asCard(actions, note) {
+  const id = 'c' + (++AS.n); AS.cards[id] = { actions, note };
+  const rows = actions.map((a, i) => { const d = describeAction(a), k = a.type === 'delete' ? '지우기' : a.type === 'update' ? '고치기' : a.type === 'done' ? '완료' : a.type === 'skip' ? '하루 빼기' : '추가';
+    const g = a.type === 'delete' && a.ref && (a.ref.startsWith('g:') || (refItem(a.ref) && refItem(a.ref).o.googleId)) ? ' <em>구글 캘린더에서도</em>' : '';
+    return `<label class="asact ${a.type === 'delete' ? 'del' : ''}"><input type="checkbox" data-as-pick="${id}:${i}" checked><span class="ask">${k}</span><span><b>${esc(d.title || '')}</b>${g}<br><span class="count">${esc([d.typeKo, d.when].filter(Boolean).join(' · '))}</span>${a.impSuggest && a.type === 'event' ? `<br><span class="asimp"><input type="checkbox" data-as-imp="${id}:${i}"> 중요 일정으로 표시</span>` : ''}</span></label>`; }).join('');
+  return `<div class="ascard" data-card="${id}">${rows}<div class="row"><button class="btn small primary" type="button" data-act="asApply" data-c="${id}">${ic('check')}실행</button><button class="btn small" type="button" data-act="asCancel" data-c="${id}">취소</button></div></div>`;
+}
+async function asCommand(text) {
+  const raw = text.replace(/\s+/g, ' ').trim(), change = /지워|지우|삭제|빼|취소해|옮겨|미뤄|당겨|바꿔|변경|수정|완료/.test(raw);
+  if (!change) {
+    try {
+      const fixed = normalizeCmd(raw), r = parseCommand(fixed);
+      if (r.sure) { const acts = cleanActions([r]); if (acts.length) return asSay('이렇게 넣을까요? 확인하고 실행을 눌러 주세요.', asCard(acts), true); }
+    } catch {}
+  }
+  AS.busy = true; asRenderLog();
+  try {
+    const j = await sample.json(commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40) });
+    const acts = cleanActions(j && j.actions), note = j && j.note ? String(j.note).slice(0, 1200) : '';
+    AS.busy = false;
+    if (!acts.length) return asSay(note || '무엇을 해야 할지 알아듣지 못했습니다. 조금 다르게 말씀해 주세요.');
+    asSay((note ? note + ' ' : '') + (acts.length > 1 ? `${acts.length}건을 처리할까요?` : '이렇게 처리할까요?') + ' 확인하고 실행을 눌러 주세요.', asCard(acts, note));
+  } catch (e) { AS.busy = false; asSay(e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e)); }
+}
+function asHandle(text) {
+  text = String(text || '').trim(); if (!text) return;
+  try { speechSynthesis && speechSynthesis.cancel(); } catch {}
+  AS.log.push({ who: 'me', text }); asRenderLog();
+  const t = text.replace(/\s+/g, ''), act = /추가|넣어|넣어줘|등록|잡아|만들어|지워|지우|삭제|옮겨|미뤄|바꿔|변경|수정|취소해|완료/.test(t);
+  const range = /이번주|일주일|주간/.test(t) ? 'week' : /내일/.test(t) ? 'tomorrow' : /모레/.test(t) ? addDays(todayStr(), 2) : 'today';
+  if (!act && /빈시간|비는시간|비어|시간(이)?(되|비|나|있)/.test(t)) return asFree(range === 'today' || range === 'tomorrow' || range === 'week' ? range : 'today');
+  if (!act && /제안|추천|챙길|뭐(부터)?해|할(일|게)(뭐|있)|급한|놓친/.test(t)) return asSuggest();
+  if (!act && /브리핑|일정|스케줄|뭐있|알려|요약|어때/.test(t)) return asBrief(range);
+  if (/^(되돌려|방금(거|것)?(취소|되돌려)|실행취소)/.test(t)) { doUndo(false).then(() => asSay('방금 한 것을 되돌렸습니다. 다시 하려면 업무모드에서 다시 하기를 누르세요.')); return; }
+  if (/^업무모드/.test(t)) return assistClose();
+  if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
+  asCommand(text);
+}
+function asTodayLine() {
+  const rows = asDayList(todayStr(), true), d = new Date();
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 · ${rows.length ? `남은 일정 ${rows.length}개 · 다음 ${asLine(rows[0])}` : '오늘 남은 일정 없음'}`;
+}
+function renderAssist() {
+  let el = $('assist');
+  if (!el) { el = document.createElement('section'); el.id = 'assist'; el.className = 'assist'; el.setAttribute('aria-label', '비서모드'); document.body.appendChild(el); }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  el.innerHTML = `<div class="astop"><div class="asmode" role="group" aria-label="화면 모드"><button type="button" data-act="assistClose">${ic('cal')}업무모드</button><button type="button" class="on" aria-pressed="true">${ic('spark')}비서모드</button></div>
+      <button class="btn small ${asSpeakOn() ? 'on' : ''}" type="button" data-act="asSpeak" aria-pressed="${asSpeakOn()}" title="답을 소리로 읽어 주기">${ic('sound')}${asSpeakOn() ? '말로 읽기 켬' : '말로 읽기 끔'}</button></div>
+    <div class="asmain">
+      <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
+      <div class="astoday" id="asToday">${esc(asTodayLine())}</div>
+      <div class="aslog" id="asLog" aria-live="polite"></div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <form class="asin" id="asForm" autocomplete="off">
+        <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
+        <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'}" aria-label="비서에게 말하기"></textarea>
+        <button class="btn primary" type="submit" aria-label="보내기">${ic('send')}</button>
+      </form>
+    </div>`;
+  asRenderLog();
+}
+function assistOpen(save = true) {
+  AS.open = true; document.documentElement.classList.add('assist-on');
+  if (save) { LAY.assist = true; saveLayout(); }
+  renderAssist();
+  if (!AS.log.length) asSay('무엇을 도와드릴까요? 일정 브리핑, 추가·삭제, 빈 시간, 챙길 것을 말씀하시면 됩니다.', '', false);
+  setTimeout(() => { const i = $('asIn'); if (i && window.innerWidth > 700) i.focus(); }, 50);
+}
+function assistClose() {
+  AS.open = false; document.documentElement.classList.remove('assist-on');
+  LAY.assist = false; saveLayout(); asMicStop();
+  try { speechSynthesis.cancel(); } catch {}
+  renderAll();
+}
+function asMicStop() { try { AS.rec && AS.rec.stop(); } catch {} }
+function asMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    asSay(window.__dashHost ? '윈도우 프로그램 안에서는 음성 인식이 되지 않습니다. 입력칸을 누른 뒤 Windows 키와 H를 함께 누르면 윈도우 받아쓰기로 말할 수 있습니다.' : isIOS() ? '아이폰에서는 입력칸을 누른 뒤 키보드의 마이크 버튼으로 말씀해 주세요.' : '이 브라우저에서는 음성 인식이 되지 않습니다. 크롬이나 엣지에서 열어 주세요.', '', false);
+    const i = $('asIn'); if (i) i.focus(); return;
+  }
+  if (AS.listening) return asMicStop();
+  try { speechSynthesis.cancel(); } catch {}
+  const r = new SR(); AS.rec = r; r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false;
+  let fin = '';
+  r.onresult = e => { let it = ''; for (let k = e.resultIndex; k < e.results.length; k++) { if (e.results[k].isFinal) fin += e.results[k][0].transcript; else it += e.results[k][0].transcript; } const i = $('asIn'); if (i) i.value = fin + it; };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') asSay('마이크 사용이 막혀 있습니다. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요.', '', false); };
+  r.onend = () => { AS.listening = false; AS.rec = null; renderAssistState(); const i = $('asIn'), v = (fin || (i && i.value) || '').trim(); if (v) { if (i) i.value = ''; asHandle(v); } };
+  try { r.start(); AS.listening = true; renderAssistState(); } catch { AS.listening = false; }
+}
+function renderAssistState() { const o = $('asOrb'); if (o) o.classList.toggle('listen', AS.listening); const m = document.querySelector('.asmic'); if (m) m.classList.toggle('on', AS.listening); const i = $('asIn'); if (i) i.placeholder = AS.listening ? '듣고 있습니다…' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'; }
+document.addEventListener('submit', e => { if (e.target.id !== 'asForm') return; e.preventDefault(); const i = $('asIn'); const v = i.value; i.value = ''; asHandle(v); });
+document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('asForm').requestSubmit(); } });
+
 /* ---------- actions ---------- */
 function syncTabs() {
   document.querySelectorAll('#taskTabs .tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tf === UI.tf)));
@@ -6897,6 +7125,25 @@ document.addEventListener('click', async ev0 => {
         lstSet('snippets', snippets); $('dlgRoot').innerHTML = ''; UI.dlg = null; renderHeader(); toast(`상용구 ${snippets.length}개를 저장했습니다.`); return;
       }
       case 'ddayEdit': ddayDlg(); return;
+      case 'assistOpen': assistOpen(); return;
+      case 'assistClose': assistClose(); return;
+      case 'asSpeak': LAY.asSpeak = !asSpeakOn(); saveLayout(); if (!asSpeakOn()) try { speechSynthesis.cancel(); } catch {} renderAssist(); return;
+      case 'asChip': asHandle(el.dataset.q); return;
+      case 'asMic': asMic(); return;
+      case 'asCancel': { const c = el.dataset.c; delete AS.cards[c]; const box = document.querySelector(`[data-card="${c}"]`); if (box) box.outerHTML = '<div class="count">취소했습니다.</div>'; AS.log.forEach(m => { if (m.html && m.html.includes(`data-card="${c}"`)) m.html = '<div class="count">취소했습니다.</div>'; }); return; }
+      case 'asApply': {
+        const c = el.dataset.c, card = AS.cards[c]; if (!card) return;
+        const box = document.querySelector(`[data-card="${c}"]`);
+        const chosen = card.actions.map((a, i) => { const pk = box && box.querySelector(`[data-as-pick="${c}:${i}"]`), im = box && box.querySelector(`[data-as-imp="${c}:${i}"]`); if (pk && !pk.checked) return null; return im && im.checked ? { ...a, imp: 'high' } : a; }).filter(Boolean);
+        if (!chosen.length) return toast('실행할 항목을 하나 이상 골라 주세요.');
+        delete AS.cards[c];
+        const n = await applyActions(chosen), g = UI.lastApplyG || {};
+        const done = `<div class="count">${ic('check')} ${n}건 처리함</div>`;
+        AS.log.forEach(m => { if (m.html && m.html.includes(`data-card="${c}"`)) m.html = done; });
+        asSay(`${n}건을 처리했습니다.${g.ok ? ` 구글 캘린더 ${g.ok}건에도 반영했습니다.` : ''}${g.fail ? ` 구글에는 ${g.fail}건을 반영하지 못했습니다.` : ''} 잘못됐으면 "되돌려"라고 하거나 업무모드의 되돌리기를 누르세요.`);
+        try { $('asToday').textContent = asTodayLine(); } catch {}
+        return;
+      }
       case 'listAsk': {
         const q = UI.listAsk; UI.listAsk = null; $('dlgRoot').innerHTML = ''; UI.dlg = null; if (!q) return;
         const c = el.dataset.c, key = LIST_KEY[q.k];
@@ -7585,8 +7832,9 @@ renderLegend();
 
 UI.selDay = todayStr();
 try { if (localStorage.getItem('calView') === 'month') UI.view = 'month'; } catch {}
-function renderAll() { { const gb = $('gemBtn'); if (gb) gb.hidden = !aiWeb() || !aiFrame(); } if (UI.qtab === 'stat') renderStat(); if (UI.qtab === 'gem') renderGemPane(); if (typeof inboxSchedule === 'function' && inboxEvery >= 0) inboxSchedule(); try { renderTidyBtn(); } catch {} applyTripStyle(); applyImpStyle(); applyFont(); applyLayout(); renderHeader(); renderTasks(); renderMails(); renderCal(); renderDay(false); renderRail(); renderGChip(); renderSync(); renderSheet(false); }
+function renderAll() { if (AS.open) { const t = $('asToday'); if (t) t.textContent = asTodayLine(); } { const gb = $('gemBtn'); if (gb) gb.hidden = !aiWeb() || !aiFrame(); } if (UI.qtab === 'stat') renderStat(); if (UI.qtab === 'gem') renderGemPane(); if (typeof inboxSchedule === 'function' && inboxEvery >= 0) inboxSchedule(); try { renderTidyBtn(); } catch {} applyTripStyle(); applyImpStyle(); applyFont(); applyLayout(); renderHeader(); renderTasks(); renderMails(); renderCal(); renderDay(false); renderRail(); renderGChip(); renderSync(); renderSheet(false); }
 renderAll();
+try { const q = new URLSearchParams(location.search).get('mode'); if (q === 'assist' || q === '비서' || (q !== 'work' && LAY.assist)) assistOpen(q === 'assist' || q === '비서'); } catch {}
 setInterval(() => { renderHeader(); if (UI.selDay === todayStr()) renderDay(false);
   // repaint the calendar when one of today's items has just ended (it dims and moves to the end of the cell)
   try { const sig = cellItems(todayStr()).filter(x => /pastit/.test(x.cls || '')).length; if (sig !== UI.pastSig) { UI.pastSig = sig; renderCal(); } } catch {} }, 60000);
