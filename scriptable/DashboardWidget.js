@@ -64,16 +64,58 @@ function readConnect(text) {
     return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(j.u || "") && j.k ? j : null;
   } catch (e) { return null; }
 }
+// minimal AES-256 (encrypt direction) + GCM decryption without tag check, for Scriptable (no WebCrypto there)
+const AESGCM = (() => {
+  const S = new Uint8Array(256), r8 = (x, s) => ((x << s) | (x >> (8 - s))) & 0xff;
+  let p = 1, q = 1;
+  do { p = (p ^ ((p << 1) & 0xff) ^ (p & 0x80 ? 0x1b : 0)) & 0xff; q ^= (q << 1) & 0xff; q ^= (q << 2) & 0xff; q ^= (q << 4) & 0xff; q &= 0xff; if (q & 0x80) q ^= 0x09; S[p] = q ^ r8(q, 1) ^ r8(q, 2) ^ r8(q, 3) ^ r8(q, 4) ^ 0x63; } while (p !== 1);
+  S[0] = 0x63;
+  const xt = b => ((b << 1) ^ (b & 0x80 ? 0x1b : 0)) & 0xff;
+  function expand(key) {
+    const w = new Uint8Array(240); w.set(key); let rc = 1;
+    for (let i = 32; i < 240; i += 4) {
+      let t = w.slice(i - 4, i);
+      if (i % 32 === 0) { t = new Uint8Array([S[t[1]] ^ rc, S[t[2]], S[t[3]], S[t[0]]]); rc = xt(rc); }
+      else if (i % 32 === 16) t = t.map(b => S[b]);
+      for (let j = 0; j < 4; j++) w[i + j] = w[i - 32 + j] ^ t[j];
+    }
+    return w;
+  }
+  function block(w, inp) {
+    const s = new Uint8Array(16); for (let i = 0; i < 16; i++) s[i] = inp[i] ^ w[i];
+    const t = new Uint8Array(16);
+    for (let r = 1; r <= 14; r++) {
+      for (let c = 0; c < 4; c++) for (let row = 0; row < 4; row++) t[c * 4 + row] = S[s[((c + row) % 4) * 4 + row]];
+      if (r < 14) for (let c = 0; c < 4; c++) { const a0 = t[c * 4], a1 = t[c * 4 + 1], a2 = t[c * 4 + 2], a3 = t[c * 4 + 3], x = a0 ^ a1 ^ a2 ^ a3;
+        t[c * 4] = a0 ^ x ^ xt(a0 ^ a1); t[c * 4 + 1] = a1 ^ x ^ xt(a1 ^ a2); t[c * 4 + 2] = a2 ^ x ^ xt(a2 ^ a3); t[c * 4 + 3] = a3 ^ x ^ xt(a3 ^ a0); }
+      for (let i = 0; i < 16; i++) s[i] = t[i] ^ w[r * 16 + i];
+    }
+    return s;
+  }
+  function decrypt(key, iv, ctTag) {
+    const w = expand(key), ct = ctTag.subarray(0, ctTag.length - 16), out = new Uint8Array(ct.length), ctr = new Uint8Array(16);
+    ctr.set(iv); let n = 2;
+    for (let off = 0; off < ct.length; off += 16, n++) {
+      ctr[12] = (n >>> 24) & 0xff; ctr[13] = (n >>> 16) & 0xff; ctr[14] = (n >>> 8) & 0xff; ctr[15] = n & 0xff;
+      const ks = block(w, ctr); for (let i = 0; i < 16 && off + i < ct.length; i++) out[off + i] = ct[off + i] ^ ks[i];
+    }
+    return out;
+  }
+  const utf8 = u => { let s = '', i = 0; while (i < u.length) { const c = u[i++]; if (c < 0x80) s += String.fromCharCode(c); else if (c < 0xe0) s += String.fromCharCode(((c & 31) << 6) | (u[i++] & 63)); else if (c < 0xf0) s += String.fromCharCode(((c & 15) << 12) | ((u[i++] & 63) << 6) | (u[i++] & 63)); else { const cp = ((c & 7) << 18) | ((u[i++] & 63) << 12) | ((u[i++] & 63) << 6) | (u[i++] & 63); s += String.fromCodePoint(cp); } } return s; };
+  const b64 = s => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', m = {}; for (let i = 0; i < 64; i++) m[A[i]] = i; s = s.replace(/[^A-Za-z0-9+/]/g, ''); const out = new Uint8Array(Math.floor(s.length * 3 / 4)); let o = 0; for (let i = 0; i < s.length; i += 4) { const n = (m[s[i]] << 18) | (m[s[i + 1]] << 12) | ((m[s[i + 2]] || 0) << 6) | (m[s[i + 3]] || 0); out[o++] = n >> 16 & 255; if (i + 2 < s.length) out[o++] = n >> 8 & 255; if (i + 3 < s.length) out[o++] = n & 255; } return out.subarray(0, o); };
+  return { open: (keyB64, env) => utf8(decrypt(b64(keyB64), b64(env.iv), b64(env.ct))) };
+})();
+
 let GAS = Keychain.contains("dash_gas") ? Keychain.get("dash_gas") : "";
 let KEY = Keychain.contains("dash_key") ? Keychain.get("dash_key") : "";
-if ((!GAS || !KEY) && !config.runsInWidget) {
+if ((!GAS || !KEY || (Keychain.contains("dash_needkey") && !Keychain.contains("dash_dkey"))) && !config.runsInWidget) {
   const a = new Alert(); a.title = "대시보드 연결";
-  a.message = "대시보드 설정 → 휴대폰에서 쓰기 → '연결 링크 복사'로 얻은 링크를 붙여넣어 주세요.";
+  a.message = Keychain.contains("dash_needkey") ? "대시보드 데이터가 암호화되었습니다. PC 설정 → 휴대폰에서 쓰기 → '연결 링크 복사'로 새 링크를 받아 붙여넣어 주세요." : "대시보드 설정 → 휴대폰에서 쓰기 → '연결 링크 복사'로 얻은 링크를 붙여넣어 주세요.";
   a.addTextField("https://sclee00.github.io/dept-dashboard/#connect=…", Pasteboard.paste() || "");
   a.addAction("연결"); a.addCancelAction("취소");
   if (await a.present() === 0) {
     const j = readConnect(a.textFieldValue(0));
-    if (j) { Keychain.set("dash_gas", j.u); Keychain.set("dash_key", j.k); GAS = j.u; KEY = j.k; }
+    if (j) { Keychain.set("dash_gas", j.u); Keychain.set("dash_key", j.k); GAS = j.u; KEY = j.k; if (j.d && j.d.k) { Keychain.set("dash_dkey", JSON.stringify(j.d)); if (Keychain.contains("dash_needkey")) Keychain.remove("dash_needkey"); } }
     else { const e = new Alert(); e.title = "연결 링크가 아닙니다"; e.message = "링크 전체를 다시 복사해 붙여넣어 주세요."; e.addAction("확인"); await e.present(); }
   }
 }
@@ -91,7 +133,13 @@ async function loadData(fromDay, toDay, noCache) {
   const today = fromDay || ymd(new Date()), until = toDay || addDays(today, DAYS_AHEAD);
   const j = await gasGet({ action: "dataGet" });
   if (!j.ok || !j.data) throw new Error(j.message || "데이터 없음");
-  const D = JSON.parse(j.data), st = D.settings || {};
+  let D = JSON.parse(j.data);
+  if (D && D.enc) { // the data in Drive is encrypted: open it with the key from the connect link
+    const dk = Keychain.contains("dash_dkey") ? JSON.parse(Keychain.get("dash_dkey")) : null;
+    if (!dk || dk.s !== D.salt) { Keychain.set("dash_needkey", "1"); throw new Error("데이터가 암호화되어 있습니다. 이 스크립트를 앱에서 한 번 실행해 새 연결 링크를 붙여넣어 주세요."); }
+    D = JSON.parse(AESGCM.open(dk.k, D));
+  }
+  const st = D.settings || {};
   const cals = Array.isArray(st.gCals) && st.gCals.length ? st.gCals : ["primary"];
   const tags = st.calTags || {};
   USER_RULES = Array.isArray(st.iconRules) ? st.iconRules : [];

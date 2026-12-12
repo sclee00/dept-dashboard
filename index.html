@@ -2474,7 +2474,7 @@ async function ignoreMail(m, learn) {
 }
 async function pickOpt(m, i) {
   const o = (m.replyOptions || [])[i]; if (!o) return;
-  await patch('emails', m.id, { replyChoice: i, reply: { draft: o.draft } });
+  await patch('emails', m.id, { replyChoice: i, replyLabel: String(o.label || '').slice(0, 30), reply: { draft: o.draft } });
   if (UI.openId === m.id) { delete UI.edits.draft; renderSheet(true); }
   toast(`"${o.label}" 방향으로 답장을 준비했습니다.`);
 }
@@ -3052,13 +3052,109 @@ async function gasPost(body) {
   return j;
 }
 // same merge rules as the folder: read the file, merge, write back only if this device has something newer
+/* ---------- 구글 드라이브 데이터 암호화 (AES-GCM 256, key from my passphrase with PBKDF2-SHA256) ----------
+   The file in Drive becomes { enc, salt, iter, iv, ct }. Each device keeps the derived key (never the passphrase).
+   A device without the key does not write until the passphrase is given, so it can never overwrite the encrypted data. */
+const ENC = { key: null, raw: '', salt: '', at: 0, offAt: 0, need: null };
+const ENC_ITER = 250000;
+const b64e = u8 => { let s = ''; const a = new Uint8Array(u8); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function encDerive(pass, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(salt), iterations: iter || ENC_ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+async function encUse(key, salt, at) {
+  ENC.key = key; ENC.salt = salt; ENC.at = at || Date.now(); ENC.raw = b64e(await crypto.subtle.exportKey('raw', key)); ENC.need = null;
+  try { localStorage.setItem('dashDataKey', JSON.stringify({ s: salt, k: ENC.raw, at: ENC.at })); } catch {}
+}
+async function encLoad() {
+  try { const o = JSON.parse(localStorage.getItem('dashDataKey') || 'null'); ENC.offAt = +localStorage.getItem('dashDataKeyOff') || 0;
+    if (o && o.k) { ENC.key = await crypto.subtle.importKey('raw', b64d(o.k), 'AES-GCM', true, ['encrypt', 'decrypt']); ENC.raw = o.k; ENC.salt = o.s; ENC.at = o.at || 0; } } catch {}
+}
+const encReady = encLoad();
+// what is written to Drive
+async function encPack(obj, pretty) {
+  await encReady;
+  obj = { ...obj, encState: ENC.key ? { on: true, salt: ENC.salt, at: ENC.at } : { on: false, at: ENC.offAt } };
+  const txt = JSON.stringify(obj, null, pretty ? 1 : 0);
+  if (!ENC.key) return txt;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ENC.key, new TextEncoder().encode(txt));
+  return JSON.stringify({ app: 'dept-dashboard', enc: 'dd-aesgcm-1', salt: ENC.salt, iter: ENC_ITER, iv: b64e(iv), ct: b64e(ct), savedAt: new Date().toISOString() });
+}
+// what is read from Drive: null while the passphrase is needed
+async function encOpen(text) {
+  await encReady;
+  let p; try { p = JSON.parse(text); } catch { return undefined; }
+  if (!p || !p.enc) {
+    // plain data: if encryption was turned off on another device after this one turned it on, follow it
+    if (p && p.encState && p.encState.on === false && ENC.key && (p.encState.at || 0) > ENC.at) encForget(p.encState.at, true);
+    return p;
+  }
+  if (ENC.key && p.salt === ENC.salt) {
+    try { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(p.iv) }, ENC.key, b64d(p.ct)); ENC.need = null; return JSON.parse(new TextDecoder().decode(pt)); } catch {}
+  }
+  ENC.need = p; setTimeout(encAsk, 50); return null;
+}
+function encForget(at, quiet) {
+  ENC.key = null; ENC.raw = ''; ENC.salt = ''; ENC.offAt = at || Date.now();
+  try { localStorage.removeItem('dashDataKey'); localStorage.setItem('dashDataKeyOff', String(ENC.offAt)); } catch {}
+  if (!quiet) toast('이 기기에서 암호를 지웠습니다.'); else toast('다른 기기에서 데이터 암호화를 껐습니다. 이 기기도 암호 없이 저장합니다.');
+}
+// ask for the passphrase (on a device that does not have the key yet)
+function encAsk() {
+  if (!ENC.need || UI.dlg === 'encAsk') return;
+  $('dlgRoot').innerHTML = `<div class="scrim"></div><div class="dlg" style="z-index:70"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h3 id="dlgT">${ic('lock')}데이터 암호</h3>
+    <span class="count">구글 드라이브의 업무대시보드 데이터가 암호화되어 있습니다. 다른 기기에서 정한 암호를 넣어 주세요. 이 기기에는 암호 대신 풀쇠만 남습니다.</span>
+    <input type="password" id="encPass" class="field" autocomplete="current-password" style="width:100%;margin-top:.6rem" placeholder="데이터 암호">
+    <div id="encMsg" class="count warnline"></div>
+    <div class="row" style="justify-content:flex-end;gap:.4rem;margin-top:.5rem"><button class="btn primary" type="button" data-act="encUnlock">${ic('lock')}열기</button></div></div></div>`;
+  UI.dlg = 'encAsk'; setTimeout(() => { const i = $('encPass'); if (i) i.focus(); }, 50);
+}
+async function encUnlock() {
+  const p = ENC.need, pass = ($('encPass') || {}).value || ''; if (!p || !pass) return;
+  $('encMsg').textContent = '여는 중…';
+  try {
+    const key = await encDerive(pass, p.salt, p.iter);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(p.iv) }, key, b64d(p.ct)); JSON.parse(new TextDecoder().decode(pt));
+    await encUse(key, p.salt, Date.now());
+    $('dlgRoot').innerHTML = ''; UI.dlg = null; toast('데이터를 열었습니다.'); DRIVE.remoteMod = 0; syncNow();
+  } catch { $('encMsg').textContent = '암호가 맞지 않습니다.'; }
+}
+// turning it on from settings (with the passphrase typed twice)
+async function encTurnOn() {
+  const a = $('encNew').value, b = $('encNew2').value;
+  if (a.length < 6) return toast('암호는 6자 이상으로 정해 주세요.');
+  if (a !== b) return toast('두 번 넣은 암호가 다릅니다.');
+  const salt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+  await encUse(await encDerive(a, salt, ENC_ITER), salt, Date.now());
+  DRIVE.dirty = true; await syncNow();
+  $('dlgRoot').innerHTML = ''; UI.dlg = null;
+  toast('구글 드라이브 데이터를 암호화했습니다. 다른 기기는 처음 열 때 암호를 한 번 묻습니다.');
+}
+function encSettingsHtml() {
+  return `<div class="bsec"><b>${ic('lock')} 데이터 암호화 (구글 드라이브)</b>
+    <span class="count">${ENC.key ? '켜짐 · 드라이브에는 암호화된 데이터만 저장됩니다 (AES-256).' : '꺼짐 · 드라이브 파일을 열면 내용이 그대로 보입니다.'}</span>
+    <div class="row" style="flex-wrap:wrap;gap:.4rem">${ENC.key ? `<button class="btn small" type="button" data-act="encOffAsk">암호화 끄기</button><button class="btn small" type="button" data-act="encForgetHere">이 기기에서 암호 지우기</button>` : `<button class="btn small primary" type="button" data-act="encOnAsk">${ic('lock')}암호화 켜기</button>`}</div></div>`;
+}
+function encOnDlg() {
+  $('dlgRoot').innerHTML = `<div class="scrim" data-act="closeDlg"></div><div class="dlg"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h3 id="dlgT">${ic('lock')}데이터 암호화 켜기</h3>
+    <span class="count">구글 드라이브에 저장되는 일정·메일·연락처·기록을 모두 이 암호로 잠급니다. <b>암호를 잊으면 드라이브의 데이터는 아무도 열 수 없습니다.</b> (이미 연결된 기기에는 풀쇠가 남아 있어 계속 쓸 수 있습니다.)</span>
+    <input type="password" id="encNew" class="field" autocomplete="new-password" placeholder="새 암호 (6자 이상)" style="width:100%;margin-top:.6rem">
+    <input type="password" id="encNew2" class="field" autocomplete="new-password" placeholder="한 번 더" style="width:100%;margin-top:.4rem">
+    <div class="row" style="justify-content:flex-end;gap:.4rem;margin-top:.6rem"><button class="btn" type="button" data-act="closeDlg">취소</button><button class="btn primary" type="button" data-act="encOn">${ic('lock')}암호화</button></div></div></div>`;
+  UI.dlg = 'encOn'; setTimeout(() => { const i = $('encNew'); if (i) i.focus(); }, 50);
+}
 async function gasSync() {
   if (DRIVE.saving) { DRIVE.again = true; return; }
   DRIVE.saving = true; DRIVE.state = 'saving'; DRIVE.via = 'gas'; renderSync();
   try {
     const j = await gas({ action: 'dataGet', since: DRIVE.remoteMod || 0 });
     if (j.exists && !j.same && j.data) {
-      let remote = null; try { remote = JSON.parse(j.data); } catch {}
+      const remote = await encOpen(j.data);
+      if (remote === null) { DRIVE.state = 'locked'; DRIVE.saving = false; renderSync(); return; }
       if (remote && typeof remote === 'object') {
         const before = dataOnly(remote);
         if (mergeIn(remote, true)) renderAll();
@@ -3067,7 +3163,7 @@ async function gasSync() {
       }
     } else if (!j.exists) DRIVE.dirty = true;
     DRIVE.remoteMod = j.modified; DRIVE.where = j.where || DRIVE.where;
-    if (DRIVE.dirty) { DRIVE.dirty = false; const w = await gasPost({ action: 'dataPut', data: JSON.stringify(snapshot()) }); listBaseSave(); DRIVE.remoteMod = w.modified; DRIVE.where = w.where || DRIVE.where; }
+    if (DRIVE.dirty) { DRIVE.dirty = false; if (ENC.need) throw Object.assign(new Error('암호가 필요합니다'), { code: 'locked' }); const w = await gasPost({ action: 'dataPut', data: await encPack(snapshot()) }); listBaseSave(); DRIVE.remoteMod = w.modified; DRIVE.where = w.where || DRIVE.where; }
     DRIVE.state = 'ok'; DRIVE.last = Date.now();
   } catch (e) {
     DRIVE.state = e && (e.code === 'action' || /오래된 버전/.test(e.message || '')) ? 'gasold' : 'error'; DRIVE.dirty = true;
@@ -3084,8 +3180,8 @@ async function syncNow() {
     const f = await fh.getFile();
     let blocked = false;
     if (f.size && f.lastModified !== DRIVE.remoteMod) {
-      let remote = null;
-      try { remote = JSON.parse(await f.text()); } catch { remote = null; }
+      const remote = await encOpen(await f.text());
+      if (remote === null) { DRIVE.state = 'locked'; DRIVE.saving = false; renderSync(); return; }
       if (remote && typeof remote === 'object') {
         const before = dataOnly(remote);
         if (mergeIn(remote, true)) renderAll();
@@ -3099,7 +3195,8 @@ async function syncNow() {
     } else {
       if (DRIVE.dirty) {
         DRIVE.dirty = false;
-        const w = await fh.createWritable(); await w.write(JSON.stringify(snapshot(), null, 1)); await w.close();
+        if (ENC.need) throw Object.assign(new Error('암호가 필요합니다'), { code: 'locked' });
+        const w = await fh.createWritable(); await w.write(await encPack(snapshot(), true)); await w.close();
         DRIVE.remoteMod = (await fh.getFile()).lastModified;
         dailyBackup(); listBaseSave();
       }
@@ -3157,7 +3254,7 @@ async function dailyBackup() {
     const dir = await FS.handle.getDirectoryHandle('backup', { create: true });
     try { await dir.getFileHandle(name); DRIVE.bk = name; return; } catch {}
     const fh = await dir.getFileHandle(name, { create: true });
-    const w = await fh.createWritable(); await w.write(JSON.stringify(snapshot())); await w.close();
+    const w = await fh.createWritable(); await w.write(await encPack(snapshot())); await w.close();
     DRIVE.bk = name;
   } catch {}
 }
@@ -3176,7 +3273,8 @@ function renderSync() {
     saving: ['', '폴더에 저장 중'],
     ok: ['ok', `업무대시보드에 저장됨${t ? ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : ''}`],
     error: ['warn', '폴더 저장 실패 · 다시 시도'],
-    broken: ['warn', '폴더의 데이터 파일을 읽지 못함']
+    broken: ['warn', '폴더의 데이터 파일을 읽지 못함'],
+    locked: ['ask', '암호화됨 · 눌러서 암호 넣기']
   };
   const [cls, label] = M[st] || M.ok;
   el.className = 'gchip ' + cls;
@@ -3970,7 +4068,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -5062,7 +5160,7 @@ function wcLive() { UI.wcDraft = wcReadForm(); const pv = document.querySelector
 
 /* ---------- phone (iPhone) connection: same data through the Apps Script ---------- */
 function connectLink() {
-  const b = btoa(unescape(encodeURIComponent(JSON.stringify({ u: S.settings.gasUrl, k: S.settings.gasKey })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b = btoa(unescape(encodeURIComponent(JSON.stringify({ u: S.settings.gasUrl, k: S.settings.gasKey, ...(ENC.key ? { d: { s: ENC.salt, k: ENC.raw } } : {}) })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return location.origin + location.pathname + '#connect=' + b;
 }
 function phoneSettingsHtml() {
@@ -5093,6 +5191,7 @@ function readConnectCode(text) {
 const isStandalone = () => { try { return !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches); } catch { return false; } };
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function applyConnect(j) {
+  if (j.d && j.d.k && j.d.s) crypto.subtle.importKey('raw', b64d(j.d.k), 'AES-GCM', true, ['encrypt', 'decrypt']).then(k => encUse(k, j.d.s, Date.now())).catch(() => {});
   const same = S.settings.gasUrl === j.u && S.settings.gasKey === j.k;
   S.settings = { ...S.settings, gasUrl: j.u, gasKey: j.k }; // settingsU is left as is, so the PC's full settings win on the first merge
   cacheLocal();
@@ -7582,7 +7681,7 @@ function placeAnswer(tr) {
    sends, deletes or changes Google stays a suggestion. Every automatic change can be undone. */
 const LEARN = { userAt: 0, auto: false };
 for (const ev of ['click', 'change', 'keydown']) document.addEventListener(ev, e => { if (e.isTrusted) LEARN.userAt = Date.now(); }, true);
-const LEARN_FIELDS = { emails: { status: ['ignored', 'done'], category: null }, events: { imp: null, icon: null, kind: null }, marks: { imp: null, icon: null } };
+const LEARN_FIELDS = { emails: { status: ['ignored', 'done'], category: null, delegated: [true], replyLabel: null }, events: { imp: null, icon: null, kind: null }, marks: { imp: null, icon: null } };
 const AUTO_OK = { emails: ['status', 'category'], events: ['imp', 'icon', 'kind'], marks: ['imp', 'icon'] };
 const STOP = new Set(['그리고', '관련', '안내', '요청', '드립니다', '부탁', '회의', '일정', '대한', '위한', '관한', '공지', 're', 'fw', 'fwd', '알림', '확인', '및', '수정', '최종', '2025', '2026', '2027']);
 const learnWords = t => [...new Set(String(t || '').toLowerCase().replace(/^\s*(\[[^\]]*\]|re:|fw:|fwd:)\s*/gi, '').split(/[^0-9a-z가-힣]+/).filter(w => w.length >= 2 && !STOP.has(w) && !/^\d+$/.test(w)))].slice(0, 8);
@@ -7605,7 +7704,7 @@ function actLogAdd(col, id, data) {
 }
 const autoRules = () => lst('autoRules');
 const ruleDesc = r => { const [t, ...rest] = r.feat.split(':'), v = rest.join(':'); const who = t === 'from' ? `${v}에서 온 메일` : t === 'dom' ? `@${v}에서 온 메일` : t === 'k' ? `종류가 ${v}인 일정` : r.col === 'emails' ? `제목에 "${v}"가 들어간 메일` : `"${v}"가 들어간 일정`;
-  const what = r.f === 'status' ? (r.v === 'ignored' ? '무시' : '처리 완료') : r.f === 'category' ? `"${r.v}" 분류` : r.f === 'imp' ? (r.v === 'high' ? '중요 표시' : '중요 표시 안 함') : r.f === 'icon' ? `아이콘 ${r.v}` : r.f === 'kind' ? `종류 ${r.v}` : `${r.f}=${r.v}`;
+  const what = r.f === 'status' ? (r.v === 'ignored' ? '무시' : '처리 완료') : r.f === 'category' ? `"${r.v}" 분류` : r.f === 'imp' ? (r.v === 'high' ? '중요 표시' : '중요 표시 안 함') : r.f === 'delegated' ? '조교에게 전달' : r.f === 'replyLabel' ? `"${r.v}" 쪽으로 답장` : r.f === 'icon' ? `아이콘 ${r.v}` : r.f === 'kind' ? `종류 ${r.v}` : `${r.f}=${r.v}`;
   return { who, what, text: `${who}은 ${what}` }; };
 // look through the log for the same treatment of the same kind of item
 function learnFind() {
@@ -7641,7 +7740,8 @@ function ruleApply(col, id) {
     const d = ruleDesc(r), name = (col === 'emails' ? x.subject : x.title) || '';
     if (r.mode === 'auto' && (AUTO_OK[col] || []).includes(r.f)) { ruleDo(r, id, true); asNotify(`"${String(name).slice(0, 40)}" — 평소처럼 ${d.what}로 처리했습니다. 아니면 되돌리기를 누르세요.`, `<div class="row"><button class="btn small" type="button" data-act="undo">${ic('undo')}되돌리기</button></div>`, '자동 처리'); }
     else { AS.sugg = (AS.sugg || []).filter(s => !(s.id === id && s.rule === r.id)); AS.sugg.push({ id, col, rule: r.id, text: `"${String(name).slice(0, 40)}" — ${d.what}`, at: Date.now() });
-      asNotify(`"${String(name).slice(0, 40)}"은 평소처럼 ${d.what}로 할까요?`, `<div class="row"><button class="btn small primary" type="button" data-act="ruleDo" data-id="${esc(id)}" data-r="${r.id}">${ic('check')}그렇게 하기</button><button class="btn small" type="button" data-act="ruleSkip" data-id="${esc(id)}" data-r="${r.id}">이번엔 아니요</button></div>`, '제안'); }
+      const open = r.col === 'emails' && (r.f === 'delegated' || r.f === 'replyLabel');
+      asNotify(`"${String(name).slice(0, 40)}"은 평소처럼 ${d.what}${open ? '할까요? 메일을 열어 확인하세요.' : '로 할까요?'}`, `<div class="row">${open ? `<button class="btn small primary" type="button" data-act="openMail" data-id="${esc(id)}">${ic('mail')}메일 열기</button>` : `<button class="btn small primary" type="button" data-act="ruleDo" data-id="${esc(id)}" data-r="${r.id}">${ic('check')}그렇게 하기</button>`}<button class="btn small" type="button" data-act="ruleSkip" data-id="${esc(id)}" data-r="${r.id}">이번엔 아니요</button></div>`, '제안'); }
   }
 }
 async function ruleDo(r, id, auto) {
@@ -7766,6 +7866,14 @@ document.addEventListener('click', async ev0 => {
       case 'asChip': asHandle(el.dataset.q); return;
       case 'tripRefresh': { const tr = tripsSoon(30).find(x => x.key === el.dataset.k); if (tr) tripShow(tr, true); else toast('그 출장 일정을 찾지 못했습니다.'); return; }
       case 'tripItemsEdit': tripItemsDlg(); return;
+      case 'encOnAsk': encOnDlg(); return;
+      case 'encOn': return encTurnOn();
+      case 'encUnlock': return encUnlock();
+      case 'encForgetHere': encForget(); return;
+      case 'encOffAsk': {
+        const v = await gAsk({ title: '데이터 암호화를 끌까요?', icon: 'lock', rows: [['바뀌는 것', '구글 드라이브에 다시 암호 없이 저장합니다. 다른 기기도 다음 동기화 때 따라서 끕니다.']], choices: [{ v: 'off', label: '암호화 끄기', primary: true, danger: true }] });
+        if (v !== 'off') return; encForget(Date.now(), false); DRIVE.dirty = true; await syncNow(); toast('암호화를 껐습니다.'); return;
+      }
       case 'ruleSet': {
         const id2 = el.dataset.id, m2 = el.dataset.m, c = (AS.pendRule || {})[id2], cur = autoRules(), ex = cur.find(r => r.id === id2);
         const r = ex ? { ...ex, mode: m2 } : c ? { id: c.id, col: c.col, f: c.f, v: c.v, feat: c.feat, n: c.n, of: c.of, mode: m2, at: nowISO() } : null; if (!r) return;
@@ -7917,7 +8025,7 @@ document.addEventListener('click', async ev0 => {
         S.settings.gasUrl = keep.url; S.settings.gasKey = keep.key;
         return;
       }
-      case 'sync':
+      case 'sync': if (ENC.need) { encAsk(); return; }
         if (gasDataOn()) { if (DRIVE.state === 'gasold') toast('Apps Script를 새 코드(버전 4)로 다시 배포해야 드라이브에 저장됩니다.'); return syncNow(); }
         if (!fsOK && (isIOS() || isStandalone())) return phoneSetup('app');
         if (!fsOK) { UI.setTab = 'link'; UI.dlg = 'settings'; openSettings(); return toast('이 기기에서는 Apps Script 연결로 드라이브에 저장합니다. PC 설정의 "휴대폰에서 쓰기" QR로 연결하세요.'); }
@@ -8435,6 +8543,7 @@ function openSettings() {
       <label>넓은 화면에서<select class="field" id="sMailTab"><option value="split" ${!s.mailTab ? 'selected' : ''}>오른쪽에 따로 (일정·할 일 옆)</option><option value="tab" ${s.mailTab ? 'selected' : ''}>일정·할 일과 같은 탭으로</option></select></label>
       <span class="count">탭으로 두면 달력이 넓어집니다 ${tip('화면 폭이 넓을 때(1500px 이상)는 이메일 처리를 오른쪽에 따로 띄웁니다. "같은 탭으로"를 고르면 좁은 화면처럼 날짜·메일·할 일 탭 중 하나로 보입니다.')}</span></div>
     ${themeHtml()}
+    ${encSettingsHtml()}
     ${fontSettingsHtml()}
     <div class="bsec"><b>${ic('cal')} 달력 꾹 눌러 크게 보기 글씨 (이 기기만)</b>
       <label>글씨 크기 <span id="peekFsV">${Math.round((LAY.peekFs || 1) * 100)}%</span><input type="range" id="peekFs" min="0.7" max="1.8" step="0.05" value="${LAY.peekFs || 1}"></label>
@@ -8700,7 +8809,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
