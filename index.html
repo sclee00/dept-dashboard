@@ -2845,6 +2845,7 @@ async function gLoad(force) {
   try {
     let all = [], partial = false;
     for (const cid of cals) {
+      if (S.settings.learnCal && cid === S.settings.learnCal) continue; // 학습 기록 캘린더는 일정이 아님
       let items = [], pageToken = '', n = 0;
       if (gasOn()) { const j = await gas({ action: 'events', cal: cid, from: a, to: b }); items = j.events || []; }
       else do {
