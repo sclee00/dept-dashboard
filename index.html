@@ -4087,7 +4087,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -7165,13 +7165,16 @@ function asHandle(text) {
   if (/^업무모드/.test(t)) return assistClose();
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
   if (/^(보낼묶음|한계보고|클로드에게|claude에게|개선요청|못한것|못한거)/i.test(t)) return gapReport();
-  if (/^(나에대해|내정보|내루틴|루틴보기|아는것|성향)/.test(t)) return aboutMe();
+  if (/^(루틴|내루틴|루틴보기|루틴관리|루틴목록)$/.test(t)) return rtShow();
+  if (/^여기가?(우리)?집/.test(t)) return placeHere('home');
+  if (/^여기가?(학교|연구실|학과)/.test(t)) return placeHere('school');
+  if (/^(나에대해|내정보|아는것|성향)/.test(t)) return aboutMe();
   if (AS.lastBl && /^(했어|했어요|했습니다|샀어|샀어요|예약했어|예매했어|끝냈어|다했어)/.test(t)) { const id = AS.lastBl; AS.lastBl = null; if (id.startsWith('t:')) patch('tasks', id.slice(2), { done: true }); else blSet(id, { done: nowISO() }); return asSay(pick('blDoneSay2', ['잘하셨어요! 보관함에서 지웠어요.', '하나 끝! 지워 둘게요.', '수고하셨어요. 정리했어요.', '좋아요, 완료로 표시했어요.', '역시요. 지웠습니다.'])); }
   if (/^(보관함|언젠가할|할일보관|미룬일|해야할것)/.test(t)) return blShow();
   if (/^(살것|사야할것|장보기|구입목록|쇼핑목록)/.test(t)) return blShow('buy');
   if (/^(예약할것|예약목록|예매할것)/.test(t)) return blShow('book');
   { const b = blParse(text); if (b && (!act || /보관함|사야|예약해야|예매해야|언젠가/.test(t)) && !/(일정|회의|미팅|약속)(을|를)?(추가|넣어|잡아|등록)/.test(t)) { const o = blAdd(b, 'me'); return asSay(blSayAdded(o)); } }
-  { const m = text.match(/^\s*루틴\s*(추가)?\s*[:：]?\s*(.+)$/); if (m && /\d/.test(m[2])) { const r = routineParse(m[2], '', 60); if (r) { r.t = m[2].replace(/(매주|매일|평일|주말|[월화수목금토일](요일)?[·,/ ]*|오전|오후|아침|저녁|밤|\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?|\d{1,2}:\d{2}|부터|까지|~|-|에)/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20) || '루틴'; routineAdd(r, 'me'); return asSay(`${r.days.map(d => DAYS_KO[d]).join('·')} ${fromMin(r.s)} ${r.t}, 기억해 둘게요.`); } } }
+  { const m = text.match(/^\s*루틴\s*(추가)?\s*[:：]?\s*(.+)$/); if (m && /\d/.test(m[2])) { const r = rtFromText(m[2]); if (r && routineAdd(r, 'me')) return asSay(`${rtDays(r.days)} ${rtTime(r)} ${r.t}${r.place ? ` (${r.place})` : ''}, 루틴으로 기억해 둘게요.${r.remind ? (r.travel.school || r.travel.home ? ' 출발할 때 알려 드릴게요.' : ' 가는 데 얼마나 걸리는지 알려 주시면 출발 시각에 맞춰 말씀드릴게요. 루틴 목록에서 고칠 수 있어요.') : ''}`); } }
   if (AS.pendingQ && !act && !/브리핑|일정|뉴스|출장|날씨|빈시간|제안/.test(t)) return asAnswer(text);
   if (/^(개발메모|메모보기|메모목록|요청목록|개발요청)/.test(t)) return devNotesShow();
   if (/^(배운규칙|규칙|학습|자동처리규칙|배운것)/.test(t)) return rulesShow();
@@ -7277,7 +7280,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
@@ -7382,6 +7385,7 @@ function asTick() {
     for (const x of asDayList(d, false).filter(x => x.imp)) { const k = 'imp' + n + ':' + d + ':' + x.title; if (asSeen(k)) continue; asSeen(k, true); asNotify(`${lab} ${x.s >= 0 ? sayHM(x.s) + '에 ' : ''}중요 일정 ${jo(sayTitle(x.title), '이', '가')} 있어요.${n === 2 ? ' 미리 준비해 두세요.' : ' 내일 아침에 한 번 더 말씀드릴게요.'}`, '', '중요 일정'); }
   }
   if (ready) newsBreakTick();
+  if (ready) rtTick().catch(() => {});
   if (ready && AS.open && Date.now() - ((AS.log[AS.log.length - 1] || {}).at || 0) > 180000) {
     const bk = 'bl:' + todayStr() + (new Date().getHours() < 12 ? 'am' : 'pm');
     if (!asSeen(bk)) { const bn = blNudge(); asSeen(bk, true); if (bn) asSay(bn.say, bn.html); else asMaybeAsk(); } else asMaybeAsk();
@@ -7418,6 +7422,7 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="newsOn" ${c.newsOn ? 'checked' : ''}> 속보가 나오면 헤드라인만 알려 주기 (오전 7시~오후 10시)</label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑 뒤에 주요 뉴스 3개</label>
     <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "비서야"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
+    <div class="row"><button class="btn small" type="button" data-act="rtOpen">${ic('clock')}루틴 관리</button><span class="count">일정은 아니지만 늘 하는 일(검도, 점심…). 평소엔 숨겨 두고, 때 되면 계신 곳에 맞춰 알려 드려요.</span></div>
     ${asVoiceHtml()}
     <span class="count">이 기기에만 적용됩니다. 알림은 업무대시보드가 열려 있을 때 나옵니다. 소리는 화면을 한 번 누른 뒤부터 나옵니다.</span></div>`;
 }
@@ -8245,6 +8250,132 @@ function blShow(type) {
     `<div class="trip">${grp.map(k => `<div class="trsec"><b>${BL_KO[k]}</b><ul class="aslist">${v.filter(x => x.type === k).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).map(x => `<li><b>${x.due ? fmtShort(x.due) : '언젠가'}</b><span>${esc(x.t)}${x.task ? ' <em>할 일</em>' : ''} <button class="btn small" type="button" data-act="blDone" data-id="${esc(x.id)}">${x.type === 'buy' ? '샀어' : '했어'}</button>${x.task ? '' : ` <button class="btn small" type="button" data-act="blDel" data-id="${esc(x.id)}">${ic('ban')}</button>`}</span></li>`).join('')}</ul></div>`).join('')}</div>`, false);
 }
 
+
+Object.assign(PH, {
+  rtFromSchool: ['오늘은 {t} 안 가세요? {at} 시작이라 가시려면 지금 출발하셔야 해요.', '{t} 가실 시간이에요. 학교에서 {lead} 걸리니 지금 나서셔야 해요.', '{at}에 {t}이죠? 지금 출발하셔야 늦지 않아요.', '{t} 가시나요? 지금 나가셔야 {at}에 맞춰요.', '슬슬 {t} 가실 시간이에요. {lead}쯤 걸려요.',
+    '오늘 {t} 가시면 지금 정리하고 나가셔야 해요.', '{t} 시간 다가와요. 학교에서 바로 가시면 지금이에요.', '하던 일 저장하시고 {t} 가실까요? {at} 시작이에요.', '{t}, 오늘은 건너뛰세요? 가시려면 지금이에요.', '이제 {t} 갈 시간이에요. 몸이 기다리고 있을걸요.'],
+  rtFromHome: ['{t} 가실 시간이에요. 집에서 {lead} 걸리니 지금 나가세요.', '{at} {t}이에요. 지금 출발하시면 딱 맞아요.', '오늘 {t} 가시죠? 지금 나서셔야 해요.', '{t} 갈 준비 되셨어요? 지금 출발하세요.', '집에서 {t}까지 {lead}, 지금 나가시면 돼요.',
+    '{t} 가방 챙기셨어요? 출발할 시간이에요.', '{at}에 {t} 시작해요. 지금 현관 나서시죠.', '오늘은 {t} 안 가세요? 가시려면 지금이에요.', '{t} 시간이에요. 늦으면 아쉬우니 지금 출발!', '슬슬 {t} 가셔야 해요. {lead} 걸려요.'],
+  rtGo: ['{at}에 {t}이에요. 지금 출발하셔야 할 것 같아요.', '{t} 가실 시간이 다 됐어요.', '오늘 {t} 가세요? {at} 시작이에요.', '{t}, 잊지 않으셨죠? {at}이에요.', '{t} 갈 시간이에요. 지금 계신 곳에서 출발하시면 될 거예요.',
+    '{at} {t}. 슬슬 움직이셔야 해요.', '오늘은 {t} 하시나요? {at}이에요.', '{t} 시간이 다가와요.'],
+  rtStart: ['{t} 시간이에요.', '{at}, {t} 하실 시간이에요.', '이제 {t} 하시죠.', '{t} 시간 됐어요. 잠깐 쉬어 가세요.', '벌써 {t} 시간이네요.', '{t} 챙기세요. {at}이에요.', '하던 거 잠깐 멈추고 {t} 하세요.', '{t} 시간 알림이에요.']
+});
+/* ---------- 루틴: 일정은 아니지만 늘 하는 일 ----------
+   lists.routines: { id, t, days[0..6], s, e (minutes), place, travel: { school, home } (minutes to get there), remind, off[dates], skips{dow:n} }
+   Never shown on the calendar or in briefings; "루틴" shows them, settings → 비서 → 루틴 관리 edits them.
+   They count as busy time (free-time answers and suggestions leave them alone).
+   Reminders depend on where I am: this PC is only used at school, so on a PC I am at school; on the iPhone the
+   location (if allowed) is matched against the saved 학교/집 points. "여기가 집이야" / "여기가 학교야" saves them. */
+const RT_GO = /검도|운동|헬스|수영|요가|필라테스|테니스|골프|등산|산책|조깅|러닝|탁구|배드민턴|축구|농구|볼링|도장|교회|성당|절|학원|병원|치료|레슨/;
+const devIsPC = () => !/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
+const GEO = { at: 0, pos: null, busy: false };
+function geoNow() {
+  if (!navigator.geolocation || !LAY.geoOn) return Promise.resolve(null);
+  if (GEO.pos && Date.now() - GEO.at < 10 * 60000) return Promise.resolve(GEO.pos);
+  return new Promise(res => { try { navigator.geolocation.getCurrentPosition(p => { GEO.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; GEO.at = Date.now(); res(GEO.pos); }, () => res(null), { maximumAge: 600000, timeout: 8000 }); } catch { res(null); } });
+}
+const geoKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dg = r(b.lng - a.lng); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const PLACE_DEF = { school: { lat: 37.4508, lng: 126.6572 } }; // 인하대학교
+const myPlaces = () => ({ ...PLACE_DEF, ...((S.settings && S.settings.places) || {}) });
+// 'school' | 'home' | 'away' | '' (unknown)
+async function whereAmI() {
+  if (devIsPC()) return 'school';
+  const p = await geoNow(); if (!p) return '';
+  const pl = myPlaces();
+  for (const k of ['school', 'home']) if (pl[k] && geoKm(p, pl[k]) < 0.8) return k;
+  return 'away';
+}
+async function placeHere(k) {
+  if (!navigator.geolocation) return asSay('이 기기에서는 위치를 쓸 수 없어요.');
+  LAY.geoOn = true; saveLayout(); GEO.at = 0;
+  const p = await geoNow(); if (!p) return asSay('위치를 못 받았어요. 위치 사용을 허용해 주세요. 아이폰은 설정 → 개인정보 보호 → 위치 서비스에서 Safari를 허용하시면 돼요.');
+  await saveSettings({ ...S.settings, places: { ...((S.settings && S.settings.places) || {}), [k]: { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) } } });
+  asSay(`여기를 ${k === 'home' ? '집' : '학교'}으로 기억했어요. 이제 계신 곳에 맞춰 루틴을 알려 드릴게요.`);
+}
+const rtDays = d => !d || !d.length ? '' : d.length === 7 ? '매일' : d.join() === '1,2,3,4,5' ? '평일' : d.join() === '0,6' ? '주말' : d.map(x => DAYS_KO[x]).join('·');
+const rtTime = r => `${fromMin(r.s)}${r.e && r.e < 1440 && r.e > r.s ? '~' + fromMin(r.e) : r.e >= 1440 ? ' 이후' : ''}`;
+function rtNorm(r) { return { travel: {}, off: [], skips: {}, place: '', remind: RT_GO.test(r.t || '') || !!r.place, ...r }; }
+// a trip, a day off, or something on the calendar in that slot → not today
+function rtBlocked(r, day) {
+  if ((r.off || []).includes(day)) return '취소';
+  try { if (tripsSoon(1, 30).some(tr => tr.start <= day && tr.end >= day)) return '출장'; } catch {}
+  const clash = [...localTimedOn(day).filter(x => !absentOfEvent(x.ev)).map(x => ({ s: x.s, e: x.e, l: x.ev.title })), ...gOn(day).filter(g => !absentOfG(g) && !g.free).map(g => ({ s: g.s, e: g.e, l: g.title }))].find(x => x.s < (r.e || r.s + 60) && x.e > r.s);
+  return clash ? stripSt(clash.l) : '';
+}
+async function rtTick() {
+  const now = new Date(), t = todayStr(), nm = now.getHours() * 60 + now.getMinutes(), dow = now.getDay();
+  const list = routines().map(rtNorm).filter(r => r.remind && (r.days || []).includes(dow));
+  if (!list.length) return;
+  for (const r of list) {
+    const k = 'rt:' + r.id + ':' + t; if (asSeen(k)) continue;
+    // earliest moment it could matter: the longest way there, plus 10 minutes
+    const maxLead = Math.max(5, +r.travel.school || 0, +r.travel.home || 0, +r.travel.away || 0) + 10;
+    if (nm < r.s - maxLead || nm > r.s + 5) continue;
+    if (rtBlocked(r, t)) { asSeen(k, true); continue; }
+    const w = await whereAmI();
+    const lead = +(r.travel[w] ?? r.travel.school ?? 0) || (r.place ? 20 : 0);
+    if (nm < r.s - lead - 5) continue; // not yet
+    asSeen(k, true);
+    // the iPhone at school leaves it to the PC there (same reminder twice is noise)
+    if (!devIsPC() && w === 'school') continue;
+    const vars = { t: r.t, at: sayHM(r.s), lead: lead ? `${lead}분` : '' };
+    const say = !lead ? phrase('rtStart', vars) : w === 'school' ? phrase('rtFromSchool', vars) : w === 'home' ? phrase('rtFromHome', vars) : phrase('rtGo', vars);
+    const html = `<div class="row"><button class="btn small primary" type="button" data-act="rtGoing" data-id="${r.id}">${lead ? '지금 가요' : '네'}</button><button class="btn small" type="button" data-act="rtSkip" data-id="${r.id}">오늘은 안 해요</button></div>`;
+    if (AS.open) asSay(say, html); else asNotify(say, html);
+  }
+}
+function rtSkip(id) {
+  const t = todayStr(), dow = parse(t).getDay();
+  const v = routines().map(x => x.id !== id ? x : { ...x, off: [...(x.off || []).filter(d => d >= addDays(t, -14)), t], skips: { ...(x.skips || {}), [dow]: ((x.skips || {})[dow] || 0) + 1 } });
+  lstSet('routines', v);
+  const r = v.find(x => x.id === id); if (!r) return;
+  const n = r.skips[dow];
+  if (n >= 3 && (r.days || []).length > 1 && (r.days || []).includes(dow)) return asSay(`${DAYS_KO[dow]}요일엔 ${jo(r.t, '을', '를')} 자주 거르시네요. ${DAYS_KO[dow]}요일은 루틴에서 뺄까요?`, `<div class="row"><button class="btn small primary" type="button" data-act="rtDropDay" data-id="${r.id}" data-d="${dow}">${DAYS_KO[dow]}요일 빼기</button><button class="btn small" type="button" data-act="rtKeepDay" data-id="${r.id}" data-d="${dow}">그대로 둬</button></div>`);
+  asSay(pick('rtSkipSay', ['알겠어요, 오늘은 쉬세요.', '네, 오늘은 빼 둘게요.', '알겠습니다. 그 시간은 비워 둘게요.', '네, 하루쯤은 괜찮아요.', '오늘은 패스! 기억해 둘게요.', '알겠어요. 다음엔 꼭 가시는 걸로.']));
+}
+function rtShow() {
+  const v = routines().map(rtNorm).sort((a, b) => a.s - b.s);
+  const w = devIsPC() ? 'PC라 학교에 계신 걸로 알고 있어요.' : LAY.geoOn ? (myPlaces().home ? '위치로 학교·집을 구분해요.' : '"여기가 집이야"라고 하시면 집 위치도 기억해요.') : '위치를 켜면 계신 곳에 맞춰 알려 드려요.';
+  asSay(v.length ? `루틴 ${v.length}개예요. 달력과 브리핑에는 나오지 않고, 그 시간은 비워 둔 걸로 쳐요.` : '아직 루틴이 없어요. 아래에서 추가하시거나 "루틴 추가: 평일 8시 20분~10시 검도"처럼 말씀해 주세요.',
+    `<div class="trip"><ul class="aslist">${v.map(r => `<li><b>${esc(rtDays(r.days))}</b><span>${rtTime(r)} ${esc(r.t)}${r.place ? ` <em>${esc(r.place)}</em>` : ''}${r.remind ? ' 🔔' : ''} <button class="btn small" type="button" data-act="rtEdit" data-id="${r.id}">${ic('pen')}</button> <button class="btn small" type="button" data-act="routineDel" data-id="${r.id}">${ic('ban')}</button></span></li>`).join('')}</ul>
+    <div class="row"><button class="btn small primary" type="button" data-act="rtEdit" data-id="">${ic('plus')}새 루틴</button>${!devIsPC() && navigator.geolocation ? `<button class="btn small" type="button" data-act="rtPlace" data-k="home">여기가 집</button><button class="btn small" type="button" data-act="rtPlace" data-k="school">여기가 학교</button>` : ''}</div><div class="count">${w}</div></div>`, false);
+}
+function rtForm(id) {
+  const r = rtNorm(routines().find(x => x.id === id) || { t: '', days: [1, 2, 3, 4, 5], s: 540, e: 600 });
+  const box = `<div class="trip rtform" data-rt="${esc(id || '')}">
+    <label class="dlask">이름<input class="field" data-rf="t" value="${esc(r.t)}" placeholder="검도, 점심, 운동…"></label>
+    <div class="row" style="flex-wrap:wrap;gap:.3rem">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chk"><input type="checkbox" data-rf-day="${d}" ${(r.days || []).includes(d) ? 'checked' : ''}>${DAYS_KO[d]}</label>`).join('')}</div>
+    <div class="row"><label class="dlask">시작<input class="field" type="time" data-rf="s" value="${fromMin(r.s)}"></label><label class="dlask">끝<input class="field" type="time" data-rf="e" value="${r.e && r.e < 1440 ? fromMin(r.e) : ''}"></label></div>
+    <label class="dlask">장소 (다른 곳에서 하면)<input class="field" data-rf="place" value="${esc(r.place)}" placeholder="예) 송도 검도관"></label>
+    <div class="row"><label class="dlask">학교에서 가는 시간(분)<input class="field" type="number" min="0" max="240" data-rf="tsch" value="${r.travel.school ?? ''}"></label><label class="dlask">집에서(분)<input class="field" type="number" min="0" max="240" data-rf="thome" value="${r.travel.home ?? ''}"></label></div>
+    <label class="chk"><input type="checkbox" data-rf="remind" ${r.remind ? 'checked' : ''}> 때 되면 알려 주기 (가는 시간이 있으면 출발할 때)</label>
+    <div class="row"><button class="btn small primary" type="button" data-act="rtSave">${ic('check')}저장</button></div></div>`;
+  asSay(id ? `${jo(r.t, '을', '를')} 고쳐 주세요.` : '새 루틴을 적어 주세요.', box, false);
+}
+function rtSave(el) {
+  const f = el.closest('.rtform'); if (!f) return;
+  const g = k => (f.querySelector(`[data-rf="${k}"]`) || {}).value || '';
+  const t = g('t').trim(), days = [...f.querySelectorAll('[data-rf-day]')].filter(x => x.checked).map(x => +x.dataset.rfDay).sort();
+  const s = toMin(g('s')), e = toMin(g('e'));
+  if (!t || s == null || !days.length) return toast('이름, 요일, 시작 시각을 넣어 주세요.');
+  const id = f.dataset.rt, travel = {}; if (g('tsch') !== '') travel.school = +g('tsch'); if (g('thome') !== '') travel.home = +g('thome');
+  const o = { t: t.slice(0, 20), days, s, e: e != null && e > s ? e : s + 60, place: g('place').trim().slice(0, 30), travel, remind: !!(f.querySelector('[data-rf="remind"]') || {}).checked };
+  const v = routines(); const i = v.findIndex(x => x.id === id);
+  if (i >= 0) v[i] = { ...v[i], ...o }; else v.push({ id: uid(), ...o, at: nowISO(), src: 'form' });
+  lstSet('routines', v); f.outerHTML = `<div class="count">${esc(rtDays(days))} ${fromMin(s)} ${esc(o.t)}, 저장했어요.</div>`;
+}
+// "평일 8시 20분부터 10시까지 검도, 학교에서 30분" → routine with travel time
+function rtFromText(txt) {
+  const r = routineParse(txt, '', 60); if (!r) return null;
+  const tr = {}; let m;
+  if ((m = txt.match(/학교에서\s*(\d{1,3})\s*분/))) tr.school = +m[1];
+  if ((m = txt.match(/집에서\s*(\d{1,3})\s*분/))) tr.home = +m[1];
+  if (!tr.school && !tr.home && (m = txt.match(/(\d{1,3})\s*분\s*(걸려|거리|걸림)/))) tr.school = +m[1];
+  const pm = txt.match(/([가-힣A-Za-z0-9]+(관|장|센터|클럽|도장|체육관|학원|병원))(에서)?/);
+  r.t = txt.replace(pm ? pm[0] : '\u0000', ' ').replace(/(?<![가-힣])[월화수목금토일](요일)?(?=[·,/ ]|$|에|마다)[·,/ ]*/g, ' ').replace(/(루틴\s*(추가)?\s*[:：]?|매주|매일|평일|주중|주말|오전|오후|아침|저녁|밤|\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?|\d{1,2}:\d{2}|부터|까지|쯤|~|-|에|(학교|집)에서\s*\d+\s*분(\s*걸려)?|\d+\s*분\s*(걸려|거리|걸림)|,|(?<=\s|^)에(?=\s|$))/g, ' ').replace(/\s+/g, ' ').trim().replace(/(을|를|은|는|하고|해요|함|하기)$/, '').trim().slice(0, 20) || '루틴';
+  return { ...r, travel: tr, place: pm ? pm[1] : '', remind: RT_GO.test(r.t) || !!pm || !!(tr.school || tr.home) };
+}
+
 /* ---------- 비서가 묻고 배우기: 달력에 없는 루틴과 내 성향 ----------
    Now and then (at most once a day, only while 비서모드 is open) the assistant asks one thing, or suggests one thing
    from the calendar. Answers become routines (lists.routines: kept off the calendar but treated as busy time)
@@ -8258,7 +8389,8 @@ function routineParse(text, label, defDur) {
   let days = [];
   if (/매일|날마다|하루도/.test(t)) days = [0, 1, 2, 3, 4, 5, 6];
   else if (/주말/.test(t)) days = [0, 6];
-  else { for (let i = 0; i < 7; i++) if (new RegExp(DAYS_KO[i] + '(요일)?(?![가-힣])|' + DAYS_KO[i] + '[·,/ 요]').test(t)) days.push(i); if (/평일|주중/.test(t) || !days.length) days = days.length ? days : [1, 2, 3, 4, 5]; }
+  else if (/평일|주중|주5일/.test(t)) days = [1, 2, 3, 4, 5];
+  else { for (let i = 0; i < 7; i++) if (new RegExp('(?<![가-힣])' + DAYS_KO[i] + '(요일)?(?=[·,/ ]|$|요일|에|마다|은|는)').test(t)) days.push(i); if (!days.length) days = [1, 2, 3, 4, 5]; }
   const tm = []; t.replace(/(오전|오후|아침|점심|저녁|밤)?\s*(\d{1,2})\s*(?:시\s*(반|\d{1,2}\s*분)?|:(\d{2}))/g, (m, ap, h, mm, m2) => { h = +h; const mi = mm ? (/반/.test(mm) ? 30 : parseInt(mm)) : m2 ? +m2 : 0; if ((ap && /오후|저녁|밤/.test(ap) && h < 12) || (!ap && h >= 1 && h <= 6)) h += 12; tm.push(h * 60 + mi); return m; });
   if (!tm.length) return null;
   const s = tm[0], e = tm[1] && tm[1] > s ? tm[1] : s + (defDur || 60);
@@ -8267,7 +8399,7 @@ function routineParse(text, label, defDur) {
 function routineAdd(r, src) {
   if (!r) return false;
   const v = routines().filter(x => !(x.t === r.t && x.s === r.s));
-  v.push({ id: uid(), t: r.t, days: r.days, s: r.s, e: r.e, src: src || '', at: nowISO() }); lstSet('routines', v); return true;
+  const { t, days, s, e, place, travel, remind } = r; v.push({ id: uid(), t, days, s, e, ...(place ? { place } : {}), ...(travel ? { travel } : {}), ...(remind != null ? { remind } : {}), src: src || '', at: nowISO() }); lstSet('routines', v); return true;
 }
 function prefSet(k, q, a) { const v = lst('prefs').filter(x => x.k !== k); v.push({ k, q, a: String(a).slice(0, 200), at: nowISO() }); lstSet('prefs', v); }
 const Q_BANK = [
@@ -8294,6 +8426,8 @@ function dynQuestions() {
   // the same title every week for the last 4+ weeks
   for (let w = 1; w <= 6; w++) for (let i = 0; i < 7; i++) { const d = addDays(t, -7 * w - i); for (const x of asDayList(d, false)) { const k = DAYS_KO[parse(d).getDay()] + '|' + x.title.replace(/\s+/g, ''); (seen[k] ||= { n: 0, title: x.title, dow: parse(d).getDay() }).n++; } }
   const rec = Object.values(seen).filter(x => x.n >= 4).sort((a, b) => b.n - a.n)[0];
+  const recR = Object.values(seen).filter(x => x.n >= 3 && RT_GO.test(x.title))[0];
+  if (recR) out.push({ k: 'torout:' + recR.title, q: `${DAYS_KO[recR.dow]}요일마다 ${jo(sayTitle(recR.title), '을', '를')} 일정으로 넣고 계시네요. 루틴으로 옮겨 두면 달력은 깔끔해지고, 갈 시간에 제가 알려 드릴게요. 그렇게 할까요?`, chips: ['루틴으로 해 줘', '일정으로 둘게'], toRoutine: recR });
   if (rec) out.push({ k: 'rec:' + rec.title, q: `매주 ${DAYS_KO[rec.dow]}요일 ${jo(sayTitle(rec.title), '은', '는')} 이번 학기 내내 계속되나요?`, chips: ['계속돼요', '이번 달까지', '곧 끝나요'] });
   // a whole free afternoon this week
   for (let i = 1; i <= 5; i++) { const d = addDays(t, i), dow = parse(d).getDay(); if (dow === 0 || dow === 6) continue; const sl = freeSlots(d, 180).filter(([a, b]) => a >= 780 && b - a >= 180); if (sl.length) { out.push({ k: 'free:' + DAYS_KO[dow], q: `${sayDay(d)} 오후가 통째로 비어 있어요. 보통 ${DAYS_KO[dow]}요일 오후엔 무엇을 하세요?`, chips: ['연구', '학생 면담', '외부 일정', '그때그때 달라요'], free: true }); break; } }
@@ -8325,6 +8459,7 @@ async function asAnswer(v) {
   const q = AS.pendingQ; AS.pendingQ = null; if (!q) return;
   if (!v) { const s = JSON.parse(localStorage.getItem('dashAskSkip') || '[]'); s.push(q.k); localStorage.setItem('dashAskSkip', JSON.stringify(s.slice(-50))); return asSay(phrase('askLater')); }
   prefSet(q.k, q.q, v);
+  if (q.toRoutine) { if (/루틴/.test(v)) { const x = q.toRoutine, ev = expandEvents().filter(e => stripSt(e.title).replace(/\s+/g, '') === x.title.replace(/\s+/g, '') && toMin(e.time) != null).slice(-1)[0]; if (ev) { routineAdd({ t: x.title.slice(0, 20), days: [x.dow], s: toMin(ev.time), e: evEnd(ev), remind: true }, q.k); return asSay(`${DAYS_KO[x.dow]}요일 ${fromMin(toMin(ev.time))} ${jo(x.title, '을', '를')} 루틴으로 기억했어요. 달력의 반복 일정은 직접 지우셔도 되고 그대로 두셔도 돼요. 가는 데 걸리는 시간은 "루틴"에서 넣어 주세요.`); } } return asSay(phrase('askOk')); }
   if (q.bl) { if (/해야|사야|아직|안\s*했|넣어/.test(v)) { const o = blAdd(q.bl, q.k); return asSay(`${jo(o.t, '을', '를')} ${BL_KO[o.type]}로 기억해 둘게요. ${sayDay(o.due)}까지 챙겨 드릴게요.`); } return asSay(phrase('askOk')); }
   let note = '';
   if (q.act) { if (/잡아|네|응|좋아|그래/.test(v)) { const acts = cleanActions([q.act]); return asSay('이렇게 잡아 둘까요? 실행을 누르면 넣을게요.', asCard(acts)); } return asSay(phrase('askOk')); }
@@ -8350,7 +8485,7 @@ function aboutMe() {
   asSay(`제가 알고 있는 건 루틴 ${r.length}개, 성향 ${p.length}가지예요. 틀린 건 지워 주세요.`, `<div class="trip">${r.length ? `<div class="trsec"><b>루틴 (달력에는 없지만 그 시간은 비워 둠)</b><ul class="aslist">${r.map(x => `<li><b>${esc(x.days.length === 7 ? '매일' : x.days.map(d => DAYS_KO[d]).join('·'))}</b><span>${fromMin(x.s)}${x.e < 1440 ? '~' + fromMin(x.e) : ' 이후'} ${esc(x.t)} <button class="btn small" type="button" data-act="routineDel" data-id="${x.id}">지우기</button></span></li>`).join('')}</ul></div>` : ''}${p.length ? `<div class="trsec"><b>성향</b><ul class="aslist">${p.map(x => `<li><span>${esc(x.q.replace(/\?.*$/, '?'))} → <b>${esc(x.a)}</b> <button class="btn small" type="button" data-act="prefDel" data-k="${esc(x.k)}">지우기</button></span></li>`).join('')}</ul></div>` : ''}<div class="count">"루틴 추가: 화·목 저녁 7시 운동"처럼 말씀하시면 바로 기억해요.</div></div>`, false);
 }
 // routines as busy time (so free-time and suggestions leave them alone)
-function routinesOn(day) { const dow = parse(day).getDay(); return routines().filter(r => (r.days || []).includes(dow)).map(r => ({ s: r.s, e: Math.min(r.e, 1440), label: r.t, src: 'routine' })); }
+function routinesOn(day) { const dow = parse(day).getDay(); return routines().filter(r => (r.days || []).includes(dow) && !(r.off || []).includes(day)).map(r => ({ s: r.s, e: Math.min(r.e, 1440), label: r.t, src: 'routine' })); }
 
 /* ---------- 말투 바꾸기: 같은 말을 매번 똑같이 하지 않기 (가끔 가벼운 농담도) ---------- */
 function pick(key, arr) {
@@ -8669,6 +8804,14 @@ document.addEventListener('click', async ev0 => {
       }
       case 'ruleDo': { const r = autoRules().find(x => x.id === el.dataset.r); if (r) { await ruleDo(r, el.dataset.id, false); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">처리했습니다.</div>'); } return; }
       case 'ruleSkip': { const x = learnObj((autoRules().find(r => r.id === el.dataset.r) || {}).col, el.dataset.id); if (x) x._ruled = { ...(x._ruled || {}), [el.dataset.r]: 1 }; AS.sugg = (AS.sugg || []).filter(s => !(s.id === el.dataset.id && s.rule === el.dataset.r)); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">이번엔 하지 않았습니다.</div>'); return; }
+      case 'rtGoing': { const r = el.closest('.row'); if (r) r.outerHTML = `<div class="count">${pick('rtGoSay', ['잘 다녀오세요!', '다녀오세요. 화이팅!', '즐겁게 하고 오세요.', '조심히 다녀오세요.', '좋아요, 다녀오세요.', '오늘도 멋지게!'])}</div>`; return; }
+      case 'rtSkip': { const r = el.closest('.row'); if (r) r.remove(); rtSkip(el.dataset.id); return; }
+      case 'rtDropDay': { const d = +el.dataset.d; lstSet('routines', routines().map(x => x.id === el.dataset.id ? { ...x, days: (x.days || []).filter(n => n !== d), skips: { ...(x.skips || {}), [d]: 0 } } : x)); const r = el.closest('.row'); if (r) r.outerHTML = `<div class="count">${DAYS_KO[d]}요일은 뺐어요.</div>`; return; }
+      case 'rtKeepDay': { const d = +el.dataset.d; lstSet('routines', routines().map(x => x.id === el.dataset.id ? { ...x, skips: { ...(x.skips || {}), [d]: -3 } } : x)); const r = el.closest('.row'); if (r) r.outerHTML = '<div class="count">그대로 둘게요.</div>'; return; }
+      case 'rtEdit': rtForm(el.dataset.id); return;
+      case 'rtSave': rtSave(el); return;
+      case 'rtPlace': await placeHere(el.dataset.k); return;
+      case 'rtOpen': if (!AS.open) assistOpen(); setTimeout(rtShow, 200); return;
       case 'blDone': { const id = el.dataset.id; if (id.startsWith('t:')) await patch('tasks', id.slice(2), { done: true }); else blSet(id, { done: nowISO() }); const li = el.closest('li') || el.closest('.row'); if (li) li.outerHTML = `<div class="count">${pick('blDoneSay', ['잘하셨어요!', '하나 끝냈네요.', '보관함이 가벼워졌어요.', '좋아요, 지웠어요.', '수고하셨어요.', '깔끔하네요.', '체크했어요.', '역시요.'])}</div>`; return; }
       case 'blLater': { const id = el.dataset.id; if (!id.startsWith('t:')) blSet(id, { snooze: addDays(todayStr(), 3) }); const r = el.closest('.row'); if (r) r.outerHTML = '<div class="count">사흘 뒤에 다시 말씀드릴게요.</div>'; return; }
       case 'blDel': lstSet('backlog', lst('backlog').filter(x => x.id !== el.dataset.id)); { const li = el.closest('li'); if (li) li.remove(); } return;
@@ -9606,7 +9749,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
