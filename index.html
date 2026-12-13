@@ -7075,7 +7075,7 @@ async function asBrief(range) {
   const day = range === 'tomorrow' ? addDays(t, 1) : range && isDate(range) ? range : t;
   const all = asDayList(day, day === t), rows = all.filter(x => !travelKind(x.title)), label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
   const moves = all.filter(x => ['out', 'back'].includes(travelKind(x.title))), moveSay = (x, lab) => travelKind(x.title) === 'back' ? `${lab} 출장에서 돌아오시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.` : `${lab} 출장 떠나시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.`;
-  if (day === t) out.push(`오늘은 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일입니다.`);
+  if (day === t) { const ds = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`, h = d.getHours(); out.push(pick('dayOpen', h < 11 ? [`좋은 아침이에요. 오늘은 ${ds}입니다.`, `${ds} 아침이에요. 잘 주무셨어요?`, `오늘은 ${ds}이에요. 하루 시작해 볼까요?`, `좋은 아침입니다. ${ds}, 오늘 소식 전해 드릴게요.`] : h < 18 ? [`오늘은 ${ds}입니다.`, `${ds} 오후 상황 알려 드릴게요.`, `지금까지 잘 보내고 계시죠? 오늘 남은 걸 정리해 드릴게요.`] : [`오늘 하루 수고 많으셨어요.`, `저녁이에요. 오늘 마무리와 내일 준비를 같이 볼게요.`, `고생하셨어요. 내일 얘기 먼저 해 드릴게요.`])); const q = d.getDay() === 5 ? quip('friday') : d.getDay() === 1 && h < 12 ? quip('monday') : ''; if (q) out.push(q); }
   for (const x of moves) out.push(moveSay(x, label === '오늘' ? '오늘은' : label + '은'));
   // weather: the day being told (after 6 p.m. "today" also tells tomorrow's)
   { const wDay = day === t && d.getHours() >= 18 ? addDays(t, 1) : day, wl = wDay === t ? '오늘' : wDay === addDays(t, 1) ? '내일' : fmtShort(wDay) + '에';
@@ -7905,21 +7905,28 @@ async function asWeekNarr(next) {
   const trips = tripsSoon(Math.max(1, diff(to)), 0).filter(tr => tr.start >= from && tr.start <= to);
   for (const tr of trips) {
     const p = await tripPlan(tr), a = (p && p.ai) || {}, name = tripName(tr, p);
-    say.push(`${label}에는 ${jo(name, '이', '가')} 있네요.`);
+    say.push(pick('tripOpen', [`${label}에는 ${jo(name, '이', '가')} 있네요.`, `${label} 가장 큰 일정은 ${jo(name, '이에요', '예요')}.`, `${label}엔 ${jo(name, '이', '가')} 잡혀 있어요.`, `${label} 이야기부터 할게요. ${jo(name, '이', '가')} 있습니다.`]));
     const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /flight|항공|비행|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && /flight|항공|비행|→/i.test(x.title));
     const hotel = a.hotel || (tr.items.find(x => /호텔|hotel|숙소|stay at|airbnb|체크인/i.test(x.title)) || {}).title;
     const bits = [];
     if (fl) bits.push(`${sayDay(fl.date)} ${sayHM(toMin(fl.time))} ${jo(sayTitle(fl.title), '이고', '고')}`);
     if (hotel) bits.push(`숙소는 ${jo(String(hotel).replace(/^stay at\s*/i, '').replace(/\s*숙박$/, ''), '이니', '니')}`);
     const done = new Set(tripChecked(tr.key)), must = [...(a.prep || []).slice(0, 2).map(s => String(s).split(/[(:,·]/)[0].trim()), ...tripItems().filter(s => !done.has(s)).slice(0, 2).map(s => s.split(/[(/·]/)[0].trim())].filter(Boolean).slice(0, 4);
-    if (bits.length || must.length) say.push(`${bits.join(' ')} ${must.length ? jo(must.join(', '), '은', '는') + ' 꼭 챙기세요.' : '준비물을 확인하세요.'}`.trim());
-    if (p && p.leave) say.push(`그날은 ${p.leave.prev ? '전날 ' : ''}${sayHM(toMin(p.leave.at))}에 집에서 나가시면 됩니다.`);
-    if (tr.end > tr.start) say.push(`돌아오시는 날은 ${sayDay(tr.end)}인데, 제가 하루 전에 알려 드릴게요.`);
+    { const flS = fl ? `${sayDay(fl.date)} ${sayHM(toMin(fl.time))} ${sayTitle(fl.title)}` : '', hoS = hotel ? String(hotel).replace(/^stay at\s*/i, '').replace(/\s*숙박$/, '') : '', muS = must.length ? must.join(', ') : '';
+      const v = pick('tripBits', [
+        () => `${bits.join(' ')} ${muS ? jo(muS, '은', '는') + ' 꼭 챙기세요.' : '준비물을 확인하세요.'}`,
+        () => `${flS ? jo(flS, '으로', '로') + ' 떠나세요.' : ''} ${hoS ? '숙소는 ' + jo(hoS, '이에요', '예요') + '.' : ''} ${muS ? '가방에 ' + muS + ' 넣으셨는지 한 번 봐 주세요.' : ''}`,
+        () => `${flS ? '비행기는 ' + jo(flS, '이에요', '예요') + '.' : ''} ${hoS ? jo(hoS, '에서', '에서') + ' 묵으시고요.' : ''} ${muS ? '잊기 쉬운 건 ' + jo(muS, '이에요', '예요') + '.' : ''}`,
+        () => `${flS ? flS + ', ' : ''}${hoS ? '숙소 ' + hoS + '. ' : ''}${muS ? jo(muS, '은', '는') + ' 꼭이요.' : ''}`]);
+      if (flS || hoS || muS) say.push(v.replace(/\s+/g, ' ').trim()); }
+    if (p && p.leave) { const at = `${p.leave.prev ? '전날 ' : ''}${sayHM(toMin(p.leave.at))}`; say.push(pick('tripLeave', [`그날은 ${at}에 집에서 나가시면 됩니다.`, `집에서는 ${at}쯤 출발하시면 여유 있어요.`, `${at}에는 현관을 나서셔야 해요.`, `넉넉하게 ${at}에 출발하시는 걸로 잡아 두었어요.`])); }
+    if (tr.end > tr.start) { const r = sayDay(tr.end); say.push(pick('tripBack', [`돌아오시는 날은 ${jo(r, '인데', '인데')}, 제가 하루 전에 알려 드릴게요.`, `귀국은 ${jo(r, '이고', '고')}, 전날 제가 한 번 더 챙겨 드릴게요.`, `${r}에 돌아오시니까 그 전날 귀국편 다시 알려 드릴게요.`, `오시는 날은 ${jo(r, '이에요', '예요')}. 잊으셔도 괜찮아요, 하루 전에 말씀드릴게요.`])); }
+    { const q = quip('trip'); if (q) say.push(q); }
     // meetings during the trip
     const conf = tripConflicts(tr).filter(x => !isTripItem(x));
     const online = conf.filter(x => isOnline(x)), clash = conf.filter(x => !isOnline(x));
     if (clash.length) {
-      say.push(`출장 중에 ${clash.slice(0, 2).map(x => `${sayDay(x.date)} ${x.time ? sayHM(toMin(x.time)) + ' ' : ''}${sayTitle(x.title)}`).join(', ')}${clash.length > 2 ? ` 등 ${clash.length}개` : ''} 일정이 겹치는데, 취소할까요, 연기할까요?`);
+      say.push(`출장 중에 ${clash.slice(0, 2).map(x => `${sayDay(x.date)} ${x.time ? sayHM(toMin(x.time)) + ' ' : ''}${sayTitle(x.title)}`).join(', ')}${clash.length > 2 ? ` 등 ${clash.length}개` : ''} 일정이 겹치는데, ${pick('clashAsk', ['취소할까요, 연기할까요?', '취소할지 미룰지 정해 주세요.', '빠지실 건지 옮기실 건지 알려 주시면 정리해 둘게요.', '이건 어떻게 할까요? 취소하거나 연기할 수 있어요.'])}`);
       html.push(`<div class="trsec"><b>출장 중 겹치는 일정</b><ul class="aslist">${clash.map(x => `<li><b>${esc(fmtShort(x.date))}</b><span>${x.time ? esc(x.time) + ' ' : ''}${esc(x.title)}<span class="row" style="gap:.3rem;margin-top:.2rem"><button class="btn small" type="button" data-act="stOpen" data-kind="${x.kind}" data-id="${esc(x.key)}" data-date="${x.date}">취소·불참</button><button class="btn small" type="button" data-act="asPostpone" data-t="${esc(x.title)}" data-d="${x.date}" data-ret="${tr.end}">연기</button><button class="btn small" type="button" data-act="asOnline" data-kind="${x.kind}" data-id="${esc(x.key)}">온라인으로 참석</button></span></span></li>`).join('')}</ul></div>`);
     }
     for (const x of online) {
@@ -7934,16 +7941,42 @@ async function asWeekNarr(next) {
   const dueKeys = new Set(); for (const e of expandEvents()) if (e.kind === '마감' && e.date >= from && e.date <= to) dueKeys.add(e.date + '|' + stripSt(e.title)); for (const x of ddayList()) dueKeys.add(x.date + '|' + x.title);
   const others = []; for (let d = from; d <= to; d = addDays(d, 1)) if (!inTrip(d)) for (const x of asDayList(d, d === t)) if (!travelKind(x.title) && !dueKeys.has(d + '|' + x.title) && !/마감|deadline|기한/i.test(x.title)) others.push({ ...x, d });
   if (!trips.length) say.push(others.length ? `${label}에는 일정이 ${others.length}개 있어요.` : `${label}에는 아직 일정이 없어요.`);
-  else if (others.length) say.push(`출장 말고도 일정이 ${others.length}개 있어요.`);
+  else if (others.length) say.push(pick('others', [`출장 말고도 일정이 ${others.length}개 있어요.`, `그 밖에 일정은 ${others.length}개예요.`, `출장 빼고 남은 일정은 ${others.length}개고요.`]));
+  { const busy = others.length >= 12, few = others.length <= 3 && !trips.length; const q = busy ? quip('busy') : few ? quip('free') : ''; if (q) say.push(q); }
   say.push(...weekBodySay(others, label));
   // deadlines
   const dues = [];
   for (const e of expandEvents()) if (e.kind === '마감' && !offE(e) && e.date >= from && e.date <= to) dues.push({ d: e.date, title: stripSt(e.title) });
   for (const x of ddayList()) if (x.date >= from && x.date <= to && !dues.some(y => y.d === x.date && y.title === x.title)) dues.push({ d: x.date, title: x.title });
-  if (dues.length) { dues.sort((a, b) => a.d.localeCompare(b.d)); say.push(`그리고 기한이 다가오는 일이 ${dues.length}개 있어요. ${dues.slice(0, 3).map(x => `${sayDay(x.d)} ${sayTitle(x.title)}`).join(', ')}. 하루 전에 알려 드릴게요.`); html.push(`<div class="trsec"><b>기한</b><ul class="aslist">${dues.map(x => `<li><b>${esc(fmtShort(x.d))}</b><span>${esc(x.title)}</span></li>`).join('')}</ul></div>`); }
+  if (dues.length) { dues.sort((a, b) => a.d.localeCompare(b.d)); say.push(`${pick('dueOpen', [`그리고 기한이 다가오는 일이 ${dues.length}개 있어요.`, `마감도 ${dues.length}개 있어요.`, `잊으시면 안 되는 기한이 ${dues.length}개예요.`])} ${dues.slice(0, 3).map(x => `${sayDay(x.d)} ${sayTitle(x.title)}`).join(', ')}. ${pick('dueClose', ['하루 전에 알려 드릴게요.', '전날 제가 다시 말씀드릴게요.', '하루 전에 한 번 더 챙겨 드릴게요.'])}`); { const q = quip('deadline'); if (q) say.push(q); } html.push(`<div class="trsec"><b>기한</b><ul class="aslist">${dues.map(x => `<li><b>${esc(fmtShort(x.d))}</b><span>${esc(x.title)}</span></li>`).join('')}</ul></div>`); }
   const list = []; for (let d = from; d <= to; d = addDays(d, 1)) { const r = asDayList(d, d === t); if (r.length) list.push(`<div class="asday">${fmtShort(d)}</div>` + asListHtml(r)); }
   if (list.length) html.push(`<details class="trsec"><summary><b>${label} 전체 일정</b></summary>${list.join('')}</details>`);
   asSay(say.join(' '), html.length ? `<div class="trip">${html.join('')}</div>` : '');
+}
+/* ---------- 말투 바꾸기: 같은 말을 매번 똑같이 하지 않기 (가끔 가벼운 농담도) ---------- */
+function pick(key, arr) {
+  let last = -1; try { last = +(JSON.parse(localStorage.getItem('dashVary') || '{}')[key] ?? -1); } catch {}
+  let i = Math.floor(Math.random() * arr.length); if (arr.length > 1 && i === last) i = (i + 1) % arr.length;
+  try { const o = JSON.parse(localStorage.getItem('dashVary') || '{}'); o[key] = i; localStorage.setItem('dashVary', JSON.stringify(o)); } catch {}
+  const v = arr[i]; return typeof v === 'function' ? v() : v;
+}
+const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k] ?? '');
+// a light remark, about one time in three (never two in a row)
+function quip(ctx, o) {
+  if (Math.random() > 0.38 || Date.now() - (quip.at || 0) < 60000) return '';
+  const J = {
+    trip: ['기내식 메뉴는 제가 못 챙겨 드려서 아쉽네요.', '여권만 챙기시면 나머지는 제가 계속 귀찮게 해 드릴게요.', '이번엔 공항 가는 길에 커피 한 잔 하실 시간도 넣어 두었어요.', '출장 가시면 제가 좀 심심하겠지만, 일정은 꼼꼼히 지키고 있을게요.', '짐 쌀 때 충전기 하나는 꼭 두 번 확인하세요. 제 경험상 그게 제일 잘 빠져요.'],
+    cold: ['이 정도면 붕어빵이 생각나는 날씨네요.', '목도리 하나면 기분까지 따뜻해질 거예요.', '오늘은 따뜻한 국물이 당기는 날이에요.'],
+    hot: ['오늘은 아이스 아메리카노가 정답인 날씨예요.', '그늘이 최고의 동료인 날이에요.'],
+    rain: ['우산 챙기시는 거 잊으시면 제가 섭섭해요.', '빗소리 들으며 일하면 집중이 잘 된다던데요.'],
+    busy: ['이번 주는 커피를 넉넉히 준비해 두셔야겠어요.', '바쁜 주지만 점심은 꼭 챙겨 드세요. 그건 제가 일정에 못 넣어 드려서요.', '일정표가 꽤 빽빽하네요. 중간중간 숨 돌릴 틈은 제가 찾아 드릴게요.'],
+    free: ['이번 주는 비교적 여유로워요. 밀린 논문 읽기 딱 좋은 주네요.', '한가한 주예요. 이럴 때 미뤄 둔 일을 하나 끝내 두시면 다음 주가 편해요.'],
+    friday: ['주말이 코앞이에요. 조금만 더 힘내세요.', '금요일이네요. 마무리만 잘하시면 됩니다.'],
+    monday: ['월요일이라 몸이 무거우셔도, 제가 옆에서 잘 챙겨 드릴게요.', '새로운 한 주 시작이에요. 첫 단추는 제가 같이 끼워 드릴게요.'],
+    deadline: ['마감은 늘 생각보다 빨리 오더라고요.', '마감 전날 밤샘은 제가 막아 드리고 싶어요.']
+  }[ctx];
+  if (!J) return ''; quip.at = Date.now();
+  return fill(pick('q-' + ctx, J), o || {});
 }
 // 조사: 받침이 있으면 a, 없으면 b ("수업" + 은/는 → 수업은, "회의" → 회의는)
 function hasBatchim(w) { const c = String(w || '').replace(/[\s)\]'"”’.]+$/, '').slice(-1); if (!c) return false; const code = c.charCodeAt(0);
@@ -8089,7 +8122,8 @@ function weatherSay(w, lab) {
   const cloth = (wear[0] || '').replace(/^최저 -?\d+°C(, 최고 -?\d+°C)?\.?\s*|^최고 -?\d+°C로 덥습니다\.\s*/, '').replace(/°C/g, '도');
   const rain = (wear.find(x => /우산|비 소식/.test(x)) || '').replace(/최고 /, '');
   const gap = wear.find(x => /일교차/.test(x)) || '';
-  return [first, cloth, gap.replace(/°C/g, '도'), rain].filter(Boolean).join(' ');
+  const q = w.rain >= 60 ? quip('rain') : w.min <= 0 ? quip('cold') : w.max >= 29 ? quip('hot') : '';
+  return [first, cloth, gap.replace(/°C/g, '도'), rain, q].filter(Boolean).join(' ');
 }
 
 /* ---------- actions ---------- */
