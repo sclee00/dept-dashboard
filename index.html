@@ -7010,8 +7010,10 @@ const asSpeakOn = () => LAY.asSpeak !== false;
 const asHM = m => m < 0 ? '종일' : `${Math.floor(m / 60)}시${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
 /* voice: the most natural Korean voice the device has (Edge "Natural" neural voices, iPhone Premium/Enhanced, Google), or the one I picked */
 const asVoices = () => { try { return speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); } catch { return []; } };
-const voiceScore = v => (/natural|online|neural/i.test(v.name) ? 60 : 0) + (/premium|프리미엄/i.test(v.name) ? 45 : 0) + (/enhanced|향상/i.test(v.name) ? 30 : 0) + (/google/i.test(v.name) ? 20 : 0) + (/sunhi|injoon|yuna|hyunsu|sora|jimin|seoyeon/i.test(v.name) ? 5 : 0) + (v.localService ? 0 : 3);
-function asVoice() { const vs = asVoices(); if (!vs.length) return null; const pick = LAY.asVoice && vs.find(v => v.name === LAY.asVoice); return pick || vs.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0]; }
+const voiceId = v => v.voiceURI || v.name;
+const voiceTier = v => { const k = (v.name + ' ' + (v.voiceURI || '')).toLowerCase(); return /natural|online|neural/.test(k) ? '자연스러운 음성' : /premium|프리미엄/.test(k) ? '프리미엄' : /enhanced|향상/.test(k) ? '향상됨' : /compact/.test(k) ? '기본' : ''; };
+const voiceScore = v => { const k = v.name + ' ' + (v.voiceURI || ''); return (/natural|online|neural/i.test(k) ? 60 : 0) + (/premium|프리미엄/i.test(k) ? 45 : 0) + (/enhanced|향상/i.test(k) ? 30 : 0) + (/compact/i.test(k) ? -5 : 0) + (/google/i.test(v.name) ? 20 : 0) + (/sunhi|injoon|yuna|hyunsu|sora|jimin|seoyeon/i.test(v.name) ? 5 : 0) + (v.localService ? 0 : 3); };
+function asVoice() { const vs = asVoices(); if (!vs.length) return null; const pick = LAY.asVoice && (vs.find(v => voiceId(v) === LAY.asVoice) || vs.find(v => v.name === LAY.asVoice)); return pick || vs.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0]; }
 function asSpeakText(t, force) {
   if ((!asSpeakOn() && !force) || !window.speechSynthesis) return;
   try {
@@ -7019,13 +7021,13 @@ function asSpeakText(t, force) {
     const text = String(t).replace(/[✓✕⊘★·•]/g, ' ').replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => `${+h < 12 ? '오전' : '오후'} ${(+h % 12) || 12}시${+mi ? ' ' + +mi + '분' : ''}`).slice(0, 2400);
     // sentence by sentence: long speech otherwise stops halfway in some browsers
     const parts = text.match(/[^.?!。]+[.?!。]?/g) || [text], v = asVoice();
-    for (const p of parts) { const s = p.trim(); if (!s) continue; const u = new SpeechSynthesisUtterance(s); u.lang = 'ko-KR'; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; if (v) u.voice = v; speechSynthesis.speak(u); }
+    for (const p of parts) { const s = p.trim(); if (!s) continue; const u = new SpeechSynthesisUtterance(s); u.lang = v ? v.lang : 'ko-KR'; if (v) u.voice = v; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; speechSynthesis.speak(u); }
   } catch {}
 }
 try { speechSynthesis.onvoiceschanged = () => { if ($('asSet')) renderAssist(); }; } catch {}
 function asVoiceHtml() {
   const vs = asVoices().sort((a, b) => voiceScore(b) - voiceScore(a)), cur = asVoice();
-  return `<div class="asvoice"><label>목소리 <select data-as-voice>${vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${cur && cur.name === v.name ? 'selected' : ''}>${esc(v.name)}${voiceScore(v) >= 30 ? ' ★' : ''}</option>`).join('') : '<option>한국어 목소리 없음</option>'}</select></label>
+  return `<div class="asvoice"><label>목소리 <select data-as-voice>${vs.length ? vs.map(v => `<option value="${esc(voiceId(v))}" ${cur && voiceId(cur) === voiceId(v) ? 'selected' : ''}>${esc(v.name)}${voiceTier(v) ? ' · ' + voiceTier(v) : ''}${voiceScore(v) >= 30 ? ' ★' : ''}</option>`).join('') : '<option>한국어 목소리 없음</option>'}</select></label>
     <label>빠르기 <input type="range" min="0.8" max="1.3" step="0.05" value="${+LAY.asRate || 1}" data-as-rate></label>
     <button class="btn small" type="button" data-act="asVoiceTry">${ic('sound')}들어 보기</button>
     <span class="count">★는 사람 목소리에 가까운 것입니다. ${isIOS() ? '아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 "유나(프리미엄)"나 "향상됨" 목소리를 내려받으면 여기 나타납니다.' : window.__dashHost ? '윈도우 프로그램에는 기본 목소리만 있습니다. 엣지(Edge)로 열면 "SunHi Online (Natural)" 같은 사람 같은 목소리를 쓸 수 있습니다.' : /Edg\//.test(navigator.userAgent) ? '엣지의 "Online (Natural)" 목소리가 가장 자연스럽습니다.' : '엣지(Edge)로 열면 "SunHi Online (Natural)" 같은 더 자연스러운 목소리를 쓸 수 있습니다.'}</span></div>`;
