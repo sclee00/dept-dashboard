@@ -1285,7 +1285,7 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen', 'aiLog'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
 /* lists shared between devices item by item (D-day): each device remembers which items it last had in common with the shared file,
    so an item added on one device is added on the other, and one removed on one device is removed on the other.
@@ -3897,10 +3897,47 @@ const imgOK = () => { const v = bridgeVer(); return v[0] > 1 || (v[0] === 1 && v
 async function aiRun(prompt, opts, json) {
   opts = opts || {};
   const k = !(opts.images || []).length && !opts.noMemo ? 'm' + strHash((json ? 'J' : 'T') + prompt) : '';
-  if (k) { const m = aiMemo(k); if (m !== undefined) { try { glog('같은 질문이라 전에 받은 답을 씀: ' + (opts.title || '')); } catch {} return m; } }
-  const r = await aiRunRaw(prompt, opts, json);
+  if (k) { const m = aiMemo(k); if (m !== undefined) { try { glog('같은 질문이라 전에 받은 답을 씀: ' + (opts.title || '')); aiLogAdd(prompt, m, opts, { memo: true }); } catch {} return m; } }
+  const t0 = Date.now();
+  let r;
+  try { r = await aiRunRaw(prompt, opts, json); }
+  catch (e) { try { aiLogAdd(prompt, null, opts, { err: (e && (e.code || e.message)) || '실패', ms: Date.now() - t0 }); } catch {} throw e; }
   if (k && r != null && (!json || typeof r === 'object')) aiMemo(k, r);
+  try { aiLogAdd(prompt, r, opts, { ms: Date.now() - t0 }); } catch {}
   return r;
+}
+/* ---------- Gemini 질문 기록 ----------
+   Every question to Gemini is kept: the whole question and answer on this device (IndexedDB, last 1000), and a short
+   form in the shared data (lists.aiLog, last 400) so every device and Claude can learn from it. Answers reused from
+   the two-week memo are counted, not stored again. "제미나이 기록" shows what is asked most; its bundle goes to Claude
+   so the frequent kinds can be built into the program and never asked again. */
+const aiKind = o => String((o && o.title) || '기타').split(/\s*[·:]\s*/)[0].slice(0, 24) || '기타';
+async function aiLogAdd(prompt, ans, opts, x) {
+  x = x || {}; const kind = aiKind(opts), at = nowISO(), a = ans == null ? '' : typeof ans === 'string' ? ans : JSON.stringify(ans);
+  const v = lst('aiLog').slice(-399);
+  if (x.memo) { const last = [...v].reverse().find(r => r.h === strHash(prompt)); if (last) { last.reuse = (last.reuse || 0) + 1; lstSet('aiLog', v); return; } }
+  v.push({ at, kind, title: String((opts && opts.title) || '').slice(0, 80), q: aiGist(prompt), a: a.slice(0, 600), h: strHash(prompt), ...(x.ms ? { ms: x.ms } : {}), ...(x.err ? { err: String(x.err).slice(0, 80) } : {}), dev: devName() });
+  lstSet('aiLog', v);
+  try { const full = (await kvGet('aiLogFull')) || []; full.push({ at, kind, title: (opts && opts.title) || '', prompt: String(prompt).slice(0, 20000), answer: a.slice(0, 20000), ...x }); await kvSet('aiLogFull', full.slice(-1000)); } catch {}
+}
+// the part of a prompt that says what was asked (the fixed instructions around it are the same every time)
+function aiGist(p) { p = String(p || ''); const m = p.match(/(?:명령|질문|요청|문장|사용자|내가 한 말|메일 제목|제목)\s*[:：]\s*["“]?([^\n"”]{4,200})/); return (m ? m[1] : p.replace(/\s+/g, ' ')).slice(0, 300); }
+function aiLogStats() {
+  const v = lst('aiLog'), by = {};
+  for (const r of v) { const b = (by[r.kind] ||= { kind: r.kind, n: 0, reuse: 0, err: 0, ms: 0, ex: [] }); b.n++; b.reuse += r.reuse || 0; if (r.err) b.err++; b.ms += r.ms || 0; if (b.ex.length < 4) b.ex.push(r); }
+  return Object.values(by).sort((a, b) => b.n - a.n);
+}
+function aiLogText() {
+  const st = aiLogStats(), v = lst('aiLog');
+  return `업무대시보드가 Gemini에게 물은 기록입니다 (${v.length}건, ${v.length ? gapT(v[0].at) + ' ~ ' + gapT(v[v.length - 1].at) : ''}). 자주 묻는 종류는 프로그램 안의 규칙이나 표로 바꿔서 Gemini 없이 답하게 해 줘.\n` +
+    st.map(b => `\n## ${b.kind} — ${b.n}번${b.reuse ? `, 기억한 답 재사용 ${b.reuse}번` : ''}${b.err ? `, 실패 ${b.err}번` : ''}${b.n && b.ms ? `, 평균 ${Math.round(b.ms / b.n / 1000)}초` : ''}\n` + b.ex.map(r => `- 질문: ${r.q}\n  답: ${(r.err ? '(실패: ' + r.err + ')' : r.a).slice(0, 400)}`).join('\n')).join('\n');
+}
+function aiLogShow() {
+  const st = aiLogStats(), n = lst('aiLog').length;
+  if (!n) return asSay('아직 Gemini에게 물어본 기록이 없어요. 앞으로 묻는 것은 모두 기록해 둘게요.');
+  const reuse = st.reduce((a, b) => a + b.reuse, 0);
+  asSay(`Gemini에게 ${n}번 물었고, 같은 질문은 ${reuse}번 기억한 답으로 대신했어요. 가장 많이 물은 건 ${jo(st[0].kind, '이에요', '예요')}. 아래 묶음을 Claude에게 보내 주시면 자주 묻는 것은 프로그램에 직접 넣어서 다음부터는 묻지 않게 할게요.`,
+    `<div class="trip"><ul class="aslist">${st.slice(0, 12).map(b => `<li><b>${b.n}번</b><span>${esc(b.kind)}${b.reuse ? ` <em>재사용 ${b.reuse}</em>` : ''}${b.err ? ` <em>실패 ${b.err}</em>` : ''}</span></li>`).join('')}</ul>${tripCopyBox('Claude에게 보낼 Gemini 기록', aiLogText())}<div class="row">${navigator.share ? `<button class="btn small primary" type="button" data-act="aiLogShare">${ic('send')}공유</button>` : ''}<button class="btn small" type="button" data-act="aiLogFull">전체 기록 파일로 받기</button></div><div class="count">전체 질문·답은 이 기기에 ${'최근 1000건'}까지 남아 있어요.</div></div>`, false);
 }
 async function aiRunRaw(prompt, opts, json) {
   // Gemini (web) may otherwise try to act with its own Google Calendar / Gmail extensions instead of answering
@@ -4093,7 +4130,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -7183,6 +7220,7 @@ function asHandle(text) {
   if (/^업무모드/.test(t)) return assistClose();
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
   if (/^(보낼묶음|한계보고|클로드에게|claude에게|개선요청|못한것|못한거)/i.test(t)) return gapReport();
+  if (/^(제미나이|gemini|재미나이)(기록|로그|질문)|^(ai|AI)기록/i.test(t)) return aiLogShow();
   if (/^(루틴|내루틴|루틴보기|루틴관리|루틴목록)$/.test(t)) return rtShow();
   if (/^여기가?(우리)?집/.test(t)) return placeHere('home');
   if (/^여기가?(학교|연구실|학과)/.test(t)) return placeHere('school');
@@ -7230,12 +7268,16 @@ function devNoteAdd(text, kind, ctx) {
   if (kind !== 'request') setTimeout(gapNudge, 1500);
 }
 const gapsOpen = () => lst('devNotes').filter(x => !x.sent);
+// a month of Gemini questions piled up since the last bundle → worth sending too
+const aiLogFresh = () => { const since = localStorage.getItem('dashAiLogSent') || ''; return lst('aiLog').filter(r => r.at > since).length; };
 // once a day at most: "N건이 쌓였어요"
 function gapNudge() {
   if (typeof AS === 'undefined' || !AS.open || AS.pendingQ) return;
   const g = gapsOpen(), auto = g.filter(x => x.kind !== 'request'), hot = auto.find(x => (x.n || 1) >= 3);
-  if (auto.length < 5 && !hot) return;
+  const aiN = aiLogFresh();
+  if (auto.length < 5 && !hot && aiN < 40) return;
   const k = 'gap:' + todayStr(); if (asSeen(k)) return; asSeen(k, true);
+  if (!g.length) return asSay(`Gemini에게 물은 게 ${aiN}건 쌓였어요. Claude에게 보내 주시면 자주 묻는 건 프로그램에 직접 넣어서 다음부터는 묻지 않게 할게요.`, `<div class="row"><button class="btn small primary" type="button" data-act="gapReport">${ic('send')}Claude에게 보낼 묶음 만들기</button></div>`);
   asSay(`제 힘으로 처리하지 못한 게 ${g.length}건 쌓였어요${hot ? `. 특히 "${hot.t.slice(0, 30)}" 이건 ${hot.n}번이나 막혔고요` : ''}. Claude에게 보낼 묶음을 만들어 둘까요? 보내 주시면 프로그램을 고쳐서 올려 드릴 거예요.`,
     `<div class="row"><button class="btn small primary" type="button" data-act="gapReport">${ic('send')}Claude에게 보낼 묶음 만들기</button></div>`);
 }
@@ -7249,13 +7291,15 @@ function gapReportText() {
     `- 배운 규칙 ${learned}개 · 루틴 ${rt}개 · Gemini ${typeof aiCanRunAlone === 'function' && aiCanRunAlone() ? '사용 가능' : '쓸 수 없음'}\n`;
   const order = ['request', 'error', 'unclear', 'fix', 'fail', 'cancel', 'parse'];
   const body = order.filter(k => by[k]).map(k => `\n## ${GAP_KIND[k] || k} (${by[k].length})\n` + by[k].sort((a, b) => (b.n || 1) - (a.n || 1)).map(x => `- ${x.t}${(x.n || 1) > 1 ? ` (×${x.n}, 마지막 ${gapT(x.last || x.at)})` : ` (${gapT(x.at)})`}${x.ctx ? `\n  - 대화: ${x.ctx}` : ''}`).join('\n')).join('\n');
-  return head + body;
+  const st = aiLogStats().slice(0, 8);
+  const ai = st.length ? `\n\n## Gemini에게 자주 묻는 것 (프로그램에 넣어 줘)\n` + st.map(b => `- ${b.kind}: ${b.n}번${b.reuse ? `, 재사용 ${b.reuse}` : ''}${b.err ? `, 실패 ${b.err}` : ''}\n  - 예) ${b.ex[0].q.slice(0, 160)} → ${(b.ex[0].err ? '실패' : b.ex[0].a).slice(0, 200)}`).join('\n') : '';
+  return head + body + ai;
 }
 async function gapReport() {
   const g = gapsOpen();
-  if (!g.length) return asSay('보낼 게 없어요. 지금까지는 제 힘으로 다 처리했어요.');
+  if (!g.length && !aiLogFresh()) return asSay('보낼 게 없어요. 지금까지는 제 힘으로 다 처리했어요.');
   const text = gapReportText();
-  asSay(`${g.length}건을 묶었어요. 아이폰이면 "공유"로 Claude 앱에 바로 보내시고, PC면 복사해서 Claude 대화에 붙여 넣어 주세요. 보내신 뒤 "보냈어"를 누르면 새 버전이 나왔을 때 반영됐는지 여쭤볼게요.`,
+  asSay(`${g.length ? g.length + '건' : 'Gemini 기록'}을 묶었어요. 아이폰이면 "공유"로 Claude 앱에 바로 보내시고, PC면 복사해서 Claude 대화에 붙여 넣어 주세요. 보내신 뒤 "보냈어"를 누르면 새 버전이 나왔을 때 반영됐는지 여쭤볼게요.`,
     `<div class="trip">${tripCopyBox('Claude에게 보낼 묶음', text)}<div class="row">${navigator.share ? `<button class="btn small primary" type="button" data-act="gapShare">${ic('send')}공유</button>` : ''}<button class="btn small" type="button" data-act="gapSent">${ic('check')}보냈어</button></div></div>`, false);
 }
 async function gapShare() {
@@ -7263,7 +7307,7 @@ async function gapShare() {
   try { await navigator.share({ title: '업무대시보드 개선 요청', text }); gapMarkSent(); asSay('보냈어요. 새 버전이 나오면 알려 드릴게요.'); }
   catch (e) { if (e && e.name !== 'AbortError') { try { await navigator.clipboard.writeText(text); asSay('공유가 안 돼서 복사해 뒀어요. Claude 대화에 붙여 넣어 주세요.'); } catch {} } }
 }
-function gapMarkSent() { const at = nowISO(), tag = (VER && VER.tag) || ''; lstSet('devNotes', lst('devNotes').map(x => x.sent ? x : { ...x, sent: at, sentVer: tag })); }
+function gapMarkSent() { try { localStorage.setItem('dashAiLogSent', nowISO()); } catch {} const at = nowISO(), tag = (VER && VER.tag) || ''; lstSet('devNotes', lst('devNotes').map(x => x.sent ? x : { ...x, sent: at, sentVer: tag })); }
 // a new version arrived: were the sent items handled?
 function gapAfterUpdate() {
   const sent = lst('devNotes').filter(x => x.sent);
@@ -7298,7 +7342,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['Gemini 기록', '제미나이 기록'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
@@ -8845,6 +8889,8 @@ document.addEventListener('click', async ev0 => {
       case 'blLater': { const id = el.dataset.id; if (!id.startsWith('t:')) blSet(id, { snooze: addDays(todayStr(), 3) }); const r = el.closest('.row'); if (r) r.outerHTML = '<div class="count">사흘 뒤에 다시 말씀드릴게요.</div>'; return; }
       case 'blDel': lstSet('backlog', lst('backlog').filter(x => x.id !== el.dataset.id)); { const li = el.closest('li'); if (li) li.remove(); } return;
       case 'blSched': { const b = el.dataset, acts = cleanActions([{ type: 'event', title: b.t, date: b.d, time: fromMin(+b.s), endTime: fromMin(Math.min(+b.e, 1439)), kind: '개인' }]); if (!b.id.startsWith('t:')) blSet(b.id, { sched: b.d, snooze: addDays(b.d, 1) }); asSay('이렇게 잡아 둘까요? 실행을 누르면 넣을게요. 하시고 나면 "했어"라고 해 주세요.', asCard(acts)); return; }
+      case 'aiLogShare': try { await navigator.share({ title: '업무대시보드 Gemini 기록', text: aiLogText() }); } catch {} return;
+      case 'aiLogFull': { const full = (await kvGet('aiLogFull')) || []; const b = new Blob([JSON.stringify(full, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `gemini-log-${todayStr()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return; }
       case 'gapReport': await gapReport(); return;
       case 'gapShare': await gapShare(); return;
       case 'gapSent': gapMarkSent(); { const r = el.closest('.row'); if (r) r.innerHTML = '<div class="count">보낸 걸로 표시했어요. 새 버전이 나오면 반영됐는지 여쭤볼게요.</div>'; } return;
@@ -9778,7 +9824,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
