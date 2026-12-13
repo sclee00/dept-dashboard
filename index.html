@@ -1279,7 +1279,7 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
 /* lists shared between devices item by item (D-day): each device remembers which items it last had in common with the shared file,
    so an item added on one device is added on the other, and one removed on one device is removed on the other.
@@ -4087,7 +4087,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -7096,6 +7096,7 @@ async function asBrief(range) {
     if (dd.length) out.push(`다가오는 디데이: ${dd.slice(0, 3).map(x => `${x.title} D-${x.n || 'day'}`).join(', ')}.`);
     const urg = focusItems().filter(f => !/^오늘|^내일|^중요 ·/.test(f.why)).slice(0, 3);
     if (urg.length) out.push(`챙길 것: ${urg.map(f => `${f.title} (${f.why})`).join(', ')}.`);
+    const bn = blNudge(); if (bn) { out.push(bn.say); html.push(bn.html); asSeen('bl:' + t + (d.getHours() < 12 ? 'am' : 'pm'), true); }
   }
   { const nr = newsRemark(); if (nr) out.push(nr); }
   asSay(out.join(' '), html.join(''));
@@ -7165,6 +7166,11 @@ function asHandle(text) {
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
   if (/^(보낼묶음|한계보고|클로드에게|claude에게|개선요청|못한것|못한거)/i.test(t)) return gapReport();
   if (/^(나에대해|내정보|내루틴|루틴보기|아는것|성향)/.test(t)) return aboutMe();
+  if (AS.lastBl && /^(했어|했어요|했습니다|샀어|샀어요|예약했어|예매했어|끝냈어|다했어)/.test(t)) { const id = AS.lastBl; AS.lastBl = null; if (id.startsWith('t:')) patch('tasks', id.slice(2), { done: true }); else blSet(id, { done: nowISO() }); return asSay(pick('blDoneSay2', ['잘하셨어요! 보관함에서 지웠어요.', '하나 끝! 지워 둘게요.', '수고하셨어요. 정리했어요.', '좋아요, 완료로 표시했어요.', '역시요. 지웠습니다.'])); }
+  if (/^(보관함|언젠가할|할일보관|미룬일|해야할것)/.test(t)) return blShow();
+  if (/^(살것|사야할것|장보기|구입목록|쇼핑목록)/.test(t)) return blShow('buy');
+  if (/^(예약할것|예약목록|예매할것)/.test(t)) return blShow('book');
+  { const b = blParse(text); if (b && (!act || /보관함|사야|예약해야|예매해야|언젠가/.test(t)) && !/(일정|회의|미팅|약속)(을|를)?(추가|넣어|잡아|등록)/.test(t)) { const o = blAdd(b, 'me'); return asSay(blSayAdded(o)); } }
   { const m = text.match(/^\s*루틴\s*(추가)?\s*[:：]?\s*(.+)$/); if (m && /\d/.test(m[2])) { const r = routineParse(m[2], '', 60); if (r) { r.t = m[2].replace(/(매주|매일|평일|주말|[월화수목금토일](요일)?[·,/ ]*|오전|오후|아침|저녁|밤|\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?|\d{1,2}:\d{2}|부터|까지|~|-|에)/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20) || '루틴'; routineAdd(r, 'me'); return asSay(`${r.days.map(d => DAYS_KO[d]).join('·')} ${fromMin(r.s)} ${r.t}, 기억해 둘게요.`); } } }
   if (AS.pendingQ && !act && !/브리핑|일정|뉴스|출장|날씨|빈시간|제안/.test(t)) return asAnswer(text);
   if (/^(개발메모|메모보기|메모목록|요청목록|개발요청)/.test(t)) return devNotesShow();
@@ -7271,7 +7277,7 @@ function renderAssist() {
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
-      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['나에 대해', '나에 대해'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+      <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
@@ -7376,7 +7382,10 @@ function asTick() {
     for (const x of asDayList(d, false).filter(x => x.imp)) { const k = 'imp' + n + ':' + d + ':' + x.title; if (asSeen(k)) continue; asSeen(k, true); asNotify(`${lab} ${x.s >= 0 ? sayHM(x.s) + '에 ' : ''}중요 일정 ${jo(sayTitle(x.title), '이', '가')} 있어요.${n === 2 ? ' 미리 준비해 두세요.' : ' 내일 아침에 한 번 더 말씀드릴게요.'}`, '', '중요 일정'); }
   }
   if (ready) newsBreakTick();
-  if (ready && AS.open && Date.now() - ((AS.log[AS.log.length - 1] || {}).at || 0) > 180000) asMaybeAsk();
+  if (ready && AS.open && Date.now() - ((AS.log[AS.log.length - 1] || {}).at || 0) > 180000) {
+    const bk = 'bl:' + todayStr() + (new Date().getHours() < 12 ? 'am' : 'pm');
+    if (!asSeen(bk)) { const bn = blNudge(); asSeen(bk, true); if (bn) asSay(bn.say, bn.html); else asMaybeAsk(); } else asMaybeAsk();
+  }
   // 기한 하루 전 (마감 일정 · D-day)
   if (ready && now.getHours() >= 9) {
     const tm = addDays(t, 1), seen = new Set();
@@ -8109,6 +8118,133 @@ function phrase(key, vars) {
 // {name:이/가} → name + the particle that fits its last sound
 function fillJo(s, o) { return String(s).replace(/\{(\w+)(?::([^/}]*)\/([^}]*))?\}/g, (m, k, a, b) => { const v = o[k] ?? ''; return a != null ? jo(v, a, b) : v; }); }
 
+
+Object.assign(PH, {
+  blShop: ['사실 것이 {n}개 있어요. {list}. 지나가는 길에 챙기세요.', '장보기 목록 알려 드릴게요. {list}.', '살 것 {n}개가 기다리고 있어요. {list}.', '쇼핑하기 좋은 때네요. 적어 두신 건 {list}이에요.', '잊으셨을까 봐요. {list}, 사셔야 해요.',
+    '참, 사 두실 것들이요. {list}.', '오늘 장 보실 거면 {list}도 함께요.', '살 것 목록이 {n}개예요. {list}.', '시간 되실 때 {list} 사 두세요.', '주문하실 거면 지금이 좋아요. {list}.',
+    '살 것 알림이에요. {list}.', '퇴근길에 들르시면 {list}.', '목록에 {list}가 남아 있어요.', '{list}, 아직 안 사셨죠?', '온라인 주문이면 주말 전에 하시는 게 좋아요. {list}.',
+    '잊지 마시라고요. {list}.', '살 것 {n}가지, {list}.', '이번 주 안에 {list} 사 두시면 마음이 편할 거예요.', '{list}. 한 번에 주문하면 배송도 한 번이에요.', '사러 가실 때 이 목록 보세요. {list}.'],
+  blBookFree: ['{t:은/는} 아직이시죠? 지금 근무 시간이라 전화나 온라인 예약하기 좋아요.', '짬 나실 때 {t:을/를} 해 두세요. 미리 할수록 자리가 많아요.', '{t}, 오늘 해 두시면 어때요?', '잊기 전에 {t}부터 처리하시죠.', '{t:이/가} 아직 남아 있어요. 5분이면 될 거예요.',
+    '지금 잠깐 틈이 있으시면 {t:을/를} 해 두세요.', '{t}, 미루다 보면 자리가 없어져요.', '보관함에 {t:이/가} 있어요. 오늘 끝내 버릴까요?', '{t:은/는} 하셨어요? 아직이면 지금이 좋아요.', '전화 한 통이면 끝날 {t}, 해 두시죠.'],
+  blBookDue: ['{t:은/는} {d}까지예요. 이제 {n}일 남았어요.', '{d}까지 {t:을/를} 해야 해요. {n}일 남았네요.', '{t}, 마감까지 {n}일이에요. 미리 해 두세요.', '{n}일 뒤가 {t} 기한이에요.', '{t:을/를} 아직 못 하셨으면 {n}일 남았어요.',
+    '예약 알림이에요. {t}, {d}까지.', '{t} 기한이 {d}예요. 서두르시는 게 좋아요.', '{t}, 늦으면 자리가 없을 수 있어요. {n}일 남았어요.', '잊지 마세요. {t:은/는} {d}까지예요.', '{d}까지 {t}. 지금 해 두시면 편해요.'],
+  blTodo: ['{slot}부터 시간이 비어요. 미뤄 두신 {t}, 이참에 하시면 어때요?', '보관함에 {t:이/가} 있어요. {slot}이 비어 있는데 그때 하시죠.', '{slot}에 여유가 있어요. {t:을/를} 해 볼까요?', '언젠가 하신다던 {t}, {slot}이면 딱이에요.', '{slot} 빈 시간에 {t} 어떠세요?',
+    '{t}, 계속 미뤄졌죠. {slot}에 해치우시면 속 시원할 거예요.', '{slot}이 비어서요. {t:을/를} 잡아 둘까요?', '잊으셨을까 봐요. {t:이/가} 남아 있어요. {slot}이 괜찮아 보여요.', '{slot}에 틈이 있네요. {t} 하기 좋은 시간이에요.', '이번엔 {t} 차례예요. {slot} 어떠세요?',
+    '{slot}, 아무 일정이 없어요. {t:을/를} 넣어 볼까요?', '{t}, 오래 기다렸어요. {slot}에 하시면 어떨까요?', '{slot} 빈 시간을 {t}에 쓰시면 어떨까요?', '여유 시간이 보여요. {slot}. {t} 하실래요?', '보관함 정리 시간이에요. {slot}에 {t}.'],
+  blTodoDue: ['{t:은/는} {d}까지인데 {slot}이 비어요. 미리 해 두시면 여유가 생겨요.', '{d}까지 할 {t}, {slot}에 당겨서 하시면 어때요?', '{slot}이 비어 있어요. {d} 기한인 {t:을/를} 미리 하시죠.', '{t}, 기한은 {d}지만 지금 한가할 때 해 두면 좋아요. {slot} 어떠세요?', '마감 전에 여유 있게요. {slot}에 {t}.',
+    '{t:을/를} {slot}에 해 두면 {d}에 쫓기지 않아요.', '{d}까지인 {t}, 오늘 한가하니 {slot}에 시작해 보세요.', '{slot} 빈 시간에 {t:을/를} 앞당겨 할까요? 기한은 {d}예요.', '미리 하는 사람이 이겨요. {t}, {slot}.', '{t} 기한 {d}. {slot}이 비어서 말씀드려요.']
+});
+/* ---------- 보관함: 기한 없는 할 일 · 예약할 것 · 살 것 ----------
+   "언젠가 연구실 책장 정리해야 해", "다음 주까지 KTX 예매해야 해", "프린터 토너 사야 해" → lists.backlog.
+   The assistant brings one up at a fitting moment: a to-do when today or tomorrow has a free block (sooner when its
+   due date nears or the week is light), a booking in working hours and 14·7·3·1 days before its date, things to buy
+   on Friday evening, weekend mornings or 3 days before they are needed. "했어" closes, "다음에" waits 3 days.
+   Tasks on the 할 일 panel with no or far-off due dates take part too. */
+const BL_KO = { todo: '할 일', book: '예약', buy: '살 것' };
+const BL_DATE = /(오늘|내일|모레|글피|이번\s*주(\s*[월화수목금토일]요일)?|다음\s*주(\s*[월화수목금토일]요일)?|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*일|[월화수목금토일]요일)\s*(까지|전에|전까지|안에|중에|에)?/;
+function blParse(text) {
+  const raw = String(text || '').trim();
+  if (/[?？]$|^(뭐|무엇|언제|어디)/.test(raw)) return null;
+  let type = /(사야|사\s*와야|사\s*둬야|사\s*놔야|구입해야|구매해야|주문해야|살\s*것|사\s*올\s*것|떨어졌|다\s*썼)/.test(raw) ? 'buy'
+    : /(예약해야|예약\s*할|예매해야|예매\s*할|예약\s*필요|예약\s*잡아야|예약\s*걸어야)/.test(raw) ? 'book'
+    : /(언젠가|나중에|시간\s*(날|나면|될|되면)\s*때?|틈\s*(날|나면)|한가할\s*때|여유\s*(있을|될)\s*때|해야\s*(해|하는데|돼|됨|함|겠|지)|해야겠|해\s*둬야|해\s*놔야|챙겨야)/.test(raw) ? 'todo' : null;
+  if (!type) return null;
+  let due = '';
+  const dm = raw.match(BL_DATE);
+  if (dm) { try { const r = parseCommand(raw); due = (r && (r.due || r.date)) || ''; if (due && r.notes && r.notes.some(n => /찾지 못해/.test(n))) due = ''; } catch {} }
+  let t = raw.replace(/^(기억해\s*(줘|둬)?|메모해\s*(줘|둬)?|보관함에?\s*(넣어\s*(줘|둬)?)?)\s*[:：,]?\s*/, '').replace(BL_DATE, ' ')
+    .replace(/(언젠가|나중에|시간\s*(날|나면|될|되면)\s*때?|틈\s*(날|나면)|한가할\s*때|여유\s*(있을|될)\s*때)/g, ' ')
+    .replace(/\s*(을|를)?\s*(사야|사\s*와야|사\s*둬야|사\s*놔야|구입해야|구매해야|주문해야)\s*(해|하는데|돼|됨|함|겠다|겠어|지|요)?.*$/, '')
+    .replace(/\s*(이|가)?\s*(떨어졌|다\s*썼).*$/, '')
+    .replace(/\s*(해야|해\s*둬야|해\s*놔야|챙겨야)\s*(해|하는데|돼|됨|함|겠다|겠어|겠네|지|요)?.*$/, '').replace(/(해야겠|하기).*$/, '')
+    .replace(/(예약|예매)\s*(을|를)?\s*(할|해야|필요|잡아야|걸어야).*$/, '$1').replace(/^\s*(살\s*것|사\s*올\s*것)\s*[:：]?\s*/, '')
+    .replace(/[\s,.!~]+$/, '').replace(/\s+/g, ' ').trim();
+  if (type === 'book' && !/예약|예매/.test(t)) t += ' 예약';
+  if (!t || t.length < 2) return null;
+  return { type, t: t.slice(0, 40), due: isDate(due) ? due : '' };
+}
+const blOpen = () => lst('backlog').filter(x => !x.done);
+function blAdd(it, src) {
+  if (!it) return null;
+  const v = lst('backlog'), same = v.find(x => !x.done && x.t.replace(/\s+/g, '') === it.t.replace(/\s+/g, ''));
+  if (same) { if (it.due) same.due = it.due; lstSet('backlog', v); return same; }
+  const o = { id: uid(), t: it.t, type: it.type, due: it.due || '', est: it.est || (it.type === 'todo' ? 60 : 15), at: nowISO(), src: src || '' };
+  v.push(o); lstSet('backlog', v); return o;
+}
+function blSet(id, p) { lstSet('backlog', lst('backlog').map(x => x.id === id ? { ...x, ...p } : x)); }
+function blSayAdded(o) {
+  const when = o.due ? `${sayDay(o.due)}까지` : '';
+  const how = o.type === 'buy' ? pick('blBuy', ['살 것에 적어 뒀어요. 장 보실 만한 때 말씀드릴게요.', '살 것 목록에 넣었어요. 금요일 저녁이나 주말에 한 번에 챙겨 드릴게요.', '적어 뒀어요. 잊을 만할 때 꺼내 드릴게요.', '살 것에 추가했어요. 쇼핑하실 때 같이 보세요.', '메모했어요. 사러 가실 때 알려 드릴게요.'])
+    : o.type === 'book' ? pick('blBook', ['예약할 것에 넣었어요. 근무 시간에 짬이 나면 말씀드릴게요.', '적어 뒀어요. 예약은 미리 할수록 좋으니 너무 늦지 않게 챙길게요.', '예약 목록에 넣었어요. 날짜가 다가오면 몇 번 더 알려 드릴게요.', '네, 예약할 것으로 기억해 둘게요.', '메모했어요. 전화 한 통 할 틈이 보이면 말씀드릴게요.'])
+    : pick('blTodo', ['보관함에 넣었어요. 일정이 한가할 때 하시도록 권해 드릴게요.', '기억해 둘게요. 빈 시간이 생기면 제가 먼저 말씀드릴게요.', '적어 뒀어요. 틈 날 때 슬쩍 꺼내 드릴게요.', '보관함에 넣었어요. 잊으셔도 제가 기억할게요.', '네, 언젠가 꼭 하시게 챙길게요.']);
+  return `${o.due ? sayDay(o.due) + '까지 ' : ''}${jo(o.t, '은', '는')} ${how}`;
+}
+// S.tasks with no due date or far-off ones join the todo pool
+function blTasks() {
+  if (!tasksOn()) return [];
+  return S.tasks.filter(x => !x.done && (!isDate(x.due) || diff(x.due) > 4)).map(x => ({ id: 't:' + x.id, t: x.title, type: 'todo', due: isDate(x.due) ? x.due : '', est: 60, task: x.id, lastSug: (lst('backlogSeen').find(s => s.id === 't:' + x.id) || {}).at }));
+}
+const blAgo = iso => iso ? (Date.now() - new Date(iso)) / 86400000 : 99;
+function weekLoad() { // share of working time already taken, next 5 working days
+  let tot = 0, busy = 0;
+  for (let i = 0, n = 0; n < 5 && i < 10; i++) { const d = addDays(todayStr(), i), w = workWin(d); if (!w) continue; n++; tot += w[1] - w[0]; busy += merged(busyOn(d)).reduce((a, [s, e]) => a + Math.max(0, Math.min(e, w[1]) - Math.max(s, w[0])), 0); }
+  return tot ? busy / tot : 1;
+}
+// pick at most one thing worth bringing up right now
+function blPick() {
+  const now = new Date(), h = now.getHours(), dow = now.getDay(), t = todayStr(), work = dow >= 1 && dow <= 5 && h >= 9 && h < 18;
+  const items = [...blOpen(), ...blTasks()].filter(x => !x.snooze || x.snooze <= t);
+  const light = weekLoad() < 0.4;
+  // bookings: by the calendar first
+  for (const x of items.filter(x => x.type === 'book')) {
+    const n = x.due ? diff(x.due) : null;
+    if (n != null && (n < 0 || [14, 7, 3, 2, 1, 0].includes(n)) && blAgo(x.lastSug) >= 0.5) return { x, kind: 'book', n };
+    if (n == null && work && blAgo(x.lastSug) >= 3) return { x, kind: 'book', n };
+  }
+  // purchases: due soon, or a shopping moment
+  const buys = items.filter(x => x.type === 'buy');
+  const urgentBuy = buys.find(x => x.due && diff(x.due) <= 3 && blAgo(x.lastSug) >= 0.5);
+  const shopTime = (dow === 5 && h >= 16) || ((dow === 6 || dow === 0) && h >= 8 && h < 13) || (dow >= 1 && dow <= 4 && h >= 18 && h < 21);
+  if (urgentBuy || (shopTime && buys.some(x => blAgo(x.lastSug) >= 3))) return { list: buys, kind: 'buy', urgent: urgentBuy };
+  // to-dos: a free block today (before 5 p.m.) or tomorrow
+  const todos = items.filter(x => x.type === 'todo' && blAgo(x.lastSug) >= (light ? 1 : 2))
+    .sort((a, b) => (a.due ? diff(a.due) : 99) - (b.due ? diff(b.due) : 99) || blAgo(b.lastSug) - blAgo(a.lastSug));
+  for (const x of todos) {
+    if (!light && x.due && diff(x.due) > 21 && blAgo(x.lastSug) < 7) continue;
+    for (const d of h < 17 ? [t, addDays(t, 1)] : [addDays(t, 1)]) { const sl = freeSlots(d, x.est || 60)[0]; if (sl) return { x, kind: 'todo', d, s: sl[0], light }; }
+  }
+  return null;
+}
+function blSeen(x) {
+  if (String(x.id).startsWith('t:')) { const v = lst('backlogSeen').filter(s => s.id !== x.id).slice(-100); v.push({ id: x.id, at: nowISO() }); lstSet('backlogSeen', v); }
+  else blSet(x.id, { lastSug: nowISO() });
+}
+function blNudge() {
+  const p = blPick(); if (!p) return null;
+  const btn = (act, id, label, extra) => `<button class="btn small${act === 'blSched' ? ' primary' : ''}" type="button" data-act="${act}" data-id="${esc(id)}"${extra || ''}>${label}</button>`;
+  if (p.kind === 'buy') {
+    p.list.forEach(blSeen); AS.lastBl = p.list.length === 1 ? p.list[0].id : null;
+    const say = p.urgent ? `${sayDay(p.urgent.due)}까지 ${jo(p.urgent.t, '이', '가')} 필요해요. ${p.list.length > 1 ? `사실 것이 ${p.list.length}개 있으니 같이 챙기세요.` : '미리 사 두세요.'}`
+      : phrase('blShop', { n: p.list.length, list: p.list.slice(0, 4).map(x => x.t).join(', ') });
+    return { say, html: `<ul class="aslist">${p.list.map(x => `<li><b>살 것</b><span>${esc(x.t)}${x.due ? ` <em>${fmtShort(x.due)}까지</em>` : ''} <a class="btn small" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent(x.t)}" target="_blank" rel="noopener">찾아보기</a> ${btn('blDone', x.id, '샀어')}</span></li>`).join('')}</ul>` };
+  }
+  const x = p.x; blSeen(x); AS.lastBl = x.id;
+  if (p.kind === 'book') {
+    const say = p.n == null ? phrase('blBookFree', { t: x.t }) : p.n < 0 ? `${jo(x.t, '은', '는')} ${sayDay(x.due)}까지였는데 아직 못 하셨어요. 지금이라도 될지 확인해 보세요.` : p.n === 0 ? `${jo(x.t, '은', '는')} 오늘까지예요. 꼭 하세요.` : phrase('blBookDue', { t: x.t, n: p.n, d: sayDay(x.due) });
+    return { say, html: `<div class="row">${btn('blDone', x.id, '했어')}${btn('blLater', x.id, '다음에')}</div>` };
+  }
+  const slot = `${sayDay(p.d)} ${sayHM(p.s)}`;
+  const say = (p.light ? pick('blLight', ['이번 주는 비교적 한가해요. ', '이번 주는 여유가 좀 있네요. ', '일정이 헐렁한 주예요. ', '이번 주엔 숨 돌릴 틈이 있어요. ', '']) : '') + phrase(x.due ? 'blTodoDue' : 'blTodo', { t: x.t, slot, d: x.due ? sayDay(x.due) : '' });
+  return { say, html: `<div class="row">${btn('blSched', x.id, `${fromMin(p.s)} 잡기`, ` data-d="${p.d}" data-s="${p.s}" data-e="${p.s + (x.est || 60)}" data-t="${esc(x.t)}"`)}${btn('blDone', x.id, '했어')}${btn('blLater', x.id, '다음에')}</div>` };
+}
+function blShow(type) {
+  const v = [...blOpen(), ...blTasks()].filter(x => !type || x.type === type);
+  if (!v.length) return asSay(type ? `${BL_KO[type]} 목록이 비어 있어요.` : '보관함이 비어 있어요. "언젠가 연구실 책장 정리해야 해", "토너 사야 해", "KTX 예매해야 해"처럼 말씀하시면 기억해 둘게요.');
+  const grp = ['todo', 'book', 'buy'].filter(k => v.some(x => x.type === k));
+  asSay(`보관함에 ${grp.map(k => `${BL_KO[k]} ${v.filter(x => x.type === k).length}개`).join(', ')}가 있어요.`,
+    `<div class="trip">${grp.map(k => `<div class="trsec"><b>${BL_KO[k]}</b><ul class="aslist">${v.filter(x => x.type === k).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).map(x => `<li><b>${x.due ? fmtShort(x.due) : '언젠가'}</b><span>${esc(x.t)}${x.task ? ' <em>할 일</em>' : ''} <button class="btn small" type="button" data-act="blDone" data-id="${esc(x.id)}">${x.type === 'buy' ? '샀어' : '했어'}</button>${x.task ? '' : ` <button class="btn small" type="button" data-act="blDel" data-id="${esc(x.id)}">${ic('ban')}</button>`}</span></li>`).join('')}</ul></div>`).join('')}</div>`, false);
+}
+
 /* ---------- 비서가 묻고 배우기: 달력에 없는 루틴과 내 성향 ----------
    Now and then (at most once a day, only while 비서모드 is open) the assistant asks one thing, or suggests one thing
    from the calendar. Answers become routines (lists.routines: kept off the calendar but treated as busy time)
@@ -8150,6 +8286,11 @@ const Q_BANK = [
 // questions that come from the calendar itself
 function dynQuestions() {
   const out = [], t = todayStr(), seen = {};
+  for (let i = 2; i <= 10 && out.length < 1; i++) { const d = addDays(t, i);
+    for (const x of asDayList(d, false)) {
+      if (/(회식|만찬|저녁\s*식사|오찬|송년회|신년회|환영회|환송회|식사\s*모임|뒤풀이)/.test(x.title) && i <= 7) { out.push({ k: 'evbook:' + d + x.title, q: `${sayDay(d)} ${jo(sayTitle(x.title), '이', '가')} 있는데, 식당 예약은 되어 있나요?`, chips: ['돼 있어요', '해야 해요', '제가 안 해도 돼요'], bl: { type: 'book', t: x.title.slice(0, 24) + ' 식당 예약', due: addDays(d, -2) } }); break; }
+      if (/(생일|결혼식|결혼|돌잔치|장례|조문|빈소|병문안|집들이|퇴임|정년|출산|개업)/.test(x.title)) { const cond = /장례|조문|빈소/.test(x.title); out.push({ k: 'evbuy:' + d + x.title, q: `${sayDay(d)} ${jo(sayTitle(x.title), '이', '가')} 있어요. ${cond ? '조의금이나 조화' : /병문안/.test(x.title) ? '들고 가실 것' : '선물이나 축하금'}은 준비하셨어요?`, chips: ['준비했어요', '사야 해요', '필요 없어요'], bl: { type: 'buy', t: `${x.title.slice(0, 20)} ${cond ? '조의금·조화' : /병문안/.test(x.title) ? '병문안 선물' : '선물'}`, due: addDays(d, -1) } }); break; }
+    } }
   // the same title every week for the last 4+ weeks
   for (let w = 1; w <= 6; w++) for (let i = 0; i < 7; i++) { const d = addDays(t, -7 * w - i); for (const x of asDayList(d, false)) { const k = DAYS_KO[parse(d).getDay()] + '|' + x.title.replace(/\s+/g, ''); (seen[k] ||= { n: 0, title: x.title, dow: parse(d).getDay() }).n++; } }
   const rec = Object.values(seen).filter(x => x.n >= 4).sort((a, b) => b.n - a.n)[0];
@@ -8184,6 +8325,7 @@ async function asAnswer(v) {
   const q = AS.pendingQ; AS.pendingQ = null; if (!q) return;
   if (!v) { const s = JSON.parse(localStorage.getItem('dashAskSkip') || '[]'); s.push(q.k); localStorage.setItem('dashAskSkip', JSON.stringify(s.slice(-50))); return asSay(phrase('askLater')); }
   prefSet(q.k, q.q, v);
+  if (q.bl) { if (/해야|사야|아직|안\s*했|넣어/.test(v)) { const o = blAdd(q.bl, q.k); return asSay(`${jo(o.t, '을', '를')} ${BL_KO[o.type]}로 기억해 둘게요. ${sayDay(o.due)}까지 챙겨 드릴게요.`); } return asSay(phrase('askOk')); }
   let note = '';
   if (q.act) { if (/잡아|네|응|좋아|그래/.test(v)) { const acts = cleanActions([q.act]); return asSay('이렇게 잡아 둘까요? 실행을 누르면 넣을게요.', asCard(acts)); } return asSay(phrase('askOk')); }
   if (q.routine && !/달라|늦게|없어/.test(v)) {
@@ -8527,6 +8669,10 @@ document.addEventListener('click', async ev0 => {
       }
       case 'ruleDo': { const r = autoRules().find(x => x.id === el.dataset.r); if (r) { await ruleDo(r, el.dataset.id, false); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">처리했습니다.</div>'); } return; }
       case 'ruleSkip': { const x = learnObj((autoRules().find(r => r.id === el.dataset.r) || {}).col, el.dataset.id); if (x) x._ruled = { ...(x._ruled || {}), [el.dataset.r]: 1 }; AS.sugg = (AS.sugg || []).filter(s => !(s.id === el.dataset.id && s.rule === el.dataset.r)); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">이번엔 하지 않았습니다.</div>'); return; }
+      case 'blDone': { const id = el.dataset.id; if (id.startsWith('t:')) await patch('tasks', id.slice(2), { done: true }); else blSet(id, { done: nowISO() }); const li = el.closest('li') || el.closest('.row'); if (li) li.outerHTML = `<div class="count">${pick('blDoneSay', ['잘하셨어요!', '하나 끝냈네요.', '보관함이 가벼워졌어요.', '좋아요, 지웠어요.', '수고하셨어요.', '깔끔하네요.', '체크했어요.', '역시요.'])}</div>`; return; }
+      case 'blLater': { const id = el.dataset.id; if (!id.startsWith('t:')) blSet(id, { snooze: addDays(todayStr(), 3) }); const r = el.closest('.row'); if (r) r.outerHTML = '<div class="count">사흘 뒤에 다시 말씀드릴게요.</div>'; return; }
+      case 'blDel': lstSet('backlog', lst('backlog').filter(x => x.id !== el.dataset.id)); { const li = el.closest('li'); if (li) li.remove(); } return;
+      case 'blSched': { const b = el.dataset, acts = cleanActions([{ type: 'event', title: b.t, date: b.d, time: fromMin(+b.s), endTime: fromMin(Math.min(+b.e, 1439)), kind: '개인' }]); if (!b.id.startsWith('t:')) blSet(b.id, { sched: b.d, snooze: addDays(b.d, 1) }); asSay('이렇게 잡아 둘까요? 실행을 누르면 넣을게요. 하시고 나면 "했어"라고 해 주세요.', asCard(acts)); return; }
       case 'gapReport': await gapReport(); return;
       case 'gapShare': await gapShare(); return;
       case 'gapSent': gapMarkSent(); { const r = el.closest('.row'); if (r) r.innerHTML = '<div class="count">보낸 걸로 표시했어요. 새 버전이 나오면 반영됐는지 여쭤볼게요.</div>'; } return;
@@ -9460,7 +9606,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
