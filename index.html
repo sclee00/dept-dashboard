@@ -7019,7 +7019,7 @@ const asVoices = () => { try { return speechSynthesis.getVoices().filter(v => /^
 const voiceId = v => v.voiceURI || v.name;
 const voiceTier = v => { const k = (v.name + ' ' + (v.voiceURI || '')).toLowerCase(); return /natural|online|neural/.test(k) ? '자연스러운 음성' : /premium|프리미엄/.test(k) ? '프리미엄' : /enhanced|향상/.test(k) ? '향상됨' : /compact/.test(k) ? '기본' : ''; };
 const voiceScore = v => { const k = v.name + ' ' + (v.voiceURI || ''); return (/natural|online|neural/i.test(k) ? 60 : 0) + (/premium|프리미엄/i.test(k) ? 45 : 0) + (/enhanced|향상/i.test(k) ? 30 : 0) + (/compact/i.test(k) ? -5 : 0) + (/google/i.test(v.name) ? 20 : 0) + (/sunhi|injoon|yuna|hyunsu|sora|jimin|seoyeon/i.test(v.name) ? 5 : 0) + (v.localService ? 0 : 3); };
-function asVoice() { const vs = asVoices(); if (!vs.length || (!LAY.asVoice && isIOS())) return null; // iPhone: no choice = the phone's own Korean voice setting const pick = LAY.asVoice && (vs.find(v => voiceId(v) === LAY.asVoice) || vs.find(v => v.name === LAY.asVoice)); return pick || vs.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0]; }
+function asVoice() { const vs = asVoices(); if (!vs.length || (!LAY.asVoice && isIOS())) return null; /* iPhone: no choice = the phone's own Korean voice setting */ const pick = LAY.asVoice && (vs.find(v => voiceId(v) === LAY.asVoice) || vs.find(v => v.name === LAY.asVoice)); return pick || vs.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0]; }
 function asSpeakText(t, force) {
   if ((!asSpeakOn() && !force) || !window.speechSynthesis) return;
   try {
