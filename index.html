@@ -7763,6 +7763,8 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="newsOn" ${c.newsOn ? 'checked' : ''}> 속보가 나오면 헤드라인만 알려 주기 (오전 7시~오후 10시)</label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑 뒤에 주요 뉴스 3개</label>
     <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "비서야"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
+    <label class="chk">매주 Claude 점검용 학습 기록 남길 캘린더 <select class="field" data-learn-cal style="max-width:12rem"><option value="">남기지 않음</option>${(G.cals || []).map(c => `<option value="${esc(c.id)}" ${S.settings.learnCal === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <span class="count">일요일 저녁에 한 주 동안 비서에게 한 말·못 한 것·Gemini에 물은 것을 짧게 적어 둡니다. 따로 만든 캘린더(예: "대시보드 학습")를 고르고 구글 캘린더에서 숨겨 두시면 됩니다.</span>
     <div class="row"><button class="btn small" type="button" data-act="rtOpen">${ic('clock')}루틴 관리</button><span class="count">일정은 아니지만 늘 하는 일(검도, 점심…). 평소엔 숨겨 두고, 때 되면 계신 곳에 맞춰 알려 드려요.</span></div>
     <label class="chk"><input type="checkbox" data-as-silent ${silentOK() ? 'checked' : ''}> 아이폰 무음 모드에서도 소리 내어 말하기</label>
     ${asVoiceHtml()}
@@ -7770,6 +7772,7 @@ function asSettingsHtml() {
 }
 document.addEventListener('change', e => {
   if (e.target.matches && e.target.matches('[data-as-voice]')) { LAY.asVoice = e.target.value; saveLayout(); asSpeakText('안녕하세요. 이 목소리로 안내해 드릴게요.', true); return; }
+  if (e.target.matches && e.target.matches('[data-learn-cal]')) { saveSettings({ ...S.settings, learnCal: e.target.value }); toast(e.target.value ? '매주 일요일 저녁에 학습 기록을 남깁니다.' : '학습 기록을 남기지 않습니다.'); return; }
   if (e.target.matches && e.target.matches('[data-as-silent]')) { LAY.asSilent = e.target.checked; saveLayout(); if (e.target.checked) asSpeakText('무음 모드에서도 말씀드릴게요.', true); return; }
   if (e.target.matches && e.target.matches('[data-as-rate]')) { LAY.asRate = +e.target.value; saveLayout(); asSpeakText('이 빠르기로 말씀드릴게요.', true); return; }
   const k = e.target.dataset && e.target.dataset.asCfg; if (!k) return;
@@ -8721,6 +8724,30 @@ function rtFromText(txt) {
   return { ...r, travel: tr, place: pm ? pm[1] : '', remind: RT_GO.test(r.t) || !!pm || !!(tr.school || tr.home) };
 }
 
+
+/* ---------- 매주 비서 점검용 학습 기록 ----------
+   Claude checks and improves 비서모드 once a week (a scheduled task). It can read my Google Calendar, so — only if
+   I pick a calendar for it — each device leaves one all-day event a week ("비서 학습기록 · PC") whose description
+   holds the week in short: what I said to 비서모드, what it could not handle, what went to Gemini. */
+function learnDigest() {
+  const since = Date.now() - 7 * 86400000, mine = AS.log.filter(m => m.who === 'me' && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 50));
+  const uniq = [...new Set(mine)], gaps = lst('devNotes').filter(x => Date.parse(x.last || x.at) > since);
+  const ai = lst('aiLog').filter(r => Date.parse(r.at) > since), byK = {}; for (const r of ai) byK[r.kind] = (byK[r.kind] || 0) + 1;
+  const lines = [`기기: ${devName()} · 버전: ${(VER && VER.tag) || '?'} · 루틴 ${routines().length} · 보관함 ${blOpen().length} · 배운 규칙 ${lst('aiRules').length}`,
+    `[못 한 것 ${gaps.length}] ` + gaps.slice(0, 12).map(x => `${GAP_KIND[x.kind] || x.kind}: ${x.t.slice(0, 60)}${(x.n || 1) > 1 ? ' ×' + x.n : ''}`).join(' | '),
+    `[Gemini ${ai.length}] ` + Object.entries(byK).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', ') + (ai.length ? ' · 예: ' + ai.slice(-4).map(r => r.q.slice(0, 50)).join(' / ') : ''),
+    `[내가 한 말 ${mine.length}] ` + uniq.slice(-40).join(' / ')];
+  let txt = lines.join("\n"); if (txt.length > 700) txt = txt.slice(0, 700);
+  return { txt, n: mine.length + gaps.length + ai.length };
+}
+async function learnTick() {
+  const cal = S.settings && S.settings.learnCal; if (!cal || !gasOn()) return;
+  const now = new Date(); if (now.getDay() !== 0 || now.getHours() < 18) return;
+  const k = 'learn:' + todayStr(); if (localStorage.getItem('dashLearnPut') === k) return;
+  const d = learnDigest(); localStorage.setItem('dashLearnPut', k); if (!d.n) return;
+  try { await gas({ action: 'create', cal, title: `비서 학습기록 · ${devName()} · ${todayStr().slice(5)}`, date: todayStr(), time: '', endTime: '', description: d.txt }); glog('주간 학습 기록을 남김'); } catch (e) { localStorage.removeItem('dashLearnPut'); }
+}
+setInterval(() => { try { learnTick(); } catch {} }, 10 * 60000);
 /* ---------- 비서가 묻고 배우기: 달력에 없는 루틴과 내 성향 ----------
    Now and then (at most once a day, only while 비서모드 is open) the assistant asks one thing, or suggests one thing
    from the calendar. Answers become routines (lists.routines: kept off the calendar but treated as busy time)
