@@ -157,6 +157,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .aipd>div{display:flex;flex-direction:column;gap:.2rem}.aipd .btn{align-self:flex-end}
 html.assist-on .aipill{bottom:calc(var(--asvb,0px) + 9.5rem)}
 .asbusy{display:flex;align-items:center;gap:.5rem;color:var(--muted)}
+.qas.on{display:flex;flex-direction:column;gap:.4rem;min-height:0}.qaslog{flex:1;min-height:8rem;max-height:none;font-size:.9rem}.qas .asin textarea{min-height:2.4rem;padding:.5rem .7rem;font-size:.92rem}.qas .asin .btn{height:2.4rem}.qas .asav{width:1.6rem;height:1.6rem}
 .asbub{position:relative}.asx{position:absolute;top:.25rem;right:.3rem;border:0;background:none;color:var(--muted);font-size:.85rem;line-height:1;padding:.3rem .4rem;border-radius:8px;cursor:pointer;opacity:.6}.asx:hover{opacity:1;background:var(--surface)}.asmsg.ai .asbub:has(.asx) .astx{padding-right:1.2rem}
 /* phones: chips in one sideways-scrolling row, smaller orb, so the conversation keeps its room */
 @media (max-width:560px){.aschips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:.1rem}.aschips::-webkit-scrollbar{display:none}.aschips .chip{flex:none}.asorb{width:3.6rem;height:3.6rem}}
@@ -1237,6 +1238,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
   <section class="quick" data-sec="quick" aria-label="메일 붙여넣기">
     <div class="qhead qtabs" role="tablist" aria-label="자동 처리 탭">
       <button type="button" role="tab" class="qtab" data-act="qTab" data-k="auto" title="메일을 붙여넣으면 요약·일정·할 일·답장·조교 지시를 만들고, 짧게 명령하면 바로 실행합니다"><span data-ic="inbox"></span>자동 처리</button>
+      <button type="button" role="tab" class="qtab" data-act="qTab" data-k="as" title="비서에게 말로 시키기 — 비서모드와 같은 대화가 이어집니다"><span data-ic="spark"></span>비서</button>
       <button type="button" role="tab" class="qtab" data-act="qTab" data-k="gem"><span data-ic="spark"></span>Gemini</button>
       <button type="button" role="tab" class="qtab" data-act="qTab" data-k="stat"><span data-ic="check"></span>상태</button>
       <button type="button" role="tab" class="qtab" data-act="qTab" data-k="hist"><span data-ic="refresh"></span>히스토리<span class="qn" id="histN"></span></button>
@@ -1262,6 +1264,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
     <div class="status" id="pasteStatus"></div>
     </div>
     <div class="qpane qgem" data-qp="gem" id="qGem"><div class="qgbox" id="qGemBox"></div><div class="qgbar"><button class="btn small" type="button" data-act="gemNew">새 대화</button><button class="btn small" type="button" data-act="gemTall" id="gemTallBtn">크게</button><button class="btn small" type="button" data-act="gemZoom" data-d="-1" title="Gemini 글자 작게">글자 −</button><button class="btn small" type="button" data-act="gemZoom" data-d="1" title="Gemini 글자 크게">글자 +</button><a class="btn small" href="https://gemini.google.com/app" target="_blank" rel="noopener">따로 창</a><span class="st" id="gemDockSt"></span></div></div>
+    <div class="qpane qas" data-qp="as" id="qAs"><div class="aslog qaslog" id="qAsLog" aria-live="polite"></div><form class="asin" id="qAsForm" autocomplete="off"><textarea id="qAsIn" rows="1" placeholder="비서에게 말하기 · 예) 다음 일정 뭐야, 교수회의 5시로 옮겨, 메일 붙여넣기도 돼요" aria-label="비서에게 말하기"></textarea><button class="btn small" type="button" data-act="assistOpen" title="비서모드 크게 열기">크게</button><button class="btn primary small" type="submit" aria-label="보내기"><span data-ic="send"></span></button></form></div>
     <div class="qpane" data-qp="stat" id="qStat"></div>
     <div class="qpane" data-qp="hist" id="qHist"></div>
   </section>
@@ -3876,7 +3879,7 @@ function aiProgress(title, run, json, who) {
     const close = () => { done = true; AIQ.jobs.delete(id); if (UI.gemCancel === job.cancel) UI.gemCancel = null; aiPillRender(); if (typeof AS !== 'undefined' && AS.open) asRenderLog(); };
     job.cancel = () => { if (done) return; close(); reject({ code: 'cancelled', message: '취소했습니다.' }); };
     UI.gemCancel = job.cancel; AIQ.jobs.set(id, job); aiPillRender();
-    if (typeof AS !== 'undefined' && AS.open) asRenderLog();
+    if (typeof AS !== 'undefined' && asVisible()) asRenderLog();
     run(t => { job.state = t || ''; })
       .then(text => { if (done) return; close(); if (!json) return resolve(text); try { resolve(parseLoose(text)); } catch { reject({ code: 'badjson', message: '답에서 JSON을 찾지 못했습니다.', text }); } })
       .catch(e => { if (done) return; close(); reject(e); });
@@ -7120,8 +7123,12 @@ function asLogSave() { try { localStorage.setItem('dashAsLog', JSON.stringify(AS
 try { AS.log = JSON.parse(localStorage.getItem('dashAsLog') || '[]') || []; AS.unread = +localStorage.getItem('dashAsUnread') || 0; } catch {}
 function asBadge() { try { localStorage.setItem('dashAsUnread', String(AS.unread || 0)); } catch {} document.querySelectorAll('.asbtn').forEach(b => { let x = b.querySelector('.asbadge'); if (!AS.unread) { if (x) x.remove(); return; } if (!x) { x = document.createElement('span'); x.className = 'asbadge'; b.appendChild(x); } x.textContent = AS.unread > 9 ? '9+' : AS.unread; }); }
 setTimeout(asBadge, 500);
+const asMini = () => !AS.open && UI.qtab === 'as' && !!$('qAsLog') && !document.body.classList.contains('locked');
+const asVisible = () => !!(typeof AS !== 'undefined' && (AS.open || asMini()));
+const asLogBox = () => AS.open ? $('asLog') : $('qAsLog');
 function asRenderLog() {
-  const box = $('asLog'); if (!box) return;
+  { const other = AS.open ? $('qAsLog') : $('asLog'); if (other) other.innerHTML = ''; }
+  const box = asLogBox(); if (!box) return;
   box.innerHTML = AS.log.map((m, i) => `<div class="asmsg ${m.who}" data-mi="${i}">${m.who === 'ai' ? `<span class="asav">${ic('spark')}</span>` : ''}<div class="asbub">${m.html && /data-act=/.test(m.html) ? `<button class="asx" type="button" data-act="asMsgX" data-i="${i}" title="버튼 닫기" aria-label="버튼 닫기">✕</button>` : ''}${m.text ? `<div class="astx">${esc(m.text)}</div>` : ''}${m.html ? `<div class="ashtml">${m.html}</div>` : ''}</div></div>`).join('')
     + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asbusy"><span class="asdots"><i></i><i></i><i></i></span>${AIQ.jobs.size ? (['Gemini에게 잠깐 물어보고 있어요. 조금만 기다려 주세요.', '잠시만요, Gemini한테 확인하고 있어요.', '물어보는 중이에요. 그동안 다른 거 하셔도 돼요.', 'Gemini 답을 기다리고 있어요.'][Math.floor(Date.now() / 60000) % 4]) : ''}</span></div></div>` : '');
   box.scrollTop = box.scrollHeight;
@@ -7274,6 +7281,9 @@ async function asHandle(text) {
   { const m = text.match(/^\s*루틴\s*(추가)?\s*[:：]?\s*(.+)$/); if (m && /\d/.test(m[2])) { const r = rtFromText(m[2]); if (r && routineAdd(r, 'me')) return asSay(`${rtDays(r.days)} ${rtTime(r)} ${r.t}${r.place ? ` (${r.place})` : ''}, 루틴으로 기억해 둘게요.${r.remind ? (r.travel.school || r.travel.home ? ' 출발할 때 알려 드릴게요.' : ' 가는 데 얼마나 걸리는지 알려 주시면 출발 시각에 맞춰 말씀드릴게요. 루틴 목록에서 고칠 수 있어요.') : ''}`); } }
   if (AS.pendingQ && Date.now() - (AS.pendingQ.at || Date.now()) > 15 * 60000) AS.pendingQ = null;
   if (AS.pendingQ && !act && !/[?？]$/.test(text) && ((AS.pendingQ.chips || []).some(c => normT(c) === t) || !/브리핑|일정|뉴스|속보|출장|날씨|환율|빈시간|제안|챙길|지금|오늘|내일|모레|이번|다음|메일|루틴|보관함|살것|몇시|언제|뭐|어디|도움말|업무모드|추가|넣어|취소|옮겨|지워|고마|안녕/.test(t))) return asAnswer(text);
+  if (text.length > 280 || /^(from|보낸\s*사람|발신|제목|subject)\s*[:：]/im.test(text) || (text.split('\n').length > 6 && /@|드림|올림|안녕하십니까|감사합니다/.test(text))) {
+    const rm = $('rawMail'); if (rm) { rm.value = text; asSay(pick('asMail', ['메일로 보고 정리할게요. 요약과 일정·할 일·답장할 것은 메일 목록에 넣어 둘게요.', '메일이네요. 분석 맡겨 둘게요. 끝나면 메일 목록에서 보실 수 있어요.', '받았어요. 메일 내용 정리해서 일정과 할 일로 뽑아 둘게요.']), '', false); try { await analyzeNew('ai'); } catch {} const st = $('pasteStatus'); const msg = st && st.textContent.trim(); if (msg) asSay(msg.slice(0, 300)); return; }
+  }
   try { if (await asLocal(text, t, act)) return; } catch (e) { console.warn('asLocal', e); devNoteAdd(`${text} → ${e && e.message}`, 'error'); }
   if (/^(개발메모|메모보기|메모목록|요청목록|개발요청)/.test(t)) return devNotesShow();
   if (/^(배운규칙|규칙|학습|자동처리규칙|배운것)/.test(t)) return rulesShow();
@@ -7353,7 +7363,7 @@ function asHelp() {
 function asPendingCard() {
   const ids = Object.keys(AS.cards || {}); if (!ids.length) return null;
   const id = ids[ids.length - 1], el = document.querySelector(`[data-card="${id}"]`); if (!el) return null;
-  const msgs = [...document.querySelectorAll('#asLog .asmsg.ai')].slice(-2); if (!msgs.some(m => m.contains(el))) return null;
+  const lb = asLogBox(); const msgs = lb ? [...lb.querySelectorAll('.asmsg.ai')].slice(-2) : []; if (!msgs.some(m => m.contains(el))) return null;
   return { id, card: AS.cards[id], el };
 }
 async function asLocal(text, t, act) {
@@ -7363,7 +7373,7 @@ async function asLocal(text, t, act) {
   if (/^(도움말|뭐할수있|무엇을할수|기능|사용법|명령어)/.test(t)) return asHelp(), true;
   // "방금 거 취소": a card still waiting is simply dropped; otherwise the last change is undone, by name
   if (/^(되돌려|방금(거|것|꺼)?(취소|되돌려|없던일로)|실행취소|아까거취소)/.test(t)) {
-    const pc = asPendingCard(); if (pc) { delete AS.cards[pc.id]; pc.el.outerHTML = '<div class="count">취소했습니다.</div>'; return asSay('네, 그 제안은 없던 걸로 할게요.'), true; }
+    const pc = asPendingCard(); if (pc) { delete AS.cards[pc.id]; const pm = pc.el.closest('.asmsg'); pc.el.outerHTML = '<div class="count">취소했습니다.</div>'; asMsgStore(pm); return asSay('네, 그 제안은 없던 걸로 할게요.'), true; }
     const st = UNDO.stack[UNDO.stack.length - 1]; if (!st) return asSay('되돌릴 게 없어요.'), true;
     await doUndo(false); return asSay(`방금 한 "${st.label}"을(를) 되돌렸어요. 다시 하려면 업무모드에서 다시 하기를 누르세요.`), true;
   }
@@ -7376,7 +7386,7 @@ async function asLocal(text, t, act) {
         if (tm) { const len = x.time && x.endTime ? toMin(x.endTime) - toMin(x.time) : 60; x.time = tm; x.endTime = fromMin(Math.min(toMin(tm) + (len > 0 ? len : 60), 1439)); }
         if (dur && x.time) { const m = dur[1] ? Math.round(parseFloat(dur[1]) * 60 + (dur[2] ? 30 : 0)) : +dur[3]; x.endTime = fromMin(Math.min(toMin(x.time) + m, 1439)); }
         return x; });
-      delete AS.cards[pc.id]; pc.el.outerHTML = '<div class="count">고쳐서 다시 보여 드려요.</div>';
+      delete AS.cards[pc.id]; { const pm = pc.el.closest('.asmsg'); pc.el.outerHTML = '<div class="count">고쳐서 아래에 다시 보여 드려요.</div>'; asMsgStore(pm); }
       return asSay('이렇게 바꿨어요. 확인하고 실행을 눌러 주세요.', asCard(acts), true), true;
     } }
   // routines: "오늘 검도 안 가", "점심 몇 시야"
@@ -7543,7 +7553,7 @@ const gapsOpen = () => lst('devNotes').filter(x => !x.sent);
 const aiLogFresh = () => { const since = localStorage.getItem('dashAiLogSent') || ''; return lst('aiLog').filter(r => r.at > since).length; };
 // once a day at most: "N건이 쌓였어요"
 function gapNudge() {
-  if (typeof AS === 'undefined' || !AS.open || AS.pendingQ) return;
+  if (typeof AS === 'undefined' || !asVisible() || AS.pendingQ) return;
   const g = gapsOpen(), auto = g.filter(x => x.kind !== 'request'), hot = auto.find(x => (x.n || 1) >= 3);
   const aiN = aiLogFresh();
   if (auto.length < 5 && !hot && aiN < 40) return;
@@ -7634,7 +7644,7 @@ function assistOpen(save = true) {
 function asFit() { const a = $('assist'), v = window.visualViewport; if (!a || !AS.open || !v) return; a.style.top = v.offsetTop + 'px'; a.style.height = v.height + 'px'; }
 if (window.visualViewport) { visualViewport.addEventListener('resize', asFit); visualViewport.addEventListener('scroll', asFit); }
 function assistClose() {
-  AS.open = false; document.documentElement.classList.remove('assist-on');
+  AS.open = false; document.documentElement.classList.remove('assist-on'); setTimeout(() => { if (UI.qtab === 'as') asRenderLog(); }, 0);
   LAY.assist = false; saveLayout(); asMicStop(); asWakeStop();
   try { speechSynthesis.cancel(); } catch {}
   renderAll();
@@ -7672,6 +7682,8 @@ document.addEventListener('touchend', e => {
   document.addEventListener('focusin', e => { if (e.target.id === 'asIn') setTimeout(fit, 350); });
   document.addEventListener('focusout', e => { if (e.target.id === 'asIn') setTimeout(fit, 350); });
   addEventListener('orientationchange', () => setTimeout(() => { base = innerHeight; fit(); }, 500)); })();
+document.addEventListener('submit', e => { if (e.target.id !== 'qAsForm') return; e.preventDefault(); const i = $('qAsIn'); const v = i.value; i.value = ''; asHandle(v); });
+document.addEventListener('keydown', e => { if (e.target.id === 'qAsIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('qAsForm').requestSubmit(); } });
 document.addEventListener('submit', e => { if (e.target.id !== 'asForm') return; e.preventDefault(); const i = $('asIn'); const v = i.value; i.value = ''; asHandle(v); });
 document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('asForm').requestSubmit(); } });
 /* ---------- 비서모드: things it does by itself (settings per device) ----------
@@ -7684,7 +7696,7 @@ const asSeen = (k, set) => { try { const o = JSON.parse(localStorage.getItem('da
 // a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
 function asNotify(text, html, label) {
   asSay(text, html);
-  if (!AS.open) { AS.unread = (AS.unread || 0) + 1; asBadge(); toast(`${label || '비서'}: ${text.slice(0, 140)}${text.length > 140 ? '…' : ''}`, { act: 'assistOpen' }); }
+  if (!asVisible()) { AS.unread = (AS.unread || 0) + 1; asBadge(); toast(`${label || '비서'}: ${text.slice(0, 140)}${text.length > 140 ? '…' : ''}`, { act: 'assistOpen' }); }
 }
 function asWeekly(next) {
   const t = todayStr(), d = parse(t), mon = addDays(t, -((d.getDay() + 6) % 7)), parts = [], html = [];
@@ -7728,7 +7740,7 @@ function asTick() {
   }
   if (ready) newsBreakTick();
   if (ready) rtTick().catch(() => {});
-  if (ready && AS.open && Date.now() - ((AS.log[AS.log.length - 1] || {}).at || 0) > 180000) {
+  if (ready && asVisible() && Date.now() - ((AS.log[AS.log.length - 1] || {}).at || 0) > 180000) {
     const bk = 'bl:' + todayStr() + (new Date().getHours() < 12 ? 'am' : 'pm');
     if (!asSeen(bk)) { const bn = blNudge(); asSeen(bk, true); if (bn) asSay(bn.say, bn.html); else asMaybeAsk(); } else asMaybeAsk();
   }
@@ -8670,7 +8682,7 @@ async function rtTick() {
     const vars = { t: r.t, at: sayHM(r.s), lead: lead ? `${lead}분` : '' };
     const say = !lead ? phrase('rtStart', vars) : w === 'school' ? phrase('rtFromSchool', vars) : w === 'home' ? phrase('rtFromHome', vars) : phrase('rtGo', vars);
     const html = `<div class="row"><button class="btn small primary" type="button" data-act="rtGoing" data-id="${r.id}">${lead ? '지금 가요' : '네'}</button><button class="btn small" type="button" data-act="rtSkip" data-id="${r.id}">오늘은 안 해요</button></div>`;
-    if (AS.open) asSay(say, html); else asNotify(say, html);
+    if (asVisible()) asSay(say, html); else asNotify(say, html);
   }
 }
 function rtSkip(id) {
@@ -8819,7 +8831,7 @@ function dynSuggest() {
 }
 function asMaybeAsk(force) {
   const t = todayStr(), h = new Date().getHours();
-  if (!AS.open || AS.pendingQ || (!force && (asSeen('ask:' + t) || h < 8 || h >= 22))) return;
+  if (!asVisible() || AS.pendingQ || (!force && (asSeen('ask:' + t) || h < 8 || h >= 22))) return;
   if (!force) { const lastMe = [...AS.log].reverse().find(m => m.who === 'me'); if (lastMe && Date.now() - lastMe.at < 120000) return; }
   const asked = new Set(lst('prefs').map(x => x.k)), skip = new Set(JSON.parse(localStorage.getItem('dashAskSkip') || '[]'));
   const sug = dynSuggest();
@@ -9078,7 +9090,7 @@ function asMsgStore(msgEl) {
   const x = msgEl.querySelector('.asx'); if (x && !(h && h.querySelector('[data-act]'))) x.remove();
 }
 document.addEventListener('click', ev => {
-  const b = ev.target.closest && ev.target.closest('#asLog [data-act]'); if (!b) return;
+  const b = ev.target.closest && ev.target.closest('#asLog [data-act], #qAsLog [data-act]'); if (!b) return;
   const act = b.dataset.act; if (AS_KEEP.has(act)) return;
   const msg = b.closest('.asmsg'), label = (b.textContent || '').replace(/\s+/g, ' ').trim();
   if (b.closest('.ascard') || b.closest('li') || b.closest('.rtform') || b.closest('.trcopy')) { setTimeout(() => asMsgStore(msg), 400); setTimeout(() => { if (msg && msg.isConnected) asMsgStore(msg); }, 4000); return; }
@@ -9997,7 +10009,7 @@ function applyGemZoom() { const b = $('qGemBox'); if (b) b.style.setProperty('--
 applyGemZoom();
 /* ---------- tabs of the auto-processing box: 자동 처리 · Gemini · 상태 · 히스토리 ---------- */
 function qTab(k) {
-  if (!['auto', 'gem', 'stat', 'hist'].includes(k)) k = 'auto';
+  if (!['auto', 'as', 'gem', 'stat', 'hist'].includes(k)) k = 'auto';
   UI.qtab = k; try { localStorage.setItem('qtab', k); } catch {}
   document.querySelectorAll('.qtab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === k)));
   document.querySelectorAll('.qpane').forEach(p => p.classList.toggle('on', p.dataset.qp === k));
@@ -10005,6 +10017,7 @@ function qTab(k) {
   if (k === 'gem') renderGemPane();
   if (k === 'stat') { renderStat(); statPing(false); }
   if (k === 'hist') renderHist();
+  if (k === 'as') { AS.unread = 0; asBadge(); asRenderLog(); setTimeout(() => { const i = $('qAsIn'); if (i && innerWidth > 700) i.focus(); }, 50); }
   if (k === 'auto') { const t = $('rawMail'); if (t && document.activeElement && document.activeElement.classList.contains('qtab')) t.focus(); }
 }
 function renderGemPane() {
