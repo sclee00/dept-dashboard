@@ -150,6 +150,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .aschips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
 .aschips .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.3rem .75rem;font:inherit;font-size:.85rem;cursor:pointer}
 .aschips .chip:hover{border-color:var(--accent)}
+.asbub{position:relative}.asx{position:absolute;top:.25rem;right:.3rem;border:0;background:none;color:var(--muted);font-size:.85rem;line-height:1;padding:.3rem .4rem;border-radius:8px;cursor:pointer;opacity:.6}.asx:hover{opacity:1;background:var(--surface)}.asmsg.ai .asbub:has(.asx) .astx{padding-right:1.2rem}
 /* phones: chips in one sideways-scrolling row, smaller orb, so the conversation keeps its room */
 @media (max-width:560px){.aschips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:.1rem}.aschips::-webkit-scrollbar{display:none}.aschips .chip{flex:none}.asorb{width:3.6rem;height:3.6rem}}
 /* keyboard up: the panel follows the visible area and drops everything but the conversation, chips and input */
@@ -4130,7 +4131,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -7107,7 +7108,7 @@ function asBadge() { try { localStorage.setItem('dashAsUnread', String(AS.unread
 setTimeout(asBadge, 500);
 function asRenderLog() {
   const box = $('asLog'); if (!box) return;
-  box.innerHTML = AS.log.map(m => `<div class="asmsg ${m.who}">${m.who === 'ai' ? `<span class="asav">${ic('spark')}</span>` : ''}<div class="asbub">${m.text ? `<div class="astx">${esc(m.text)}</div>` : ''}${m.html || ''}</div></div>`).join('')
+  box.innerHTML = AS.log.map((m, i) => `<div class="asmsg ${m.who}" data-mi="${i}">${m.who === 'ai' ? `<span class="asav">${ic('spark')}</span>` : ''}<div class="asbub">${m.html && /data-act=/.test(m.html) ? `<button class="asx" type="button" data-act="asMsgX" data-i="${i}" title="버튼 닫기" aria-label="버튼 닫기">✕</button>` : ''}${m.text ? `<div class="astx">${esc(m.text)}</div>` : ''}${m.html ? `<div class="ashtml">${m.html}</div>` : ''}</div></div>`).join('')
     + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asdots"><i></i><i></i><i></i></span></div></div>` : '');
   box.scrollTop = box.scrollHeight;
 }
@@ -8768,6 +8769,23 @@ async function addFromItem(m, kind, i) {
   it.added = true;
   return a;
 }
+/* 비서모드: a choice button, once pressed, leaves only "✓ what was chosen" (kept that way in the saved log).
+   Buttons inside lists (지우기, 고치기) and copy/share stay. Every message with buttons also has ✕ to close them. */
+const AS_KEEP = new Set(['asCopy', 'aiLogShare', 'aiLogFull', 'gapShare', 'asVoiceTry', 'asMsgX', 'cmdIcon', 'asSetToggle']);
+function asMsgStore(msgEl) {
+  const i = msgEl && +msgEl.dataset.mi; if (msgEl == null || isNaN(i) || !AS.log[i]) return;
+  const h = msgEl.querySelector('.ashtml'); AS.log[i].html = h ? h.innerHTML : ''; asLogSave();
+  const x = msgEl.querySelector('.asx'); if (x && !(h && h.querySelector('[data-act]'))) x.remove();
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('#asLog [data-act]'); if (!b) return;
+  const act = b.dataset.act; if (AS_KEEP.has(act)) return;
+  const msg = b.closest('.asmsg'), label = (b.textContent || '').replace(/\s+/g, ' ').trim();
+  if (b.closest('.ascard') || b.closest('li') || b.closest('.rtform') || b.closest('.trcopy')) { setTimeout(() => asMsgStore(msg), 400); setTimeout(() => { if (msg && msg.isConnected) asMsgStore(msg); }, 4000); return; }
+  // right away (before the action runs and re-draws the conversation), so the log keeps the choice
+  const row = b.closest('.row');
+  if (row && row.closest('.asmsg') === msg) { row.outerHTML = `<div class="count aschose">✓ ${esc(label || '선택함')}</div>`; asMsgStore(msg); }
+}, true);
 document.addEventListener('click', async ev0 => {
   const el = ev0.target.closest('[data-act],[data-tf],[data-mf]');
   if (!el) return;
@@ -8877,6 +8895,7 @@ document.addEventListener('click', async ev0 => {
       }
       case 'ruleDo': { const r = autoRules().find(x => x.id === el.dataset.r); if (r) { await ruleDo(r, el.dataset.id, false); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">처리했습니다.</div>'); } return; }
       case 'ruleSkip': { const x = learnObj((autoRules().find(r => r.id === el.dataset.r) || {}).col, el.dataset.id); if (x) x._ruled = { ...(x._ruled || {}), [el.dataset.r]: 1 }; AS.sugg = (AS.sugg || []).filter(s => !(s.id === el.dataset.id && s.rule === el.dataset.r)); el.closest('.row') && (el.closest('.row').outerHTML = '<div class="count">이번엔 하지 않았습니다.</div>'); return; }
+      case 'asMsgX': { const i = +el.dataset.i; if (AS.log[i]) { AS.log[i].html = ''; asLogSave(); const m = el.closest('.asmsg'); if (m) { const h = m.querySelector('.ashtml'); if (h) h.remove(); el.remove(); } } return; }
       case 'rtGoing': { const r = el.closest('.row'); if (r) r.outerHTML = `<div class="count">${pick('rtGoSay', ['잘 다녀오세요!', '다녀오세요. 화이팅!', '즐겁게 하고 오세요.', '조심히 다녀오세요.', '좋아요, 다녀오세요.', '오늘도 멋지게!'])}</div>`; return; }
       case 'rtSkip': { const r = el.closest('.row'); if (r) r.remove(); rtSkip(el.dataset.id); return; }
       case 'rtDropDay': { const d = +el.dataset.d; lstSet('routines', routines().map(x => x.id === el.dataset.id ? { ...x, days: (x.days || []).filter(n => n !== d), skips: { ...(x.skips || {}), [d]: 0 } } : x)); const r = el.closest('.row'); if (r) r.outerHTML = `<div class="count">${DAYS_KO[d]}요일은 뺐어요.</div>`; return; }
