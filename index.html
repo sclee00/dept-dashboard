@@ -7131,6 +7131,7 @@ async function asBrief(range) {
     return asSay(say, html.join(''));
   }
   const day = range === 'tomorrow' ? addDays(t, 1) : range && isDate(range) ? range : t;
+  asCtxSet({ day, title: '' });
   const all = asDayList(day, day === t), rows = all.filter(x => !travelKind(x.title)), label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
   const moves = all.filter(x => ['out', 'back'].includes(travelKind(x.title))), moveSay = (x, lab) => travelKind(x.title) === 'back' ? `${lab} 출장에서 돌아오시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.` : `${lab} 출장 떠나시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.`;
   if (day === t) { const ds = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`, h = d.getHours(); out.push(phrase(h < 11 ? 'dayMorning' : h < 18 ? 'dayNoon' : 'dayEve', { ds })); const q = d.getDay() === 5 ? quip('friday') : d.getDay() === 1 && h < 12 ? quip('monday') : ''; if (q) out.push(q); }
@@ -7184,8 +7185,31 @@ function asSuggest() {
   html.push(`<ul class="aslist sug">${sug.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul>`);
   asSay(`챙기실 것 ${sug.length}가지입니다. ${sug.slice(0, 3).join('. ')}.`, html.join(''));
 }
+/* ---------- 대화 맥락 ----------
+   AS.ctx remembers what was just talked about (the day, the item, the trip); "그날", "그거", "거기" are read from it
+   before anything else, and Gemini gets the last turns of the conversation with every question. */
+AS.ctx = AS.ctx || {};
+const REF_RE = /그거|그걸|그것|그건|그날|그때|거기|그곳|아까|방금|위에서?|앞에서|그\s*(일정|회의|미팅|약속|출장|행사|건|일)|그리고|그럼|대신|말고|다시|이것|이거|저거/;
+function asCtxSet(o) { AS.ctx = { ...AS.ctx, ...o, at: Date.now() }; }
+function asHistory(n = 10) {
+  const v = AS.log.slice(0, -1).filter(m => m.text).slice(-n);
+  return v.map(m => `${m.who === 'me' ? '나' : '비서'}: ${String(m.text).replace(/\s+/g, ' ').slice(0, m.who === 'me' ? 200 : 320)}`).join('\n');
+}
+function asCtxLine() {
+  const c = AS.ctx || {}; if (!c.at || Date.now() - c.at > 3 * 3600000) return '';
+  return [c.title ? `방금 이야기한 항목: ${c.title}${c.day ? ` (${c.day})` : ''}` : '', c.day && !c.title ? `방금 이야기한 날: ${c.day}` : '', c.trip ? `방금 이야기한 출장: ${c.trip}` : ''].filter(Boolean).join(' / ');
+}
+// "그날 3시에 회의 넣어" → "12월 18일 3시에 회의 넣어"
+function asResolve(text) {
+  const c = AS.ctx || {}; if (!c.at || Date.now() - c.at > 3 * 3600000) return text;
+  let t = text;
+  if (c.day && /그날|그때/.test(t) && isDate(c.day)) { const d = parse(c.day); t = t.replace(/그날|그때/, `${d.getMonth() + 1}월 ${d.getDate()}일`); }
+  if (c.title && /그거|그걸|그것|그건|그\s*(일정|회의|미팅|약속|건)/.test(t)) t = t.replace(/그거|그걸|그것|그건|그\s*(일정|회의|미팅|약속|건)/, c.title);
+  return t;
+}
 function asCard(actions, note) {
   const id = 'c' + (++AS.n); AS.cards[id] = { actions, note };
+  try { const a = actions[0]; if (a) asCtxSet({ title: stripSt(a.title || (describeAction(a) || {}).title || ''), day: a.date || a.due || AS.ctx.day || '' }); } catch {}
   const rows = actions.map((a, i) => { const d = describeAction(a), k = a.type === 'delete' ? '지우기' : a.type === 'update' ? '고치기' : a.type === 'done' ? '완료' : a.type === 'skip' ? '하루 빼기' : '추가';
     const g = a.type === 'delete' && a.ref && (a.ref.startsWith('g:') || (refItem(a.ref) && refItem(a.ref).o.googleId)) ? ' <em>구글 캘린더에서도</em>' : '';
     return `<label class="asact ${a.type === 'delete' ? 'del' : ''}"><input type="checkbox" data-as-pick="${id}:${i}" checked><span class="ask">${k}</span><span><b>${esc(d.title || '')}</b>${g}<br><span class="count">${esc([d.typeKo, d.when].filter(Boolean).join(' · '))}</span>${a.impSuggest && a.type === 'event' ? `<br><span class="asimp"><input type="checkbox" data-as-imp="${id}:${i}"> 중요 일정으로 표시</span>` : ''}</span></label>`; }).join('');
@@ -7193,7 +7217,7 @@ function asCard(actions, note) {
 }
 async function asCommand(text) {
   const raw = text.replace(/\s+/g, ' ').trim(), change = /지워|지우|삭제|빼|취소해|옮겨|미뤄|당겨|바꿔|변경|수정|완료/.test(raw);
-  if (!change) {
+  if (!change && !AS.refTalk) {
     try {
       const fixed = normalizeCmd(raw), r = parseCommand(fixed);
       if (r.sure) { const acts = cleanActions([r]); if (acts.length) return asSay('이렇게 넣을까요? 확인하고 실행을 눌러 주세요.', asCard(acts), true); }
@@ -7203,7 +7227,9 @@ async function asCommand(text) {
   }
   AS.busy = true; asRenderLog();
   try {
-    const j = await sample.json(commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40) });
+    const hist = asHistory(10), cl = asCtxLine();
+    const pre = hist ? `아래는 지금까지 나와 비서가 나눈 대화야. 이번 말에 "그거·그날·거기·아까 그·그럼·대신" 같은 말이 있으면 이 대화에서 무엇을 가리키는지 찾아서 처리해. 대화 내용 자체를 다시 일정으로 만들지는 마.\n--- 대화 ---\n${hist}\n${cl ? '--- ' + cl + '\n' : ''}--- 이번 말 ---\n` : '';
+    const j = await sample.json(pre + commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40) });
     const acts = cleanActions(j && j.actions), note = j && j.note ? String(j.note).slice(0, 1200) : '';
     if (!change) try { cmdRuleLearn(raw, acts); } catch {}
     AS.busy = false;
@@ -7215,6 +7241,7 @@ function asHandle(text) {
   text = String(text || '').trim(); if (!text) return;
   try { speechSynthesis && speechSynthesis.cancel(); } catch {}
   AS.log.push({ who: 'me', text, at: Date.now() }); asRenderLog(); asLogSave();
+  text = asResolve(text); AS.refTalk = REF_RE.test(text);
   const t = text.replace(/\s+/g, ''), act = /추가|넣어|넣어줘|등록|잡아|만들어|지워|지우|삭제|옮겨|미뤄|바꿔|변경|수정|취소해|완료/.test(t);
   const range = /이번주|일주일|주간/.test(t) ? 'week' : /내일/.test(t) ? 'tomorrow' : /모레/.test(t) ? addDays(todayStr(), 2) : 'today';
   if (/^(되돌려|방금(거|것)?(취소|되돌려)|실행취소)/.test(t)) { doUndo(false).then(() => asSay('방금 한 것을 되돌렸습니다. 다시 하려면 업무모드에서 다시 하기를 누르세요.')); return; }
@@ -7678,6 +7705,7 @@ function tripSpeech(tr, p) {
 }
 // show one trip in the conversation; filled in when the weather and Gemini come back
 async function tripShow(tr, force, auto) {
+  try { asCtxSet({ trip: tr.dest || '', day: tr.start, title: (tr.dest || '') + ' 출장' }); } catch {}
   const id = 'tr' + (++AS.n), cached = tripJson('dashTripPlan')[tr.key];
   const msg = { who: 'ai', text: auto ? `${diff(tr.start) === 0 ? '오늘' : diff(tr.start) + '일 뒤'} 출장 준비를 정리했습니다.` : '출장 준비입니다.', html: `<div id="${id}">${cached && !force ? tripHtml(tr, cached) : `<div class="count"><span class="asdots"><i></i><i></i><i></i></span> 날씨·환율${aiCanRunAlone() ? '·공항에서 숙소 가는 길' : ''}을 찾는 중…</div>`}</div>` };
   AS.log.push(msg); asRenderLog();
@@ -8307,7 +8335,7 @@ function blNudge() {
       : phrase('blShop', { n: p.list.length, list: p.list.slice(0, 4).map(x => x.t).join(', ') });
     return { say, html: `<ul class="aslist">${p.list.map(x => `<li><b>살 것</b><span>${esc(x.t)}${x.due ? ` <em>${fmtShort(x.due)}까지</em>` : ''} <a class="btn small" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent(x.t)}" target="_blank" rel="noopener">찾아보기</a> ${btn('blDone', x.id, '샀어')}</span></li>`).join('')}</ul>` };
   }
-  const x = p.x; blSeen(x); AS.lastBl = x.id;
+  const x = p.x; blSeen(x); AS.lastBl = x.id; asCtxSet({ title: x.t, day: p.d || x.due || '' });
   if (p.kind === 'book') {
     const say = p.n == null ? phrase('blBookFree', { t: x.t }) : p.n < 0 ? `${jo(x.t, '은', '는')} ${sayDay(x.due)}까지였는데 아직 못 하셨어요. 지금이라도 될지 확인해 보세요.` : p.n === 0 ? `${jo(x.t, '은', '는')} 오늘까지예요. 꼭 하세요.` : phrase('blBookDue', { t: x.t, n: p.n, d: sayDay(x.due) });
     return { say, html: `<div class="row">${btn('blDone', x.id, '했어')}${btn('blLater', x.id, '다음에')}</div>` };
@@ -8939,7 +8967,7 @@ document.addEventListener('click', async ev0 => {
         const chosen = card.actions.map((a, i) => { const pk = box && box.querySelector(`[data-as-pick="${c}:${i}"]`), im = box && box.querySelector(`[data-as-imp="${c}:${i}"]`); if (pk && !pk.checked) return null; return im && im.checked ? { ...a, imp: 'high' } : a; }).filter(Boolean);
         if (!chosen.length) return toast('실행할 항목을 하나 이상 골라 주세요.');
         delete AS.cards[c];
-        const n = await applyActions(chosen), g = UI.lastApplyG || {};
+        const n = await applyActions(chosen), g = UI.lastApplyG || {}; try { asCtxSet({ title: stripSt(chosen[0].title || ''), day: chosen[0].date || chosen[0].due || '' }); } catch {}
         const done = `<div class="count">${ic('check')} ${n}건 처리함</div>`;
         AS.log.forEach(m => { if (m.html && m.html.includes(`data-card="${c}"`)) m.html = done; });
         asSay(`${n}건을 처리했습니다.${g.ok ? ` 구글 캘린더 ${g.ok}건에도 반영했습니다.` : ''}${g.fail ? ` 구글에는 ${g.fail}건을 반영하지 못했습니다.` : ''} 잘못됐으면 "되돌려"라고 하거나 업무모드의 되돌리기를 누르세요.`);
