@@ -6192,7 +6192,7 @@ document.addEventListener('submit', async e => {
   $('lockMsg').className = 'status err'; $('lockMsg').textContent = '비밀번호가 다릅니다.'; $('lockPw').select();
 });
 document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l') && lockOn()) { e.preventDefault(); lockNow(); } }, true);
-// Windows program options (업무대시보드.exe): start with Windows, and the minimise button shrinking to the widget
+// Windows program options (DeptDashboard.exe): start with Windows, and the minimise button shrinking to the widget
 function autostartHtml() {
   const host = typeof window.hostAutostart === 'function';
   if (!host) return '';
@@ -10430,11 +10430,11 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { wakeRe
 </script>
 
 <script>
-/* ---------- desktop app window (업무대시보드.exe opens ?app=1): remember size and position, and keep a few saved layouts ---------- */
+/* ---------- desktop app window (DeptDashboard.exe opens ?app=1): remember size and position, and keep a few saved layouts ---------- */
 (() => {
   const q = new URLSearchParams(location.search);
   // ?app=1 from the exe; also any window without a tab bar (Chrome --app window, installed app)
-  // inside the Windows program (업무대시보드.exe with WebView2) the program places the window itself
+  // inside the Windows program (DeptDashboard.exe with WebView2) the program places the window itself
   const H = typeof window.hostBounds === 'function';
   window.__dashHost = H;
   let app = H || q.get('app') === '1' || (window.toolbar && window.toolbar.visible === false) || !matchMedia('(display-mode: browser)').matches; // standalone, window-controls-overlay, minimal-ui …
@@ -10543,9 +10543,9 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { wakeRe
     });
     pipWin.addEventListener('pagehide', () => { window.__pipPaint = null; pipWin = null; try { window.__dashMain.renderWidgets(); } catch {} });
     try { window.__dashMain.renderWidgets(); } catch {}
-    try { toast('작은 "항상 위" 창을 따로 띄웠습니다. 이 창은 최소화해 두세요. (업무대시보드.exe로 열면 이 창 자체가 맨 앞에 고정됩니다)'); } catch {}
+    try { toast('작은 "항상 위" 창을 따로 띄웠습니다. 이 창은 최소화해 두세요. (DeptDashboard.exe로 열면 이 창 자체가 맨 앞에 고정됩니다)'); } catch {}
   };
-  // the same window on top: 업무대시보드.exe keeps running in the background and pins any window whose title has 📌
+  // the same window on top: DeptDashboard.exe keeps running in the background and pins any window whose title has 📌
   // (it answers by nudging the window size by a pixel); without it, Chrome's picture-in-picture window is used instead
   const PINK = 'dashPin', TITLE = document.title.replace(/\s*📌$/, '') || '업무대시보드';
   const setPinTitle = on => { document.title = on ? TITLE + ' 📌' : TITLE; };
@@ -10568,7 +10568,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { wakeRe
     const q = e.target.closest && e.target.closest('[data-pip]'); if (!q) return; e.preventDefault(); e.stopPropagation();
     if (q.dataset.pip === '0') { unpin(false); if (pipWin) pipClose(); return; }
     if (app && await helperPin()) { try { toast('이 창을 항상 맨 앞에 고정했습니다.'); } catch {} return; }
-    try { toast(app ? '고정해 줄 업무대시보드.exe가 실행 중이 아닙니다. 대시보드를 닫고 새로 받은 exe로 다시 열어 주세요.' : '항상 위는 업무대시보드.exe로 연 창에서만 됩니다.'); } catch {}
+    try { toast(app ? '고정해 줄 DeptDashboard.exe가 실행 중이 아닙니다. 대시보드를 닫고 새로 받은 exe로 다시 열어 주세요.' : '항상 위는 DeptDashboard.exe로 연 창에서만 됩니다.'); } catch {}
   }, true);
   if (app) { let on = false; try { on = localStorage.getItem(PINK) === '1' && localStorage.getItem(MK) === '1'; } catch {} if (on) { window.__dashPinned = true; if (H) window.hostTop(true).catch(() => {}); else setPinTitle(true); } }
   // widget places saved by hand (like the numbered layouts of the normal window)
