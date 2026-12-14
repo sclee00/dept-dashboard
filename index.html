@@ -3061,7 +3061,21 @@ function mergeIn(r, fromFile) {
   if (changed) setTimeout(applyLock, 0);
   return changed;
 }
-function cacheLocal() { try { const o = snapshot(); delete o.gcache; localStorage.setItem('deptDash', JSON.stringify(o)); if (gasOn()) localStorage.setItem('gasConn', JSON.stringify({ u: S.settings.gasUrl, k: S.settings.gasKey })); else localStorage.removeItem('gasConn'); } catch {} }
+function cacheLocal() {
+  // the connection first and on its own: if the big copy below does not fit (the iPhone allows ~5MB), the connection must still be kept
+  try { if (gasOn()) { const c = JSON.stringify({ u: S.settings.gasUrl, k: S.settings.gasKey }); if (localStorage.getItem('gasConn') !== c || cacheLocal.idb !== c) { cacheLocal.idb = c; kvSet('gasConn', c).catch(() => {}); localStorage.setItem('gasConn', c); } } else localStorage.removeItem('gasConn'); } catch {}
+  let o; try { o = snapshot(); delete o.gcache; localStorage.setItem('deptDash', JSON.stringify(o)); return; } catch (e) { if (!o) return; if (!cacheLocal.told) { cacheLocal.told = 1; setTimeout(() => { try { devNoteAdd(`이 기기 저장 공간이 모자람: 대시보드 사본 ${Math.round(JSON.stringify(o).length / 1024)}KB (${e && e.name})`, 'error'); } catch {} }, 3000); } }
+  // too big: keep a slimmer copy here (the full one is on Drive and comes back on the next sync)
+  try {
+    try { localStorage.removeItem('deptDash'); localStorage.removeItem('dashAsLog'); } catch {}
+    const L = { ...(o.lists || {}) }, cut = (k, n, f) => { if (L[k] && Array.isArray(L[k].v)) L[k] = { ...L[k], v: L[k].v.slice(-n).map(f || (x => x)) }; };
+    cut('aiLog', 80, x => ({ ...x, a: String(x.a || '').slice(0, 120) })); cut('actLog', 150); cut('asLog', 40, x => ({ ...x, html: '' }));
+    const slim = { ...o, lists: L, emails: (o.emails || []).map(m => ({ ...m, body: String(m.body || '').slice(0, 1500), raw: undefined })) };
+    localStorage.setItem('deptDash', JSON.stringify(slim));
+  } catch (e) { console.warn('local copy too big', e); }
+}
+// the iPhone home-screen app: keep its storage (asked once; Safari may otherwise clear it)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch {}
 function gasConnSaved() { try { const c = JSON.parse(localStorage.getItem('gasConn') || 'null'); return c && c.u && c.k ? c : null; } catch { return null; } }
 function loadLocal() {
   try { const d = JSON.parse(localStorage.getItem('deptDash') || 'null'); if (d) mergeIn(d); } catch {}
@@ -10480,7 +10494,11 @@ applyLock();
 histViews();
 if (UNDO.migrated) { cacheLocal(); try { localStorage.removeItem('dashUndo'); } catch {} DRIVE.dirty = true; }
 takeConnectLink();
-if (isStandalone() && !gasOn() && !fsOK) setTimeout(() => phoneSetup('app'), 400);
+// not connected here: first look for the copy of the connection kept in the other storage (IndexedDB), and only then ask for the code
+if (isStandalone() && !gasOn() && !fsOK) setTimeout(async () => {
+  try { const c = JSON.parse((await kvGet('gasConn')) || 'null'); if (c && c.u && c.k) { applyConnect({ u: c.u, k: c.k }); renderAll(); syncNow(); signIn(); toast('저장해 둔 연결로 다시 연결했어요.'); return; } } catch {}
+  if (!gasOn()) phoneSetup('app');
+}, 400);
 gCacheLoad();
 renderAll();
 document.body.insertAdjacentHTML('beforeend', '<input type="file" id="importFile" accept="application/json,.json" hidden>');
