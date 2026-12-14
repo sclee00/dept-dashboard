@@ -7314,7 +7314,7 @@ async function asHandle(text) {
   if (/^(개발메모|메모보기|메모목록|개발요청)$/.test(t)) return devNotesShow();
   if (/^(배운규칙|규칙|학습|자동처리규칙|배운것)/.test(t)) return rulesShow();
   if (/(브리핑|보고)(방식|스타일)?(배워|학습|다시배워)|브리핑배우기|보고방식/.test(t)) return learnBriefStyle(true);
-  { const m = text.match(/^\s*(?:요구\s*사항|요청\s*사항|요청|건의|개선\s*(?:사항|요청)?|기능\s*요청)\s*(?:추가|등록)?\s*[:：,]\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay(pick('reqOk', ['요구사항으로 적어 뒀어요. 다음 월요일 새벽 점검 때 Claude가 모아서 반영할게요.', '알겠어요. 요구사항 목록에 넣었어요. 주간 점검 때 반영돼요.', '적어 뒀어요. Claude가 다음 점검에서 보고 고칠 거예요.']) + ` (쌓인 요구사항 ${lst('devNotes').filter(x => x.kind === 'request' && !x.sent).length}개)`); } }
+  { const m = text.match(/^\s*(?:요구\s*사항|요청\s*사항|요청|건의|개선\s*(?:사항|요청)?|기능\s*요청)\s*(?:추가|등록)?\s*[:：,]\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay(pick('reqOk', ['요구사항으로 적어 뒀어요. 내일 새벽 점검 때 Claude가 모아서 반영할게요.', '알겠어요. 요구사항 목록에 넣었어요. 내일 새벽 점검 때 반영돼요.', '적어 뒀어요. Claude가 내일 새벽 점검에서 보고 고칠 거예요.']) + ` (쌓인 요구사항 ${lst('devNotes').filter(x => x.kind === 'request' && !x.sent).length}개)`); } }
   { const m = text.match(/^\s*(?:메모|기억|개발\s*메모)\s*(?:해\s*(?:둬|줘|두세요|주세요)?)?\s*[:：,]?\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay('개발 메모에 적어 두었습니다. 다음에 프로그램을 고칠 때 반영하겠습니다.'); } }
   if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "출장 준비", "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "주간 정리", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
   // a wish about the program itself (not a calendar command): keep it for the next round of programming
@@ -7723,13 +7723,13 @@ const DEV_CUE = /앞으로는|항상|매번|기능(을|이)?|만들어\s*(줘|�
    The same thing repeated only raises its count. When enough piles up it offers a bundle (share sheet on iPhone, or
    copy) to paste into Claude; when a new version arrives it asks whether the sent items were handled. */
 const GAP_KIND = { request: '요청', unclear: '못 알아들은 말', fail: 'Gemini·연결 실패', error: '프로그램 오류', fix: '정정', cancel: '취소한 제안', parse: '못 알아들은 답' };
-// what I asked to be changed: listed, deletable; the weekly check (Monday 3:23) picks them up from the learning record
+// what I asked to be changed: listed, deletable; the daily check (3:23) picks them up from the learning record
 function reqShow() {
   const v = lst('devNotes').filter(x => x.kind === 'request');
   let dig = []; try { dig = JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); } catch {}
-  if (!v.length) return asSay('남겨 두신 요구사항이 없어요. "요구사항: 회의 끝나면 회의록 쓸 시간 잡아 줘"처럼 말씀하시면 모아 뒀다가 주간 점검 때 반영할게요.');
+  if (!v.length) return asSay('남겨 두신 요구사항이 없어요. "요구사항: 회의 끝나면 회의록 쓸 시간 잡아 줘"처럼 말씀하시면 모아 뒀다가 내일 새벽 점검 때 반영할게요.');
   const wait = v.filter(x => !dig.includes(x.at + x.t.slice(0, 20))).length;
-  asSay(`요구사항 ${v.length}개예요. ${wait ? `${wait}개는 이번 주 학습 기록에 실려 다음 월요일 새벽 점검 때 반영돼요.` : '모두 학습 기록으로 보냈어요.'}${S.settings.learnCal ? '' : ' 학습 기록 캘린더가 아직 정해지지 않았어요. 비서 설정에서 골라 주세요.'}`,
+  asSay(`요구사항 ${v.length}개예요. ${wait ? `${wait}개는 오늘 저녁 학습 기록에 실려 내일 새벽 점검 때 반영돼요.` : '모두 학습 기록으로 보냈어요.'}${S.settings.learnCal ? '' : ' 학습 기록 캘린더가 아직 정해지지 않았어요. 비서 설정에서 골라 주세요.'}`,
     `<ul class="aslist">${v.map(x => `<li><b>${dig.includes(x.at + x.t.slice(0, 20)) ? '보냄' : '대기'}</b><span>${esc(x.t)} <button class="btn small" type="button" data-act="devNoteDel" data-at="${esc(x.at)}">${ic('ban')}</button></span></li>`).join('')}</ul>`, false);
 }
 function devNoteAdd(text, kind, ctx) {
@@ -7972,15 +7972,15 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑에 중요한 뉴스 넣기 (여러 언론사가 다루거나 속보인 것, 최대 3개)</label>
     ${window.__dashHost ? `<div class="row"><span class="count">데스크탑 앱에서는 <b>${esc((typeof window.hostCallKey === 'function' && AS.callKey) || 'Ctrl+Alt+Space')}</b>를 누르면 어느 화면에서든 비서가 "네" 하고, 윈도우 받아쓰기로 말씀을 받아 바로 처리합니다. (프로그램 안에서는 말로 부르기가 되지 않습니다)</span></div>` : `<label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "${esc(wakeList()[0] || '비서야')}"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>`}
     <label class="dlask" style="margin-left:1.6rem">부르는 말 (여러 개면 쉼표로) <input class="field" data-as-cfg="wakeWords" value="${esc(c.wakeWords || '비서야')}" placeholder="비서야, 자비스, 헤이 비서" style="max-width:16rem"></label>
-    <label class="chk">매주 Claude 점검용 학습 기록 남길 캘린더 <select class="field" data-learn-cal style="max-width:12rem"><option value="">남기지 않음</option>${(G.cals || []).map(c => `<option value="${esc(c.id)}" ${S.settings.learnCal === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select> <button class="btn small" type="button" data-act="learnNow" title="이번 주 학습 기록을 지금 남기기">지금 남기기</button> <button class="btn small" type="button" data-act="learnCalReload" title="구글 캘린더 목록 다시 불러오기">${ic('refresh')}</button></label>
-    <span class="count">일요일 저녁에 한 주 동안 비서에게 한 말·못 한 것·Gemini에 물은 것을 짧게 적어 둡니다. 따로 만든 캘린더(예: "대시보드 학습")를 고르고 구글 캘린더에서 숨겨 두시면 됩니다.</span>
+    <label class="chk">매일 Claude 점검용 학습 기록 남길 캘린더 <select class="field" data-learn-cal style="max-width:12rem"><option value="">남기지 않음</option>${(G.cals || []).map(c => `<option value="${esc(c.id)}" ${S.settings.learnCal === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select> <button class="btn small" type="button" data-act="learnNow" title="이번 주 학습 기록을 지금 남기기">지금 남기기</button> <button class="btn small" type="button" data-act="learnCalReload" title="구글 캘린더 목록 다시 불러오기">${ic('refresh')}</button></label>
+    <span class="count">매일 저녁(6시~새벽 3시, 대시보드가 열려 있을 때) 그날 비서에게 한 말·요구사항·못 한 것·Gemini에 물은 것을 짧게 적어 둡니다. 따로 만든 캘린더(예: "대시보드 학습")를 고르고 구글 캘린더에서 숨겨 두시면 됩니다.</span>
     <div class="row"><button class="btn small" type="button" data-act="rtOpen">${ic('clock')}루틴 관리</button><span class="count">일정은 아니지만 늘 하는 일(검도, 점심…). 평소엔 숨겨 두고, 때 되면 계신 곳에 맞춰 알려 드려요.</span></div>
     ${asVoiceHtml()}
     <span class="count">이 기기에만 적용됩니다. 알림은 업무대시보드가 열려 있을 때 나옵니다. 소리는 화면을 한 번 누른 뒤부터 나옵니다.</span></div>`;
 }
 document.addEventListener('change', e => {
   if (e.target.matches && e.target.matches('[data-as-voice]')) { LAY.asVoice = e.target.value; saveLayout(); asSpeakText('안녕하세요. 이 목소리로 안내해 드릴게요.', true); return; }
-  if (e.target.matches && e.target.matches('[data-learn-cal]')) { saveSettings({ ...S.settings, learnCal: e.target.value }); toast(e.target.value ? '매주 일요일 저녁에 학습 기록을 남깁니다.' : '학습 기록을 남기지 않습니다.'); return; }
+  if (e.target.matches && e.target.matches('[data-learn-cal]')) { saveSettings({ ...S.settings, learnCal: e.target.value }); toast(e.target.value ? '매일 저녁 학습 기록을 남깁니다.' : '학습 기록을 남기지 않습니다.'); return; }
   if (e.target.matches && e.target.matches('[data-as-rate]')) { LAY.asRate = +e.target.value; saveLayout(); asSpeakText('이 빠르기로 말씀드릴게요.', true); return; }
   const k = e.target.dataset && e.target.dataset.asCfg; if (!k) return;
   let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
@@ -8970,7 +8970,7 @@ function rtFromText(txt) {
    I pick a calendar for it — each device leaves one all-day event a week ("비서 학습기록 · PC") whose description
    holds the week in short: what I said to 비서모드, what it could not handle, what went to Gemini. */
 function learnDigest() {
-  const since = Date.now() - 7 * 86400000, mine = AS.log.filter(m => m.who === 'me' && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 60));
+  const since = Math.max(Date.now() - 7 * 86400000, +(localStorage.getItem('dashLearnSince') || 0)), mine = AS.log.filter(m => m.who === 'me' && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 60));
   const uniq = [...new Set(mine)], gaps = lst('devNotes').filter(x => Date.parse(x.last || x.at) > since);
   const ai = lst('aiLog').filter(r => Date.parse(r.at) > since), byK = {}; for (const r of ai) byK[r.kind] = (byK[r.kind] || 0) + 1;
   // what I said that the assistant had to send to Gemini — the main thing to learn from
@@ -8991,16 +8991,15 @@ function learnDigest() {
   if (cur) chunks.push(cur);
   return { chunks: chunks.slice(0, 6), n: mine.length + gaps.length + ai.length + reqs.length };
 }
-const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
-// Sunday 6 p.m. to Monday 3 a.m. (the weekly check runs Monday 3:23), once a week per device; or right now from the button
+// every evening (6 p.m. – 3 a.m.; the daily check runs at 3:23), once a day per device: what happened since the last record
 async function learnTick(force) {
   const cal = S.settings && S.settings.learnCal; if (!cal || !gasOn()) return 'nocal';
-  const now = new Date(), h = now.getHours(), dw = now.getDay();
-  if (!force && !((dw === 0 && h >= 18) || (dw === 1 && h < 3))) return;
-  const wk = dw === 1 ? addDays(weekKey(), -7) : weekKey(), k = 'learn:' + wk;
+  const now = new Date(), h = now.getHours();
+  if (!force && !(h >= 18 || h < 3)) return;
+  const k = 'learn:' + (h < 3 ? addDays(todayStr(), -1) : todayStr());
   if (!force && localStorage.getItem('dashLearnPut') === k) return;
   const d = learnDigest(); localStorage.setItem('dashLearnPut', k); if (!d.n) return 'empty';
-  try { for (let i = 0; i < d.chunks.length; i++) await gas({ action: 'create', cal, title: `비서 학습기록 · ${devName()} · ${todayStr().slice(5)}${d.chunks.length > 1 ? ` (${i + 1}/${d.chunks.length})` : ''}`, date: todayStr(), time: '', endTime: '', description: d.chunks[i] }); try { const done = JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); localStorage.setItem('dashReqDigested', JSON.stringify([...done, ...(learnDigest.reqKeys || [])].slice(-500))); } catch {} glog('주간 학습 기록을 남김'); return 'ok'; }
+  try { for (let i = 0; i < d.chunks.length; i++) await gas({ action: 'create', cal, title: `비서 학습기록 · ${devName()} · ${todayStr().slice(5)}${d.chunks.length > 1 ? ` (${i + 1}/${d.chunks.length})` : ''}`, date: todayStr(), time: '', endTime: '', description: d.chunks[i] }); try { const done = JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); localStorage.setItem('dashReqDigested', JSON.stringify([...done, ...(learnDigest.reqKeys || [])].slice(-500))); } catch {} localStorage.setItem('dashLearnSince', String(Date.now())); glog('학습 기록을 남김'); return 'ok'; }
   catch (e) { localStorage.removeItem('dashLearnPut'); return 'fail'; }
 }
 setInterval(() => { try { learnTick(); } catch {} }, 10 * 60000);
