@@ -127,6 +127,17 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 @keyframes aspulse{50%{transform:scale(1.14);box-shadow:0 0 70px color-mix(in srgb,var(--accent) 65%,transparent)}}
 @media (prefers-reduced-motion:reduce){.asorb,.asorb.listen{animation:none}}
 .astoday{color:var(--muted);font-size:.9rem;text-align:center}
+.iqslot{width:100%;max-width:34rem;margin:0 auto}.iqslot:empty{display:none}.qas .iqslot{max-width:none;margin:0 0 .3rem}
+.iqbar{display:flex;align-items:center;gap:.45rem;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.22rem .7rem;font:inherit;font-size:.82rem;cursor:pointer}
+.iqbar svg{width:.95rem;height:.95rem;color:var(--accent);flex:none}.iqbar b{font-weight:700}
+.iqrank{font-size:.74rem;background:var(--accent-soft);color:var(--accent);padding:.05rem .5rem;border-radius:999px;white-space:nowrap}
+.iqd{font-size:.74rem;white-space:nowrap}.iqd.up{color:var(--green)}.iqd.down{color:var(--red)}
+.iqtrack{height:.45rem;background:var(--surface-2);border-radius:999px;overflow:hidden;flex:1;min-width:3rem}.iqtrack i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .6s}
+.iqtrack.mini{height:.32rem}
+.iqfull{border:1px solid var(--line);background:var(--surface);border-radius:.8rem;padding:.55rem .8rem;margin-top:.35rem;display:flex;flex-direction:column;gap:.45rem;font-size:.85rem}
+.iqrow{display:flex;flex-direction:column;gap:.2rem}.iqlab{display:flex;justify-content:space-between;gap:.5rem}.iqrow .iqtrack{flex:none;width:100%}
+.iqspark{width:100%;height:2.4rem;color:var(--accent)}.iqlearn{border-top:1px solid var(--line);padding-top:.35rem}
+.iqwrap .iqfull{margin-top:.2rem}
 .aslog{flex:1;min-height:0;overflow:auto;width:100%;display:flex;flex-direction:column;gap:.6rem;padding:.3rem .1rem}
 .asmsg{display:flex;gap:.5rem;align-items:flex-start;max-width:100%}
 .asmsg.me{justify-content:flex-end}
@@ -1264,7 +1275,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
     <div class="status" id="pasteStatus"></div>
     </div>
     <div class="qpane qgem" data-qp="gem" id="qGem"><div class="qgbox" id="qGemBox"></div><div class="qgbar"><button class="btn small" type="button" data-act="gemNew">새 대화</button><button class="btn small" type="button" data-act="gemTall" id="gemTallBtn">크게</button><button class="btn small" type="button" data-act="gemZoom" data-d="-1" title="Gemini 글자 작게">글자 −</button><button class="btn small" type="button" data-act="gemZoom" data-d="1" title="Gemini 글자 크게">글자 +</button><a class="btn small" href="https://gemini.google.com/app" target="_blank" rel="noopener">따로 창</a><span class="st" id="gemDockSt"></span></div></div>
-    <div class="qpane qas" data-qp="as" id="qAs"><div class="aslog qaslog" id="qAsLog" aria-live="polite"></div><form class="asin" id="qAsForm" autocomplete="off"><textarea id="qAsIn" rows="1" placeholder="비서에게 말하기 · 예) 다음 일정 뭐야, 교수회의 5시로 옮겨, 메일 붙여넣기도 돼요" aria-label="비서에게 말하기"></textarea><button class="btn small" type="button" data-act="assistOpen" title="비서모드 크게 열기">크게</button><button class="btn primary small" type="submit" aria-label="보내기"><span data-ic="send"></span></button></form></div>
+    <div class="qpane qas" data-qp="as" id="qAs"><div class="iqslot" id="qIqBar"></div><div class="aslog qaslog" id="qAsLog" aria-live="polite"></div><form class="asin" id="qAsForm" autocomplete="off"><textarea id="qAsIn" rows="1" placeholder="비서에게 말하기 · 예) 다음 일정 뭐야, 교수회의 5시로 옮겨, 메일 붙여넣기도 돼요" aria-label="비서에게 말하기"></textarea><button class="btn small" type="button" data-act="assistOpen" title="비서모드 크게 열기">크게</button><button class="btn primary small" type="submit" aria-label="보내기"><span data-ic="send"></span></button></form></div>
     <div class="qpane" data-qp="stat" id="qStat"></div>
     <div class="qpane" data-qp="hist" id="qHist"></div>
   </section>
@@ -7250,6 +7261,7 @@ async function asBrief(range) {
     if (nb) { out.push(nb.say); html.push(nb.html); newsIn = true; }
   }
   if (!newsIn) { const nr = newsRemark(); if (nr) out.push(nr); }
+  if (day === t && d.getHours() < 12) { try { const il = iqBriefLine(); if (il) out.push(il); } catch {} }
   asSay(out.join(' '), html.join(''));
   if (AS.autoBrief) { AS.autoBrief = false; setTimeout(() => { if (Math.random() < 0.6) asMaybeAsk(); }, 6000); }
 }
@@ -7504,11 +7516,83 @@ function asToks(text, more) {
   return String(text).replace(/[?？!.,~"“”]/g, ' ').split(/\s+/).map(w => w.replace(/(에서|에는|에|은|는|이|가|을|를|도|랑|와|과|하고|중에|동안|때)$/, ''))
     .filter(w => w.length >= 2 && !/^(출장|여행|중|동안|있는|있어|있나|있지|기간|일정|뭐|뭐야|언제|몇|시|가있는|가서|거기|그때|오늘|내일|모레|이번|다음|주|있을|가|잡힌|무슨|혹시)$/.test(w) && !(more && more.test(w)));
 }
+/* ── 비서 지능: 매일 새벽 Claude가 시험(tests/exam)을 쳐서 iq.json에 남긴 점수 70% + 이 대시보드에서 실제로 쓴 결과 30%.
+   점수를 손으로 정하지 않습니다. 떨어진 날도 그대로 보여 줍니다. */
+const IQ_AB = [['알아듣기', '여러 말투를 알아듣기'], ['정확도', '날짜·시각을 틀리지 않기'], ['실행력', '말로만 말고 처리하기'], ['기억력', '들은 것을 기억하기'], ['눈치', '먼저 챙기기'], ['대화력', '맥락 잇기·되묻기']];
+const IQ_RANKS = [[85, '비서실장'], [70, '수석 비서'], [55, '비서'], [40, '인턴'], [0, '새내기 인턴']];
+const iqRank = v => (IQ_RANKS.find(([m]) => v >= m) || IQ_RANKS[IQ_RANKS.length - 1])[1];
+const iqLv = v => Math.floor((+v || 0) / 10) + 1;
+const IQ = { hist: null, at: 0 };
+async function iqLoad(force) {
+  if (!force && IQ.hist && Date.now() - IQ.at < 3600000) return IQ.hist;
+  try { const j = await (await fetch('iq.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' })).json(); if (j && Array.isArray(j.history)) { IQ.hist = j.history.slice(-60); IQ.at = Date.now(); } } catch {}
+  return IQ.hist || [];
+}
+// how it actually went here in the last 7 days (both devices, since it is all shared)
+function iqUsage() {
+  const since = Date.now() - 7 * 86400000, mine = (AS.log || []).filter(m => m.who === 'me' && m.at > since).length;
+  const ai = lst('aiLog').filter(r => r.mine && Date.parse(r.at) > since).length;
+  const notes = lst('devNotes').filter(x => Date.parse(x.last || x.at) > since), cnt = k => notes.filter(x => x.kind === k).reduce((s, x) => s + (x.n || 1), 0);
+  if (mine < 10) return null;
+  const r = v => Math.max(0, Math.min(100, Math.round(v)));
+  return { n: mine, 알아듣기: r(100 * (1 - ai / mine)), 정확도: r(100 * (1 - (cnt('fix') + cnt('cancel')) / mine)), 대화력: r(100 * (1 - cnt('unclear') / mine)) };
+}
+function iqNow() {
+  const h = IQ.hist || [], last = h[h.length - 1]; if (!last) return null;
+  const u = iqUsage(), sc = {};
+  for (const [a] of IQ_AB) { const e = +(last.score || {})[a] || 0; sc[a] = u && u[a] != null ? Math.round(0.7 * e + 0.3 * u[a]) : e; }
+  const total = Math.round(IQ_AB.reduce((s, [a]) => s + sc[a], 0) / IQ_AB.length);
+  const prev = h.length > 1 ? h[h.length - 2] : null, prevT = prev ? +prev.total : null;
+  return { total, sc, examTotal: +last.total, d: last.d, learned: last.learned || '', delta: prevT == null ? null : +last.total - prevT, prevSc: prev ? prev.score || {} : {}, usage: u, hist: h };
+}
+function iqSpark(h) {
+  const v = h.slice(-14).map(x => +x.total || 0); if (v.length < 2) return '';
+  const lo = Math.min(...v) - 2, hi = Math.max(...v) + 2, W = 300, H = 40, pts = v.map((y, i) => `${Math.round(i * W / (v.length - 1))},${Math.round(H - 3 - (y - lo) / Math.max(1, hi - lo) * (H - 6))}`).join(' ');
+  return `<svg class="iqspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="지난 ${v.length}일 점수 ${v[0]}에서 ${v[v.length - 1]}"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${pts}"/></svg>`;
+}
+const iqDelta = d => d == null || !d ? '' : `<span class="iqd ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</span>`;
+function iqFull(q) {
+  return `<div class="iqfull">${IQ_AB.map(([a, s]) => { const v = q.sc[a], d = q.prevSc[a] != null ? (+(q.hist[q.hist.length - 1].score || {})[a] || 0) - (+q.prevSc[a] || 0) : null;
+    return `<div class="iqrow"><div class="iqlab"><span>${a} <span class="count">${s}</span></span><span>${v}${iqDelta(d)}</span></div><div class="iqtrack"><i style="width:${v}%"></i></div></div>`; }).join('')}
+    ${q.learned ? `<div class="count iqlearn">어젯밤 배운 것: ${esc(q.learned)}</div>` : ''}${iqSpark(q.hist)}
+    <div class="count">시험 ${q.examTotal}점${q.usage ? ` · 지난 7일 실제 사용 ${q.usage.n}번 반영` : ' · 실제 사용은 10번 넘게 쓰면 반영'} · ${esc(q.d || '')} 점검</div></div>`;
+}
+function iqCompact(q) {
+  if (!q) return '';
+  return `<button class="iqbar" type="button" data-act="iqOpen" aria-expanded="${!!UI.iqOpen}" title="비서 지능 — 눌러서 자세히">${ic('spark')}<span>지능 <b>${q.total}</b></span><span class="iqrank">${iqRank(q.total)} · Lv.${iqLv(q.total)}</span>${iqDelta(q.delta)}<span class="iqtrack mini"><i style="width:${q.total}%"></i></span></button>${UI.iqOpen ? iqFull(q) : ''}`;
+}
+function iqRender() {
+  const q = iqNow(); for (const id of ['iqBar', 'qIqBar']) { const el = $(id); if (el) el.innerHTML = iqCompact(q); }
+  if (q) iqPromote(q);
+}
+// promoted: say it once (on whichever device speaks)
+function iqPromote(q) {
+  const r = iqRank(q.examTotal), seen = shGet('iqRank');
+  if (seen === undefined) { shSet('iqRank', r); return; }
+  if (seen === r) return;
+  const up = IQ_RANKS.findIndex(x => x[1] === r) < IQ_RANKS.findIndex(x => x[1] === seen); shSet('iqRank', r);
+  if (up && asInUse()) asNotify(pick('iqUp', [`오늘부터 ${r}예요. 더 잘 챙길게요.`, `승진했어요. 이제 ${r}입니다. 잘 부탁드려요.`, `${r}로 올라갔어요. 어젯밤 공부한 보람이 있네요.`]), '', '비서 승진');
+}
+// for the morning brief: a line only when something changed
+function iqBriefLine() {
+  const q = iqNow(); if (!q || !q.delta || q.d < addDays(todayStr(), -1)) return '';
+  return q.delta > 0 ? `${q.learned ? '어젯밤에 ' + q.learned.split(/[·,]/)[0].trim() + '을 배웠어요. ' : ''}지능이 ${q.delta}점 올라 ${q.examTotal}점이에요.` : `어젯밤 시험에 새 문제가 늘어서 ${-q.delta}점 내려갔어요. 오늘 쓰시는 걸 보고 배울게요.`;
+}
+async function iqShow() {
+  await iqLoad(true); const q = iqNow();
+  if (!q) return asSay('아직 시험을 본 적이 없어요. 내일 새벽 점검 때 첫 시험을 볼게요.');
+  const weak = IQ_AB.map(([a]) => a).sort((a, c) => q.sc[a] - q.sc[c])[0];
+  const lv = iqLv(q.total), lvJ = [2, 4, 5, 9].includes(lv % 10) && lv !== 10 ? '예요' : '이에요';
+  asSay(`지금 ${q.total}점, ${iqRank(q.total)} 레벨 ${lv}${lvJ}.${q.delta ? ` 어제보다 ${Math.abs(q.delta)}점 ${q.delta > 0 ? '올랐어요' : '내려갔어요'}.` : ''} 제일 약한 건 ${weak}이에요.`, `<div class="iqwrap">${iqFull(q)}</div>`);
+}
+setTimeout(() => iqLoad().then(iqRender).catch(() => {}), 2500); setInterval(() => iqLoad().then(iqRender).catch(() => {}), 3600000);
 async function asLocal(text, t, act) {
   const today = todayStr();
   // small talk
   for (const [re, arr] of SMALL) if (re.test(t)) { if (re.source.includes('응|그래') && (AS.pendingQ || asPendingCard())) break; return asSay(pick('small' + re.source.slice(2, 6), arr)), true; }
   if (/^(도움말|뭐할수있|무엇을할수|기능|사용법|명령어)/.test(t)) return asHelp(), true;
+  // 비서 지능
+  if (/(얼마나똑똑|똑똑해|지능|아이큐|iq|네점수|너점수|몇점이야|직급|레벨|성장했|얼마나컸)/i.test(t) && !/(일정|회의|메일)/.test(t)) return await iqShow(), true;
   // someone just calling ('팀장님', '선생님', '자비스야'): answer, don't ask Gemini
   if (/^[가-힣a-z]{1,5}(님|야|아|씨)$/i.test(t.replace(/[.!?~,…]/g, '')) && !/^(내일|오늘|모레|이번|다음|그날|뉴스|루틴|날씨)/.test(t)) return asSay(pick('callYes3', ['네, 말씀하세요.', '네, 부르셨어요?', '네, 듣고 있어요.']), '', true), true;
   // "방금 거 취소": a card still waiting is simply dropped; otherwise the last change is undone, by name
@@ -7867,7 +7951,7 @@ function renderAssist() {
     ${AS.setOpen ? asSettingsHtml() : ''}
     <div class="asmain">
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
-      <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"${esc(wakeList()[0] || '비서야')}" 하고 부르세요</div>
+      <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="iqslot" id="iqBar">${iqCompact(iqNow())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"${esc(wakeList()[0] || '비서야')}" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
       <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['Gemini 기록', '제미나이 기록'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
@@ -9549,6 +9633,7 @@ document.addEventListener('click', async ev0 => {
       }
       case 'ddayEdit': ddayDlg(); return;
       case 'assistOpen': assistOpen(); return;
+      case 'iqOpen': UI.iqOpen = !UI.iqOpen; iqRender(); return;
       case 'assistClose': assistClose(); return;
       case 'asSpeak': LAY.asSpeak = !asSpeakOn(); saveLayout(); if (!asSpeakOn()) speechStop(); renderAssist(); return;
       case 'asChip': asHandle(el.dataset.q); return;
@@ -10548,7 +10633,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
