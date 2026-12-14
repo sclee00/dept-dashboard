@@ -7192,7 +7192,13 @@ async function asBrief(range) {
     if (urg.length) out.push(`챙길 것: ${urg.map(f => `${f.title} (${f.why})`).join(', ')}.`);
     const bn = blNudge(); if (bn) { out.push(bn.say); html.push(bn.html); asSeen('bl:' + t + (d.getHours() < 12 ? 'am' : 'pm'), true); }
   }
-  { const nr = newsRemark(); if (nr) out.push(nr); }
+  // the morning (today's) briefing carries the news in a line or two: only what many outlets carry, or 속보
+  let newsIn = false;
+  if (day === t && asCfg().newsBrief && d.getHours() < 12) {
+    const nb = await Promise.race([newsBriefLine(3), new Promise(r => setTimeout(() => r(null), 5000))]).catch(() => null);
+    if (nb) { out.push(nb.say); html.push(nb.html); newsIn = true; }
+  }
+  if (!newsIn) { const nr = newsRemark(); if (nr) out.push(nr); }
   asSay(out.join(' '), html.join(''));
   if (AS.autoBrief) { AS.autoBrief = false; setTimeout(() => { if (Math.random() < 0.6) asMaybeAsk(); }, 6000); }
 }
@@ -7899,7 +7905,7 @@ function asTick() {
   // wait for the Google calendar to come in (or half a minute) before a briefing, so it is not given without them
   const ready = !['init', 'loading'].includes(G.state) || Date.now() - AS_BOOT > 30000;
   // 아침 브리핑: at the set time, or later the same morning if the dashboard was opened late
-  if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); AS.autoBrief = true; asBrief('today'); if (c.newsBrief) setTimeout(() => asNews(3, true), 6000); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
+  if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); AS.autoBrief = true; asBrief('today'); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
   // 출장이 5일 안에 있으면 하루 한 번 준비할 것
   // Google events seen for the first time: the learnt rules for 중요 / 아이콘
   if (ready && autoRules().some(r => r.col === 'marks' && r.mode !== 'off')) { try { const seen = new Set(JSON.parse(localStorage.getItem('dashRuleSeen') || '[]')); let n = 0; for (const g of (G.events || [])) { const k = gKey(g); if (seen.has(k) || g.date < t) continue; seen.add(k); ruleApply('marks', k); if (++n > 40) break; } localStorage.setItem('dashRuleSeen', JSON.stringify([...seen].slice(-3000))); } catch {} }
@@ -7947,7 +7953,7 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="remindOn" ${c.remindOn ? 'checked' : ''}> 일정 시작 <input type="number" min="1" max="120" data-as-cfg="remindMin" value="${c.remindMin}" style="width:4rem">분 전에 알려 주기</label>
     <label class="chk"><input type="checkbox" data-as-cfg="weekOn" ${c.weekOn ? 'checked' : ''}> 금요일 주간 정리 <input type="time" data-as-cfg="weekAt" value="${c.weekAt}"></label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsOn" ${c.newsOn ? 'checked' : ''}> 속보가 나오면 헤드라인만 알려 주기 (오전 7시~오후 10시)</label>
-    <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑 뒤에 주요 뉴스 3개</label>
+    <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑에 중요한 뉴스 넣기 (여러 언론사가 다루거나 속보인 것, 최대 3개)</label>
     <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "비서야"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
     <label class="chk">매주 Claude 점검용 학습 기록 남길 캘린더 <select class="field" data-learn-cal style="max-width:12rem"><option value="">남기지 않음</option>${(G.cals || []).map(c => `<option value="${esc(c.id)}" ${S.settings.learnCal === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select> <button class="btn small" type="button" data-act="learnNow" title="이번 주 학습 기록을 지금 남기기">지금 남기기</button> <button class="btn small" type="button" data-act="learnCalReload" title="구글 캘린더 목록 다시 불러오기">${ic('refresh')}</button></label>
     <span class="count">일요일 저녁에 한 주 동안 비서에게 한 말·못 한 것·Gemini에 물은 것을 짧게 적어 둡니다. 따로 만든 캘린더(예: "대시보드 학습")를 고르고 구글 캘린더에서 숨겨 두시면 됩니다.</span>
@@ -9208,6 +9214,19 @@ async function asNews(n, quiet) {
   const top = imp.slice(0, n), ord = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
   if (!top.length) return quiet ? null : asSay(pick('newsNone', ['지금은 여러 언론사가 함께 다루는 큰 뉴스나 속보가 없어요.', '조용한 편이에요. 크게 다뤄지는 뉴스나 속보는 없네요.', '지금은 굵직한 뉴스가 없어요. 속보가 나오면 바로 알려 드릴게요.']));
   asSay(`${top.length < n ? '중요한 뉴스만 추렸어요. ' : '주요 뉴스입니다. '}${top.map((x, i) => `${ord[i]}, ${x.brk ? '속보로, ' : ''}${newsHead(x.title)}.`).join(' ')}`, `<div class="trip"><ul class="aslist sug">${top.map(x => `<li><b>${x.brk ? '속보' : x.srcs ? `${x.srcs.size}곳` : ''}</b><span>${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(newsHead(x.title))}</a>` : esc(newsHead(x.title))}${x.srcs && x.srcs.size ? ` <em>${esc([...x.srcs].slice(0, 4).join('·'))}${x.srcs.size > 4 ? ' 외' : ''}</em>` : ''}</span></li>`).join('')}</ul><div class="count">여러 언론사(${NEWS_MIN_OUTLETS}곳 이상)가 함께 다루거나 속보인 것만 골랐어요.</div></div>`);
+}
+// news for the briefing: up to n important stories, said briefly
+async function newsBriefLine(n) {
+  let list = Date.now() - NEWS.at < 30 * 60000 && NEWS.items.length ? NEWS.items : await newsGet(NEWS_TOP);
+  if (!list || !list.length) return null;
+  NEWS.at = Date.now(); NEWS.items = list;
+  const br = await newsGet(NEWS_BREAK).catch(() => null);
+  if (br) list = [...list, ...br.filter(x => Date.now() - x.at < 6 * 3600000).map(x => ({ ...x, brk: /속보|긴급/.test(x.title) }))];
+  const top = newsImportant(list).slice(0, n);
+  if (!top.length) return { say: pick('newsBriefNone', ['뉴스는 조용해요. 크게 다뤄지는 소식은 없어요.', '오늘 아침 뉴스는 특별한 게 없네요.', '굵직한 뉴스는 없어요.']), html: '' };
+  const short = t => { const h = newsHead(t); return h.length > 38 ? h.slice(0, 36).replace(/\s+\S*$/, '') + '…' : h; };
+  const say = pick('newsBriefOpen', ['뉴스도 간단히요.', '오늘 뉴스는요,', '세상 소식은 이 정도예요.', '아침 뉴스 짧게 전해 드릴게요.', '주요 뉴스는요,']) + ' ' + top.map(x => `${x.brk ? '속보로 ' : ''}${short(x.title)}`).join('. ') + '.';
+  return { say, html: `<div class="trip"><b>뉴스</b><ul class="aslist sug">${top.map(x => `<li><b>${x.brk ? '속보' : x.srcs.size + '곳'}</b><span>${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(newsHead(x.title))}</a>` : esc(newsHead(x.title))}</span></li>`).join('')}</ul></div>` };
 }
 // 속보: checked every 10 minutes while the dashboard is open, told once each (7 a.m. – 10 p.m.)
 // a word about the world now and then: a fresh 속보 first, else an economy headline, else the top story
