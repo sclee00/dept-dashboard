@@ -7098,10 +7098,33 @@ function gttsSpeak(text) {
 function gttsRef(off) { let m = document.getElementById('gttsRef'); if (!m) { m = document.createElement('meta'); m.id = 'gttsRef'; m.name = 'referrer'; document.head.appendChild(m); } m.content = off ? 'no-referrer' : 'strict-origin-when-cross-origin'; clearTimeout(gttsRef.t); if (off) gttsRef.t = setTimeout(() => gttsRef(false), 5000); }
 function gttsLoad(s, client) { gttsRef(true); const n = s.length; GTTS.el.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=${client}&tl=ko&total=1&idx=0&textlen=${n}&ttsspeed=${Math.min(1, +LAY.asRate || 1)}&q=${encodeURIComponent(s)}`; GTTS.el.play().catch(() => {}); }
 function gttsNext() { const s = GTTS.q.shift(); if (!s || !GTTS.el) return; GTTS.cur = s; GTTS.retry = false; gttsLoad(s, GTTS.client || 'tw-ob'); }
-function gttsStop() { GTTS.q = []; if (GTTS.el) try { GTTS.el.pause(); } catch {} }
-function asSpeakText(t, force) {
+function gttsStop() { GTTS.q = []; if (GTTS.el) try { GTTS.el.pause(); } catch {} edgeStop(); }
+/* 엣지 목소리 (윈도우 프로그램 1.3.0+): the program fetches SunHi / InJoon from Edge's read-aloud service and hands back an MP3.
+   Pieces of about 250 characters; the next is asked for while one plays. If it fails, the rest is read with the Windows voice. */
+const EDGE_VOICES = [['ko-KR-SunHiNeural', 'SunHi · 엣지 여성'], ['ko-KR-InJoonNeural', 'InJoon · 엣지 남성']];
+const edgeOK = () => typeof window.hostTTS === 'function';
+const EDGE = { el: null, q: [], wait: {}, n: 0, gen: 0 };
+window.__hostTTSDone = (id, b64, err) => { const f = EDGE.wait[id]; delete EDGE.wait[id]; if (f) f(b64 ? 'data:audio/mpeg;base64,' + b64 : '', err); };
+function edgeAsk(text, voice) { return new Promise(res => { const id = 'tts' + (++EDGE.n); EDGE.wait[id] = (u, e) => res({ u, e }); setTimeout(() => { if (EDGE.wait[id]) { delete EDGE.wait[id]; res({ u: '', e: 'timeout' }); } }, 25000);
+  try { window.hostTTS(id, text, voice, Math.round(((+LAY.asRate || 1) - 1) * 100)); } catch (e) { delete EDGE.wait[id]; res({ u: '', e: String(e) }); } }); }
+function edgeStop() { EDGE.gen++; EDGE.q = []; if (EDGE.el) try { EDGE.el.pause(); } catch {} }
+async function edgeSpeak(text, voice) {
+  edgeStop(); const gen = EDGE.gen;
+  const parts = []; for (const s of (String(text).match(/[^.?!。]+[.?!。]?/g) || [text]).map(x => x.trim()).filter(Boolean)) { const last = parts[parts.length - 1]; if (last && last.length + s.length < 250) parts[parts.length - 1] = last + ' ' + s; else parts.push(s.slice(0, 600)); }
+  if (!EDGE.el) EDGE.el = new Audio();
+  let next = parts.length ? edgeAsk(parts[0], voice) : null;
+  for (let i = 0; i < parts.length; i++) {
+    const r = await next; if (gen !== EDGE.gen) return;
+    next = i + 1 < parts.length ? edgeAsk(parts[i + 1], voice) : null;
+    if (!r.u) { devNoteAdd('엣지 목소리 실패: ' + String(r.e || '').slice(0, 120), 'error'); if (!edgeSpeak.warned) { edgeSpeak.warned = true; toast('엣지 목소리를 받아 오지 못해 윈도우 목소리로 읽습니다.'); } return asSpeakText(parts.slice(i).join(' '), true, true); }
+    await new Promise(done => { EDGE.el.onended = EDGE.el.onerror = done; EDGE.el.src = r.u; EDGE.el.play().catch(done); });
+    if (gen !== EDGE.gen) return;
+  }
+}
+function asSpeakText(t, force, plain) {
   if (!asSpeakOn() && !force) return;
   gttsStop();
+  if (!plain && /^edge:/.test(LAY.asVoice || '') && edgeOK()) { try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} return edgeSpeak(String(t).replace(/[✓✕⊘★·•]/g, ' ').replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => `${+h < 12 ? '오전' : '오후'} ${(+h % 12) || 12}시${+mi ? ' ' + +mi + '분' : ''}`).slice(0, 2400), LAY.asVoice.slice(5)); }
   if (LAY.asVoice === 'gtts' && gttsOK()) { try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} return gttsSpeak(String(t).replace(/[✓✕⊘★·•]/g, ' ').replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => `${+h < 12 ? '오전' : '오후'} ${(+h % 12) || 12}시${+mi ? ' ' + +mi + '분' : ''}`).slice(0, 2400)); }
   if (!window.speechSynthesis) return;
   try {
@@ -7116,10 +7139,10 @@ try { speechSynthesis.onvoiceschanged = () => { if ($('asSet')) renderAssist(); 
 function asVoiceHtml() {
   const vs = asVoices().sort((a, b) => voiceScore(b) - voiceScore(a)), cur = asVoice();
   if (!vs.length) asVoiceWake();
-  return `<div class="asvoice"><label>목소리 <select data-as-voice><option value="" ${!LAY.asVoice ? 'selected' : ''}>${isIOS() ? '아이폰 설정의 한국어 음성' : '기기 기본 한국어 음성'}</option>${gttsOK() ? `<option value="gtts" ${LAY.asVoice === 'gtts' ? 'selected' : ''}>구글 음성 (인터넷 필요)</option>` : ''}${vs.length ? vs.map(v => `<option value="${esc(voiceId(v))}" ${LAY.asVoice !== 'gtts' && cur && voiceId(cur) === voiceId(v) ? 'selected' : ''}>${esc(v.name)}${voiceTier(v) ? ' · ' + voiceTier(v) : ''}${voiceScore(v) >= 30 ? ' ★' : ''}</option>`).join('') : ''}</select></label>
+  return `<div class="asvoice"><label>목소리 <select data-as-voice><option value="" ${!LAY.asVoice ? 'selected' : ''}>${isIOS() ? '아이폰 설정의 한국어 음성' : '기기 기본 한국어 음성'}</option>${edgeOK() ? EDGE_VOICES.map(([k, l]) => `<option value="edge:${k}" ${LAY.asVoice === 'edge:' + k ? 'selected' : ''}>${l} (인터넷 필요) ★</option>`).join('') : ''}${gttsOK() ? `<option value="gtts" ${LAY.asVoice === 'gtts' ? 'selected' : ''}>구글 음성 (인터넷 필요)</option>` : ''}${vs.length ? vs.map(v => `<option value="${esc(voiceId(v))}" ${LAY.asVoice !== 'gtts' && !/^edge:/.test(LAY.asVoice || '') && cur && voiceId(cur) === voiceId(v) ? 'selected' : ''}>${esc(v.name)}${voiceTier(v) ? ' · ' + voiceTier(v) : ''}${voiceScore(v) >= 30 ? ' ★' : ''}</option>`).join('') : ''}</select></label>
     <label>빠르기 <input type="range" min="0.8" max="1.3" step="0.05" value="${+LAY.asRate || 1}" data-as-rate></label>
     <button class="btn small" type="button" data-act="asVoiceTry">${ic('sound')}들어 보기</button>
-    <span class="count">★는 사람 목소리에 가까운 것입니다. ${isIOS() ? '아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 "유나(프리미엄)"을 내려받아 고르세요. 목록이 비어 있어도 "아이폰 설정의 한국어 음성"을 고르면 그 목소리로 말합니다.' : window.__dashHost ? '윈도우 프로그램에는 윈도우 기본 목소리(Heami)만 있어서 "구글 음성"도 고를 수 있게 해 두었습니다(인터넷 필요). 엣지(Edge)로 열면 "SunHi Online (Natural)" 같은 사람 같은 목소리도 쓸 수 있습니다.' : /Edg\//.test(navigator.userAgent) ? '엣지의 "Online (Natural)" 목소리가 가장 자연스럽습니다.' : '엣지(Edge)로 열면 "SunHi Online (Natural)" 같은 더 자연스러운 목소리를 쓸 수 있습니다.'}</span></div>`;
+    <span class="count">★는 사람 목소리에 가까운 것입니다. ${isIOS() ? '아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 "유나(프리미엄)"을 내려받아 고르세요. 목록이 비어 있어도 "아이폰 설정의 한국어 음성"을 고르면 그 목소리로 말합니다.' : window.__dashHost ? (edgeOK() ? '윈도우 프로그램에서는 엣지 목소리(SunHi·InJoon)와 구글 음성을 프로그램이 받아 와서 읽습니다(인터넷 필요).' : '윈도우 프로그램에는 윈도우 기본 목소리(Heami)만 있어서 "구글 음성"도 고를 수 있게 해 두었습니다(인터넷 필요). 프로그램을 1.3.0으로 새로 설치하면 엣지 목소리(SunHi·InJoon)도 고를 수 있습니다.') : /Edg\//.test(navigator.userAgent) ? '엣지의 "Online (Natural)" 목소리가 가장 자연스럽습니다.' : '엣지(Edge)로 열면 "SunHi Online (Natural)" 같은 더 자연스러운 목소리를 쓸 수 있습니다.'}</span></div>`;
 }
 function asSay(text, html, speak) {
   AS.log.push({ who: 'ai', text, html: html || '', at: Date.now() });
