@@ -7236,15 +7236,40 @@ function asRenderLog() {
     + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asbusy"><span class="asdots"><i></i><i></i><i></i></span>${AIQ.jobs.size ? (['Gemini에게 잠깐 물어보고 있어요. 조금만 기다려 주세요.', '잠시만요, Gemini한테 확인하고 있어요.', '물어보는 중이에요. 그동안 다른 거 하셔도 돼요.', 'Gemini 답을 기다리고 있어요.'][Math.floor(Date.now() / 60000) % 4]) : ''}</span></div></div>` : '');
   box.scrollTop = box.scrollHeight;
 }
+const DUE_RE = /마감|제출|기한|deadline|due\b/i;
+// deadlines and to-dos for a day ("오늘 일정" must not leave them out): due that day (today: also overdue), and for today the ones coming in 3 days
+function asDues(day) {
+  const t = todayStr(), out = { now: [], soon: [] }, seen = new Set(), add = (arr, x) => { const k = x.title.replace(/\s+/g, ''); if (seen.has(k)) return; seen.add(k); arr.push(x); };
+  for (const x of S.tasks.filter(x => !x.done && isDate(x.due))) {
+    const n = diff(x.due);
+    if (x.due === day || (day === t && x.due < t)) add(out.now, { title: stripSt(x.title), kind: '할 일', n, late: x.due < t });
+    else if (day === t && n > 0 && n <= 3) add(out.soon, { title: stripSt(x.title), kind: '할 일', n });
+  }
+  for (const x of ddayList()) { const n = diff(x.date); if (x.date === day) add(out.now, { title: x.title, kind: '디데이', n }); else if (day === t && n > 0 && n <= 3) add(out.soon, { title: x.title, kind: '디데이', n }); }
+  if (day === t) for (let i = 1; i <= 3; i++) { const d = addDays(t, i);
+    for (const e of expandEvents()) if (e.date === d && !offE(e) && (e.kind === '마감' || DUE_RE.test(e.title))) add(out.soon, { title: stripSt(e.title), kind: '마감', n: i });
+    for (const g of [...gAllDayOn(d), ...gOn(d)]) if (!offG(g) && DUE_RE.test(g.title)) add(out.soon, { title: stripSt(g.title), kind: '마감', n: i }); }
+  return out;
+}
+// one sentence and a small list for the deadlines / to-dos of a day
+function asDuesSay(day, rows) {
+  const { now, soon } = asDues(day), inList = new Set((rows || []).map(x => x.title.replace(/\s+/g, '')));
+  const nowX = now.filter(x => !inList.has(x.title.replace(/\s+/g, ''))), soonX = soon.filter(x => !inList.has(x.title.replace(/\s+/g, ''))).sort((a, b) => a.n - b.n);
+  const say = [];
+  if (nowX.length) say.push(`${day === todayStr() ? '오늘까지' : dayLab(day) + '까지'} 할 것도 ${nowX.length}개 있어요. ${nowX.slice(0, 5).map(x => `${sayTitle(x.title)}${x.late ? '(기한 지남)' : ''}`).join(', ')}.`);
+  if (soonX.length) say.push(`곧 마감: ${soonX.slice(0, 4).map(x => `${sayTitle(x.title)} ${x.n === 1 ? '내일' : x.n === 2 ? '모레' : 'D-' + x.n}`).join(', ')}.`);
+  const html = nowX.length || soonX.length ? `<ul class="aslist">${[...nowX.map(x => `<li><b>${x.late ? '지남' : '오늘까지'}</b><span>${esc(x.title)} <em>${x.kind}</em></span></li>`), ...soonX.map(x => `<li><b>${x.n === 1 ? '내일' : x.n === 2 ? '모레' : 'D-' + x.n}</b><span>${esc(x.title)} <em>${x.kind}</em></span></li>`)].join('')}</ul>` : '';
+  return { say: say.join(' '), html, n: nowX.length + soonX.length };
+}
 function asDayList(day, remainingOnly) {
   const nm = new Date().getHours() * 60 + new Date().getMinutes(), t = todayStr();
-  const evs = expandEvents().filter(e => e.date === day && !offE(e) && (day !== t || !remainingOnly || toMin(e.time) == null || evEnd(e) > nm)).map(e => ({ s: toMin(e.time) ?? -1, title: stripSt(e.title), imp: impOfEvent(e) === 'high' }));
-  const gs = [...gAllDayOn(day), ...gOn(day)].filter(g => !offG(g) && (day !== t || !remainingOnly || g.allDay || g.e > nm)).map(g => ({ s: g.allDay ? -1 : g.s, title: stripSt(g.title), imp: impOfG(g) === 'high' }));
+  const evs = expandEvents().filter(e => e.date === day && !offE(e) && (day !== t || !remainingOnly || toMin(e.time) == null || evEnd(e) > nm)).map(e => ({ s: toMin(e.time) ?? -1, title: stripSt(e.title), imp: impOfEvent(e) === 'high', due: e.kind === '마감' || DUE_RE.test(e.title) }));
+  const gs = [...gAllDayOn(day), ...gOn(day)].filter(g => !offG(g) && (day !== t || !remainingOnly || g.allDay || g.e > nm)).map(g => ({ s: g.allDay ? -1 : g.s, title: stripSt(g.title), imp: impOfG(g) === 'high', due: DUE_RE.test(g.title) }));
   const seen = new Set();
   return [...evs, ...gs].filter(x => { const k = x.s + '|' + x.title.replace(/\s+/g, ''); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.s - b.s);
 }
-const asLine = x => `${x.s < 0 ? '종일' : (x.s < 720 ? '오전 ' : '오후 ') + ((Math.floor(x.s / 60) % 12) || 12) + '시' + (x.s % 60 ? ' ' + x.s % 60 + '분' : '')} ${sayTitle(x.title)}${x.imp ? ', 중요' : ''}`;
-function asListHtml(rows) { return rows.length ? `<ul class="aslist">${rows.map(x => `<li><b>${x.s < 0 ? '종일' : fromMin(x.s)}</b><span>${esc(x.title)}${x.imp ? ' <em>중요</em>' : ''}</span></li>`).join('')}</ul>` : ''; }
+const asLine = x => `${x.s < 0 ? (x.due ? '마감' : '종일') : (x.s < 720 ? '오전 ' : '오후 ') + ((Math.floor(x.s / 60) % 12) || 12) + '시' + (x.s % 60 ? ' ' + x.s % 60 + '분' : '')} ${sayTitle(x.title)}${x.imp ? ', 중요' : ''}`;
+function asListHtml(rows) { return rows.length ? `<ul class="aslist">${rows.map(x => `<li><b>${x.s < 0 ? (x.due ? '마감' : '종일') : fromMin(x.s)}</b><span>${esc(x.title)}${x.imp ? ' <em>중요</em>' : ''}</span></li>`).join('')}</ul>` : ''; }
 async function asBrief(range) {
   setTimeout(sayLearn, 3000);
   const t = todayStr(), d = new Date(), out = [], html = [];
@@ -7911,13 +7936,13 @@ async function asLocal(text, t, act) {
     const lab = d ? dayLab(d) : wk === 'week' ? '이번 주' : wk === 'next' ? '다음 주' : '오늘';
     return asSay(parts.length ? `${lab}${part ? (part[0] === 0 ? ' 오전' : part[0] === 720 ? ' 오후' : ' 저녁') : ''}에 비는 시간이에요. ${parts.slice(0, 4).join('. ')}.` : `${lab}${part ? (part[0] === 0 ? ' 오전' : part[0] === 720 ? ' 오후' : ' 저녁') : ''}에는 비는 시간이 없어요.`, html.join('')), true;
   }
-  if (/^(오늘|내일|모레|글피|그날|[월화수목금토일]요일|다음주[월화수목금토일]요일|\d{1,2}월\d{1,2}일)(은|는|엔|에는)?[?？]?$/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === today).filter(x => !travelKind(x.title)); asCtxSet({ day: d, title: '' }); return asSay(rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`, asListHtml(rows)), true; } }
+  if (/^(오늘|내일|모레|글피|그날|[월화수목금토일]요일|다음주[월화수목금토일]요일|\d{1,2}월\d{1,2}일)(은|는|엔|에는)?[?？]?$/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === today).filter(x => !travelKind(x.title)); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html), true; } }
   // a plain list for "오늘 일정", "내일 뭐 있어" (the full briefing is for "브리핑")
   if (!act && !/브리핑/.test(t) && /(일정|스케줄|뭐있|뭐해|무슨일)/.test(t) && !/이번주|다음주|주간|빈/.test(t)) {
     if (partOf(t)) return asDaysSay([dayOf(text) || today], '', partOf(t)), true;
     const d = dayOf(text) || today, rows = asDayList(d, d === today).filter(x => !travelKind(x.title));
     asCtxSet({ day: d, title: '' });
-    return asSay(rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`, asListHtml(rows)), true;
+    { const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html), true; }
   }
   return false;
 }
