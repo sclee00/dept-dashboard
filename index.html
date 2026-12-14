@@ -7966,7 +7966,43 @@ function asWeekly(next) {
   if (left.length && !next) parts.push(`남은 일: ${left.map(f => f.title).join(', ')}.`);
   return { text: parts.join(' '), html: html.join('') };
 }
+/* one assistant, one voice: the device I am using now speaks; the other only shows the same conversation.
+   Using a device (click, key, touch, coming back to it) makes it the one; the other speaks up again
+   only when I have left the first alone for 30 minutes (or it is the only one open). */
+const AS_USE_MIN = 30;
+function asUseMark(force) {
+  const me = devName(), a = shGet('asActive') || {};
+  if (!force && a.dev === me && Date.now() - (+a.at || 0) < 5 * 60000) return;
+  shSet('asActive', { dev: me, at: Date.now() });
+}
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { try { asUseMark(); } catch {} }, { capture: true, passive: true }));
+addEventListener('focus', () => { try { asUseMark(); } catch {} });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) try { asUseMark(); } catch {} });
+/* same place: when the iPhone is on the same network as the PC (the first two numbers of the internet address match)
+   and the PC dashboard is on, only the PC speaks. Only those two numbers are kept, never the whole address. */
+const NET = { pre: '', at: 0 };
+async function netCheck() {
+  if (Date.now() - NET.at < 5 * 60000 || document.hidden) return;
+  NET.at = Date.now();
+  try { const c = new AbortController(), t = setTimeout(() => c.abort(), 5000); const j = await (await fetch('https://api.ipify.org?format=json', { signal: c.signal, cache: 'no-store' })).json(); clearTimeout(t);
+    const m = String(j.ip || '').match(/^(\d+)\.(\d+)\./); NET.pre = m ? m[1] + '.' + m[2] : ''; } catch { NET.pre = ''; }
+  if (NET.pre) shSet('net:' + devName(), { p: NET.pre, at: Date.now() });
+}
+setTimeout(() => netCheck().catch(() => {}), 3000); setInterval(() => netCheck().catch(() => {}), 60000);
+// with the PC: same network as the PC, and the PC was on in the last 15 minutes (the PC checks every 5)
+function asNearPc() {
+  if (devName() === 'PC' || !NET.pre) return false;
+  const pc = shGet('net:PC'); return !!(pc && pc.p === NET.pre && Date.now() - (+pc.at || 0) < 15 * 60000);
+}
+// is this the device that should speak? (min: how long the other device counts as in use)
+function asInUse(min) {
+  if (asNearPc()) return false;                   // the iPhone next to the PC: the PC speaks
+  if (devName() === 'PC' && NET.pre) { if (lst('asKV').some(x => /^net:/.test(x.k) && x.k !== 'net:PC' && x.v && x.v.p === NET.pre && Date.now() - (+x.v.at || 0) < 30 * 60000)) return true; }
+  const a = shGet('asActive'); if (!a || !a.dev || a.dev === devName()) return true;
+  return Date.now() - (+a.at || 0) > (min || AS_USE_MIN) * 60000;
+}
 function asTick() {
+  if (!asInUse()) return;   // the other device is the one in use: it tells me, this one just shows it
   const c = asCfg(), now = new Date(), t = todayStr(), hm = fromMin(now.getHours() * 60 + now.getMinutes()), nm = now.getHours() * 60 + now.getMinutes();
   if (!S || !S.events) return;
   // wait for the Google calendar to come in (or half a minute) before a briefing, so it is not given without them
@@ -8077,6 +8113,7 @@ function asWakeStart() {
     for (let k = e.resultIndex; k < e.results.length; k++) {
       const tx = e.results[k][0].transcript, flat = tx.replace(/\s+/g, '');
       const wr = wakeRe(); if (!wr.flat.test(flat)) continue;
+      if (!asInUse(3)) continue;   // I am at the other device: let that one answer
       if (!e.results[k].isFinal) { const o = $('asOrb'); if (o) o.classList.add('listen'); continue; }
       const rest = tx.replace(wr.spaced, '').trim();
       AS.wakeNext = rest.length > 2 ? 'say:' + rest : 'mic';
@@ -10511,7 +10548,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
