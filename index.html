@@ -7954,7 +7954,7 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="weekOn" ${c.weekOn ? 'checked' : ''}> 금요일 주간 정리 <input type="time" data-as-cfg="weekAt" value="${c.weekAt}"></label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsOn" ${c.newsOn ? 'checked' : ''}> 속보가 나오면 헤드라인만 알려 주기 (오전 7시~오후 10시)</label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑에 중요한 뉴스 넣기 (여러 언론사가 다루거나 속보인 것, 최대 3개)</label>
-    <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "${esc(wakeList()[0] || '비서야')}"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
+    ${window.__dashHost ? `<div class="row"><span class="count">데스크탑 앱에서는 <b>${esc((typeof window.hostCallKey === 'function' && AS.callKey) || 'Ctrl+Alt+Space')}</b>를 누르면 어느 화면에서든 비서가 "네" 하고, 윈도우 받아쓰기로 말씀을 받아 바로 처리합니다. (프로그램 안에서는 말로 부르기가 되지 않습니다)</span></div>` : `<label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "${esc(wakeList()[0] || '비서야')}"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>`}
     <label class="dlask" style="margin-left:1.6rem">부르는 말 (여러 개면 쉼표로) <input class="field" data-as-cfg="wakeWords" value="${esc(c.wakeWords || '비서야')}" placeholder="비서야, 자비스, 헤이 비서" style="max-width:16rem"></label>
     <label class="chk">매주 Claude 점검용 학습 기록 남길 캘린더 <select class="field" data-learn-cal style="max-width:12rem"><option value="">남기지 않음</option>${(G.cals || []).map(c => `<option value="${esc(c.id)}" ${S.settings.learnCal === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select> <button class="btn small" type="button" data-act="learnNow" title="이번 주 학습 기록을 지금 남기기">지금 남기기</button> <button class="btn small" type="button" data-act="learnCalReload" title="구글 캘린더 목록 다시 불러오기">${ic('refresh')}</button></label>
     <span class="count">일요일 저녁에 한 주 동안 비서에게 한 말·못 한 것·Gemini에 물은 것을 짧게 적어 둡니다. 따로 만든 캘린더(예: "대시보드 학습")를 고르고 구글 캘린더에서 숨겨 두시면 됩니다.</span>
@@ -7972,6 +7972,26 @@ document.addEventListener('change', e => {
   LAY.asCfg = { ...(LAY.asCfg || {}), [k]: v }; saveLayout();
   if (k === 'wake') { if (v) asWakeStart(); else asWakeStop(); }
   if (k === 'wakeWords') { asWakeStop(); setTimeout(asWakeStart, 300); const tip = $('asWakeTip'); if (tip) tip.textContent = `"${wakeList()[0]}" 하고 부르세요`; toast(`이제 ${wakeList().map(w => `"${w}"`).join(', ')}라고 부르면 대답합니다.`); }
+});
+/* 데스크탑 앱 (Windows 프로그램): the page cannot listen for a call word there, so the program gives a key —
+   Ctrl+Alt+Space from anywhere: the window comes forward, the assistant answers "네", and Windows voice typing
+   (Win+H) starts in its input; what is said is sent by itself once the words stop coming (1.6 s). */
+if (typeof window.hostCallKey === 'function') setTimeout(() => { try { Promise.resolve(window.hostCallKey()).then(k => { AS.callKey = k || ''; }); } catch {} }, 2000);
+window.__hostCall = () => {
+  const mini = !AS.open && UI.qtab === 'as' && $('qAsIn');
+  if (!AS.open && !mini) assistOpen();
+  speechStop(); asSpeakText(pick('callYes', ['네', '네, 말씀하세요', '네, 듣고 있어요']), true);
+  setTimeout(() => {
+    const i = $(AS.open ? 'asIn' : 'qAsIn'); if (!i) return;
+    i.value = ''; i.focus(); AS.dictating = { id: i.id, at: Date.now() };
+    if (typeof window.hostDictate === 'function') window.hostDictate();
+  }, 1100);
+};
+document.addEventListener('input', e => {
+  const d = AS.dictating; if (!d || e.target.id !== d.id) return;
+  if (Date.now() - d.at > 60000) { AS.dictating = null; return; }
+  clearTimeout(d.t);
+  d.t = setTimeout(() => { const i = $(d.id); AS.dictating = null; if (!i || !i.value.trim()) return; const f = i.closest('form'); if (f) f.requestSubmit(); }, 1600);
 });
 // wake word: a quiet recogniser that only listens for the call words (설정: "비서야" by default) while 비서모드 is open
 // call words → a loose pattern: spaces ignored, and the usual mishearings of a final 야/아 accepted
