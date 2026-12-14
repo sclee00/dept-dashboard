@@ -7089,10 +7089,15 @@ const gttsOK = () => !isIOS() && (!!window.__dashHost || asVoices().length <= 1)
 const GTTS = { q: [], el: null };
 function gttsSpeak(text) {
   GTTS.q = (String(text).match(/[^.?!。]+[.?!。]?/g) || [text]).map(x => x.trim()).filter(Boolean).flatMap(x => x.length > 180 ? x.match(/.{1,180}(\s|$)/g) : [x]);
-  if (!GTTS.el) { GTTS.el = new Audio(); GTTS.el.onended = gttsNext; GTTS.el.onerror = () => { GTTS.q = []; toast('구글 음성을 불러오지 못했습니다. 인터넷 연결을 확인하거나 목소리를 기기 음성으로 바꿔 주세요.'); }; }
+  if (!GTTS.el) { GTTS.el = new Audio(); GTTS.el.onended = gttsNext; GTTS.el.onloadeddata = () => gttsRef(false);
+    // Google refuses the sound when the request names the page it came from; the other client name is tried once more
+    GTTS.el.onerror = () => { gttsRef(false); if (GTTS.cur && !GTTS.retry) { GTTS.retry = true; GTTS.client = GTTS.client === 'gtx' ? 'tw-ob' : 'gtx'; return gttsLoad(GTTS.cur, GTTS.client); } GTTS.q = []; devNoteAdd('구글 음성 재생 실패 (' + (window.__dashHost ? '윈도우 프로그램' : navigator.userAgent.slice(0, 60)) + ')', 'error'); toast('구글 음성을 불러오지 못했습니다. 인터넷 연결을 확인하거나 목소리를 기기 음성으로 바꿔 주세요.'); }; }
   GTTS.el.pause(); gttsNext();
 }
-function gttsNext() { const s = GTTS.q.shift(); if (!s || !GTTS.el) return; GTTS.el.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&ttsspeed=${Math.min(1, +LAY.asRate || 1)}&q=${encodeURIComponent(s)}`; GTTS.el.play().catch(() => {}); }
+// the page's referrer policy is switched off only while a sound file is being asked for
+function gttsRef(off) { let m = document.getElementById('gttsRef'); if (!m) { m = document.createElement('meta'); m.id = 'gttsRef'; m.name = 'referrer'; document.head.appendChild(m); } m.content = off ? 'no-referrer' : 'strict-origin-when-cross-origin'; clearTimeout(gttsRef.t); if (off) gttsRef.t = setTimeout(() => gttsRef(false), 5000); }
+function gttsLoad(s, client) { gttsRef(true); const n = s.length; GTTS.el.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=${client}&tl=ko&total=1&idx=0&textlen=${n}&ttsspeed=${Math.min(1, +LAY.asRate || 1)}&q=${encodeURIComponent(s)}`; GTTS.el.play().catch(() => {}); }
+function gttsNext() { const s = GTTS.q.shift(); if (!s || !GTTS.el) return; GTTS.cur = s; GTTS.retry = false; gttsLoad(s, GTTS.client || 'tw-ob'); }
 function gttsStop() { GTTS.q = []; if (GTTS.el) try { GTTS.el.pause(); } catch {} }
 function asSpeakText(t, force) {
   if (!asSpeakOn() && !force) return;
