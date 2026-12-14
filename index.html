@@ -123,6 +123,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .asmain{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;max-width:52rem;width:100%;margin:0 auto;gap:.6rem;padding-bottom:.8rem}
 .asorb{width:5.5rem;height:5.5rem;border-radius:50%;flex:none;margin-top:.4rem;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent) 45%,color-mix(in srgb,var(--accent) 35%,var(--bg)));box-shadow:0 0 40px color-mix(in srgb,var(--accent) 35%,transparent);animation:asbreathe 4s ease-in-out infinite}
 .asorb.listen{animation:aspulse 1s ease-in-out infinite}
+.asstop{position:fixed;right:1rem;bottom:1rem;z-index:60;border:0;border-radius:999px;padding:.7rem 1.1rem;font:inherit;font-weight:700;background:#D23B3B;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;touch-action:manipulation}.asstop[hidden]{display:none}
 @keyframes asbreathe{50%{transform:scale(1.05);box-shadow:0 0 55px color-mix(in srgb,var(--accent) 45%,transparent)}}
 @keyframes aspulse{50%{transform:scale(1.14);box-shadow:0 0 70px color-mix(in srgb,var(--accent) 65%,transparent)}}
 @media (prefers-reduced-motion:reduce){.asorb,.asorb.listen{animation:none}}
@@ -1298,6 +1299,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
 <div id="sheetRoot"></div>
 <div id="dlgRoot"></div>
 <div class="toast" id="toast" hidden></div>
+<button class="asstop" id="asStop" type="button" hidden aria-label="말 멈추기">■ 말 멈추기</button>
 
 <script>
 (() => {
@@ -2154,6 +2156,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) verC
 const HOME_DEST = /인천|김포|서울|incheon|gimpo|seoul|광명|용산|수서|\bicn\b|\bgmp\b/i;
 function travelKind(title) {
   const t = String(title || '').replace(/^\s*(?:\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])️?\s*/, '');
+  // "호텔취소기한", "항공권 예약", "출장준비": a thing to do about the trip, not the travel itself
+  if (/준비|신청|정산|품의|서류|복명|취소|기한|마감|반납|결재|예약|예매|환불/.test(t)) return null;
   if (/stay at|호텔|hotel|숙소|숙박|airbnb|에어비앤비|체크인|체크아웃|check-?in|check-?out/i.test(t)) return 'stay';
   if (!/flight|항공|비행|\b(OZ|KE|LJ|7C|TW|ZE|BX|RS|JL|NH|UA|DL|AA|CX|SQ|TG|VN|CI|BR|AF|LH|BA|KL|QR|EK|TK)\s?\d{2,4}\b|→|->|ktx|srt|기차|열차|train\b/i.test(t)) return null;
   const m = t.match(/(?:\bto\s+|→\s*|->\s*)([^()]+)/i);
@@ -7159,13 +7163,27 @@ async function vpCheck(force) {
   return VP.ok;
 }
 setTimeout(() => vpCheck(true), 2500);
-function speechStop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } }
+function speechStop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } stopBtnShow(false); }
+// "말하고 있을 때 멈출 수 있는 버튼" (이장님 요구사항): a button while speaking; "그만"·"멈춰"도 같음
+const STOPB = { timer: 0, since: 0 };
+function stopBtnShow(on) {
+  const b = $('asStop'); if (!b) return; clearInterval(STOPB.timer); b.hidden = !on; if (!on) return;
+  if (!b.dataset.bound) { b.dataset.bound = '1'; b.addEventListener('click', () => speechStop()); }
+  STOPB.since = Date.now();
+  STOPB.timer = setInterval(async () => {
+    if (Date.now() - STOPB.since < 1500) return;   // the voice program queues first
+    let busy = false;
+    try { busy = !!(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)); } catch {}
+    if (!busy && VP.used) { try { busy = !!(await vpCall('/status')).speaking; } catch {} }
+    if (!busy || Date.now() - STOPB.since > 10 * 60000) stopBtnShow(false);
+  }, 800);
+}
 function asSpeakText(t, force, plain) {
   if (!asSpeakOn() && !force) return;
   speechStop();
   const text = String(t).replace(/[✓✕⊘★·•]/g, ' ').replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => `${+h < 12 ? '오전' : '오후'} ${(+h % 12) || 12}시${+mi ? ' ' + +mi + '분' : ''}`).slice(0, 2400);
   if (!plain && /^vp:/.test(LAY.asVoice || '') && vpPC()) {
-    VP.used = true;
+    VP.used = true; stopBtnShow(true);
     return vpCall('/speak', { text, voice: LAY.asVoice.slice(3), rate: Math.round(((+LAY.asRate || 1) - 1) * 100), from: '업무대시보드' })
       .catch(() => { VP.used = false; VP.ok = false; if (!asSpeakText.warned) { asSpeakText.warned = true; toast('음성 프로그램이 꺼져 있어서 기기 목소리로 읽습니다.'); } asSpeakText(t, true, true); });
   }
@@ -7174,6 +7192,7 @@ function asSpeakText(t, force, plain) {
     // sentence by sentence: long speech otherwise stops halfway in some browsers
     const parts = text.match(/[^.?!。]+[.?!。]?/g) || [text], v = asVoice();
     for (const p of parts) { const s = p.trim(); if (!s) continue; const u = new SpeechSynthesisUtterance(s); u.lang = v ? v.lang : 'ko-KR'; if (v) u.voice = v; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; speechSynthesis.speak(u); }
+    stopBtnShow(true);
   } catch {}
 }
 // any part of the dashboard (mail or news summaries…) reads through here
@@ -7268,7 +7287,7 @@ function asDayList(day, remainingOnly) {
   const seen = new Set();
   return [...evs, ...gs].filter(x => { const k = x.s + '|' + x.title.replace(/\s+/g, ''); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.s - b.s);
 }
-const asLine = x => `${x.s < 0 ? (x.due ? '마감' : '종일') : (x.s < 720 ? '오전 ' : '오후 ') + ((Math.floor(x.s / 60) % 12) || 12) + '시' + (x.s % 60 ? ' ' + x.s % 60 + '분' : '')} ${sayTitle(x.title)}${x.imp ? ', 중요' : ''}`;
+const asLine = x => `${x.s < 0 ? (x.due ? '마감' : '종일') : (x.s < 720 ? '오전 ' : x.s < 780 ? '낮 ' : '오후 ') + ((Math.floor(x.s / 60) % 12) || 12) + '시' + (x.s % 60 ? ' ' + x.s % 60 + '분' : '')} ${sayTitle(x.title)}${x.imp ? ', 중요' : ''}`;
 function asListHtml(rows) { return rows.length ? `<ul class="aslist">${rows.map(x => `<li><b>${x.s < 0 ? (x.due ? '마감' : '종일') : fromMin(x.s)}</b><span>${esc(x.title)}${x.imp ? ' <em>중요</em>' : ''}</span></li>`).join('')}</ul>` : ''; }
 async function asBrief(range) {
   setTimeout(sayLearn, 3000);
@@ -7281,14 +7300,15 @@ async function asBrief(range) {
   }
   const day = range === 'tomorrow' ? addDays(t, 1) : range && isDate(range) ? range : t;
   asCtxSet({ day, title: '' });
-  const all = asDayList(day, day === t), rows = all.filter(x => !travelKind(x.title)), label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
+  const all = asDayList(day, day === t), rows = all, label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
   const moves = all.filter(x => ['out', 'back'].includes(travelKind(x.title))), moveSay = (x, lab) => travelKind(x.title) === 'back' ? `${lab} 출장에서 돌아오시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.` : `${lab} 출장 떠나시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.`;
   if (day === t) { const ds = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`, h = d.getHours(); out.push(phrase(h < 11 ? 'dayMorning' : h < 18 ? 'dayNoon' : 'dayEve', { ds })); const q = d.getDay() === 5 ? quip('friday') : d.getDay() === 1 && h < 12 ? quip('monday') : ''; if (q) out.push(q); }
   for (const x of moves) out.push(moveSay(x, label === '오늘' ? '오늘은' : label + '은'));
   // weather: the day being told (after 6 p.m. "today" also tells tomorrow's)
   { const wDay = day === t && d.getHours() >= 18 ? addDays(t, 1) : day, wl = wDay === t ? '오늘' : wDay === addDays(t, 1) ? '내일' : fmtShort(wDay) + '에';
     const w = await Promise.race([dayWeather(wDay), new Promise(r => setTimeout(() => r(null), 3000))]); const ws = weatherSay(w, wl); if (ws) out.push(ws); }
-  out.push(rows.length ? `${label} ${day === t ? '남은 ' : ''}일정은 ${rows.length}개입니다. ${rows.slice(0, 6).map(asLine).join(', ')}${rows.length > 6 ? ' 외 ' + (rows.length - 6) + '개' : ''}.` : `${label} ${day === t ? '남은 ' : ''}일정은 없습니다.`);
+  // flights and hotels stay in the list (and the count); the trip sentence above already said them, so they are not read twice
+  { const sp = rows.filter(x => !moves.includes(x)); out.push(rows.length ? `${label} ${day === t ? '남은 ' : ''}일정은 ${rows.length}개입니다.${sp.length ? ' ' + sp.slice(0, 6).map(asLine).join(', ') + (sp.length > 6 ? ' 외 ' + (sp.length - 6) + '개' : '') + '.' : ''}` : `${label} ${day === t ? '남은 ' : ''}일정은 없습니다.`); }
   html.push(asListHtml(rows));
   if (day === t) {
     const tmAll = asDayList(addDays(t, 1), false), tm = tmAll.filter(x => !travelKind(x.title));
@@ -7421,6 +7441,8 @@ async function asHandle(text) {
   text = String(text || '').trim(); if (!text) return;
   speechStop();
   AS.log.push({ who: 'me', text, at: Date.now() }); asRenderLog(); asLogSave();
+  // "그만", "멈춰", "조용히 해": just stop talking (already stopped above), and say nothing aloud
+  if (/^(그만|그만해|그만말해|그만읽어|말그만|멈춰|멈춰줘|스톱|stop|조용|조용히|조용히해|쉿)(요)?$/i.test(text.replace(/[\s.,!?~…]+/g, ''))) return asSay('네, 멈췄어요.', '', false);
   { const wr = wakeRe(), bare = text.replace(/[\s.,!?~…]+/g, ''); // "팀장님." / "비서야" alone: just answer
     if (wr.flat.test(bare) && bare.replace(wr.flat, '').length === 0) { asSay(pick('callYes2', ['네, 말씀하세요.', '네, 듣고 있어요.', '네, 부르셨어요?', '네!']), '', true); return; }
     const rest = text.replace(wr.spaced, '').trim(); if (rest && rest !== text && wr.flat.test(text.replace(/\s+/g, '').slice(0, 12))) text = rest; }
@@ -7440,6 +7462,8 @@ async function asHandle(text) {
   // the same question as one I taught (until Claude's nightly fix makes it general)
   { const tq = teachFind(t); if (tq) return asSay(`지난번에 이렇게 알려 주셨어요. ${tq}`); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
+  if (/^(요구사항|요청사항|요청|건의사항|건의)(목록|보기|보여(줘|주세요|줄래)?|몇개(야|있어|예요|나|지)?|뭐(있어|야|였지)?|있어|남은거|확인)?[?？.]?$/.test(t)) return reqShow();
+  { const m = text.match(/^\s*(?:요구\s*사항|요청\s*사항|요청|건의|개선\s*(?:사항|요청)?|기능\s*요청)\s*(?:추가|등록)?\s*[:：,]\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay(pick('reqOk', ['요구사항으로 적어 뒀어요. 내일 새벽 점검 때 Claude가 모아서 반영할게요.', '알겠어요. 요구사항 목록에 넣었어요. 내일 새벽 점검 때 반영돼요.', '적어 뒀어요. Claude가 내일 새벽 점검에서 보고 고칠 거예요.']) + ` (쌓인 요구사항 ${lst('devNotes').filter(x => x.kind === 'request' && !x.sent).length}개)`); } }
   if (/^(보낼묶음|한계보고|클로드에게|claude에게|개선요청|못한것|못한거)/i.test(t)) return gapReport();
   if (/^(제미나이|gemini|재미나이)(기록|로그|질문)|^(ai|AI)기록/i.test(t)) return aiLogShow();
   if (/^(루틴|내루틴|루틴보기|루틴관리|루틴목록)$/.test(t)) return rtShow();
@@ -7496,6 +7520,7 @@ const dayLab = d => d === todayStr() ? '오늘' : d === addDays(todayStr(), 1) ?
 // the words that name an item: drop day, time, verbs, question words and particles
 function kwOf(text) {
   return String(text).replace(DAYWORD, ' ').replace(/(오전|오후|아침|점심때|저녁|밤)?\s*\d{1,2}\s*시(\s*반|\s*\d{1,2}\s*분)?(\s*(으로|로|에|부터|까지))?|\d{1,2}:\d{2}/g, ' ')
+    .replace(/(언제|몇\s*시|며칠|무슨\s*요일)\s*까지|(?<=[가-힣])까지(?=\s*(야|예요|이에요|인가요?|해야|하면|[?？]|$))|(?<=\s)(?:내|제출해|써|끝내|보내|신청해|마쳐|봐|읽어|준비해|해)야\s*(?:해|돼|되나|하나|하지|할까)?(?=\s|[?？]|$)|하면\s*(돼|되나)/g, ' ')
     .replace(/(몇\s*시|언제|어디서?|있었나|있지|있죠|없어|없지|있어|있나|있니|맞아|야|이야|예요|이에요|인가요?|이지|지|뭐야|뭐|좀|다|전부|모두|그거|오전|오후|아침|저녁)\s*[?？]?/g, ' ')
     .replace(/(취소|지워|지우|삭제|빼|옮겨|미뤄|당겨|바꿔|변경|연기|안\s*가|안\s*해|쉴래|쉬어|빠질|못\s*가|건너뛰|패스)[가-힣]*/g, ' ')
     .replace(/(을|를|은|는|이|가|에|도|좀|요|줘|주세요|해)(?=\s|$)/g, ' ').replace(/(?<=[가-힣])(을|를|은|는|에서|에)(?=\s|$)/g, ' ').replace(/(^|\s)(해|가야|하나|돼|되나|할까)(?=\s|$)/g, ' ').replace(/[?？!.,~]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -7684,15 +7709,20 @@ async function asLocal(text, t, act) {
   // 비서 지능
   if (/(얼마나똑똑|똑똑해|지능|아이큐|iq|네점수|너점수|몇점이야|직급|레벨|성장했|얼마나컸)/i.test(t) && !/(일정|회의|메일)/.test(t)) return await iqShow(), true;
   // someone just calling ('팀장님', '선생님', '자비스야'): answer, don't ask Gemini
-  if (/^[가-힣a-z]{1,5}(님|야|아|씨)$/i.test(t.replace(/[.!?~,…]/g, '')) && !/^(내일|오늘|모레|이번|다음|그날|뉴스|루틴|날씨)/.test(t) && !/(어디|뭐|무엇|언제|누구|몇|왜|어때|얼마|어떻|무슨)/.test(t)) return asSay(pick('callYes3', ['네, 말씀하세요.', '네, 부르셨어요?', '네, 듣고 있어요.']), '', true), true;
+  if (/^[가-힣a-z]{1,5}(님|야|아|씨)$/i.test(t.replace(/[.!?~,…]/g, '')) && !/^(내일|오늘|모레|이번|다음|그날|뉴스|루틴|날씨)/.test(t) && !/(어디|뭐|무엇|언제|누구|몇|왜|어때|얼마|어떻|무슨)/.test(t) && !/^(아니|아뇨|아냐)|괜찮|됐어|싫어|좋아|맞아|알았|몰라|그래|고마/.test(t)) return asSay(pick('callYes3', ['네, 말씀하세요.', '네, 부르셨어요?', '네, 듣고 있어요.']), '', true), true;
   // "방금 거 취소": a card still waiting is simply dropped; otherwise the last change is undone, by name
   if (/^(되돌려|방금(거|것|꺼)?(취소|되돌려|없던일로)|실행취소|아까거취소)/.test(t)) {
     const pc = asPendingCard(); if (pc) { delete AS.cards[pc.id]; const pm = pc.el.closest('.asmsg'); pc.el.outerHTML = '<div class="count">취소했습니다.</div>'; asMsgStore(pm); return asSay('네, 그 제안은 없던 걸로 할게요.'), true; }
     const st = UNDO.stack[UNDO.stack.length - 1]; if (!st) return asSay('되돌릴 게 없어요.'), true;
     await doUndo(false); return asSay(`방금 한 "${st.label}"을(를) 되돌렸어요. 다시 하려면 업무모드에서 다시 하기를 누르세요.`), true;
   }
+  // "출장 준비물에 전원 어댑터도 넣어", "우산도 준비물에 추가해", "준비물에서 우산 빼"
+  { const m = text.match(/^\s*(?:출장\s*)?준비물(?:\s*목록)?\s*(?:에|에다|에다가)\s*(.+?)\s*(?:도|을|를|이랑|하고)?\s*(?:넣어|추가|더해|적어|올려)[가-힣]*\s*[.!~]*$/) || text.match(/^\s*(.+?)\s*(?:도|을|를)?\s*(?:출장\s*)?준비물(?:\s*목록)?\s*(?:에|으로|로)\s*(?:넣어|추가|더해|적어|올려)[가-힣]*\s*[.!~]*$/);
+    if (m && m[1].trim().length >= 1 && m[1].trim().length <= 30) { const it = m[1].trim().replace(/(도|을|를)$/, ''), cur = tripItems(); if (cur.some(x => normT(x) === normT(it))) return asSay(`${jo(it, '은', '는')} 이미 준비물에 있어요.`), true; lstSet('tripItems', [...cur, it]); return asSay(`준비물에 ${jo(it, '을', '를')} 넣었어요. 이제 준비물이 ${cur.length + 1}개예요.`), true; }
+    const r = text.match(/^\s*(?:출장\s*)?준비물(?:\s*목록)?\s*에서\s*(.+?)\s*(?:은|는|을|를)?\s*(?:빼|지워|삭제)[가-힣]*\s*[.!~]*$/);
+    if (r) { const it = r[1].trim(), cur = tripItems(), left = cur.filter(x => !normT(x).includes(normT(it))); if (left.length === cur.length) return asSay(`준비물에 ${jo(it, '이', '가')} 없어요.`), true; lstSet('tripItems', left); return asSay(`준비물에서 ${jo(it, '을', '를')} 뺐어요.`), true; } }
   // "안 해도 돼", "제안 취소", "됐어": the card just shown is dropped, or what was just put in 보관함 is taken out
-  if (/^(제안(은|는)?(취소|됐어|안해도돼|필요없어)|그제안(은)?취소|안해도(돼|되|됩니다|괜찮)|됐어(요)?|괜찮아(요)?|필요없어(요)?|그냥둬|놔둬|넣지마|하지마)[.!~]*$/.test(t)) {
+  if (/^(?:아니|아뇨|아니요|아냐|아니야|음|어)?(?:,)?(?:그건|그거|이건)?(제안(은|는)?(취소|됐어|안해도돼|필요없어)|그제안(은)?취소|안해도(돼|되|됩니다|괜찮)|됐어(요)?|괜찮아(요)?|필요없어(요)?|그냥둬|놔둬|넣지마|하지마)[.!~]*$/.test(t)) {
     const pc = asPendingCard(); if (pc) { delete AS.cards[pc.id]; const pm = pc.el.closest('.asmsg'); pc.el.outerHTML = '<div class="count">넣지 않았습니다.</div>'; asMsgStore(pm); return asSay(pick('asNoNeed', ['네, 그건 하지 않을게요.', '알겠어요. 없던 걸로 할게요.'])), true; }
     const la = AS.lastAdd; if (la && Date.now() - la.at < 10 * 60000) { AS.lastAdd = null; lstSet('backlog', lst('backlog').filter(x => x.id !== la.id)); return asSay(`알겠어요. ${jo(la.t, '은', '는')} 보관함에서 뺐어요.`), true; }
     return asSay(pick('asNoNeed2', ['네, 알겠어요.', '알겠어요. 필요하시면 다시 불러 주세요.'])), true;
@@ -7750,7 +7780,7 @@ async function asLocal(text, t, act) {
   // "돌아온 날 저녁에 뭐 있어?", "출발하는 날 오전": the day of the trip
   { const DR = /돌아(온|오는|올)\s*날|귀국(하는|한|할)?\s*날|(출발|떠나)(는|하는|할)\s*날|출국(하는|할)?\s*날/;
     // "돌아오는 날짜 언제야", "돌아오는 날 몇 시 비행기야", "출국 언제야" → the flight, said as "금요일 오후 3시 비행편입니다"
-    if (/돌아오|돌아와|귀국|복귀|출국|떠나|출발/.test(t) && /언제|날짜|며칠|몇시|비행|항공/.test(t) && !/날씨|비와|기온|추워|더워|일정있|뭐있/.test(t)) { const { tr } = tripPick(text); if (tr) {
+    if (/돌아오|돌아와|귀국|복귀|출국|떠나|출발/.test(t) && /언제|날짜|며칠|몇시|비행|항공/.test(t) && !/집에서|집을|집에서나|나가야|나서야|일어나/.test(t) && !/날씨|비와|기온|추워|더워|일정있|뭐있/.test(t)) { const { tr } = tripPick(text); if (tr) {
       const fl = tripFlights(tr), back = /돌아|귀국|복귀/.test(t), f = fl.length ? (back ? (fl.length > 1 ? fl[fl.length - 1] : null) : fl[0]) : null, no = f && (String(f.title).match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1];
       const dd = d => `${sayDay(d)}${diff(d) >= 7 ? '' : `(${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일)`}`;
       asCtxSet({ day: f ? f.date : back ? tr.end : tr.start, trip: tr.key });
@@ -7892,8 +7922,18 @@ async function asLocal(text, t, act) {
     if (kw && kw.length >= 2) { const hits = evFind(kw, d || addDays(today, -1), d || addDays(today, 90));
       if (hits.length) { const x = hits[0], loc = x.o.location || x.o.loc || ''; asCtxSet({ title: x.title, day: x.date });
         if (/어디/.test(t)) return asSay(loc ? `${jo(x.title, '은', '는')} ${loc}에서 해요. ${evSay(x)}이에요.` : `${jo(x.title, '은', '는')} ${evSay(x)}인데, 장소는 적혀 있지 않아요.`), true;
+        // "호텔 취소는 언제까지 해야 해?" → "수요일(내일, 12월 16일) 낮 12시까지예요" — the weekday first, as 이장님 said it
+        if (/까지|마감|기한/.test(t)) { const n = diff(x.date), wd = `${WD[parse(x.date).getDay()]}요일`, rel = n === 0 ? '오늘, ' : n === 1 ? '내일, ' : n === 2 ? '모레, ' : '';
+          const subj = ((text.match(/^\s*(.+?)\s*(?:은|는|이|가)?\s*(?:언제|며칠|몇\s*시|무슨\s*요일)\s*까지/) || [])[1] || kw).replace(/\s+/g, ' ').trim();
+          return asSay(`${jo(subj, '은', '는')} ${n < 0 ? '지난 ' : ''}${wd}(${rel}${parse(x.date).getMonth() + 1}월 ${parse(x.date).getDate()}일)${x.s != null && x.s >= 0 ? ' ' + sayHM(x.s) : ''}까지예요.${n < 0 ? ' 이미 지났어요.' : ''}`), true; }
         return asSay(`${jo(x.title, '은', '는')} ${jo(evSay(x), '이에요', '예요')}.${hits.length > 1 ? ` 그 뒤로 ${hits.slice(1, 3).map(evSay).join(', ')}에도 있어요.` : ''}`), true; }
+      // not on the calendar but a to-do with a due date: "추천서 언제까지야?" → "수요일(모레, 12월 16일)까지예요"
+      { const k = normT(kw), tk = S.tasks.filter(x => !x.done && isDate(x.due) && normT(stripSt(x.title)).includes(k)).sort((a, b) => a.due.localeCompare(b.due))[0];
+        if (tk && /언제|며칠|까지|마감/.test(t)) { const n = diff(tk.due), rel = n === 0 ? '오늘, ' : n === 1 ? '내일, ' : n === 2 ? '모레, ' : ''; asCtxSet({ title: stripSt(tk.title), day: tk.due });
+          return asSay(`${jo(stripSt(tk.title).replace(/\s*\([^)]*\)\s*$/, ''), '은', '는')} ${n < 0 ? '지난 ' : ''}${WD[parse(tk.due).getDay()]}요일(${rel}${parse(tk.due).getMonth() + 1}월 ${parse(tk.due).getDate()}일)까지예요.${n < 0 ? ' 기한이 지났어요.' : ''}`), true; } }
       if (d) return asSay(`${dayLab(d)}에는 "${kw}" 일정이 없어요.`), true;
+      // "○○ 언제까지야?" with nothing like it: say so (a guess from Gemini would be a made-up deadline)
+      if (/까지/.test(t) && normT(kw).length >= 2) { const near = evFind(normT(kw).slice(0, 3), addDays(today, -1), addDays(today, 90))[0]; return asSay(`달력과 할 일에서 "${kw}" 기한은 찾지 못했어요.${near ? ` 비슷한 건 ${jo(near.title, '이', '가')} ${evSay(near)}에 있어요.` : ''}`), true; }
       if (kw.length <= 6 && /몇시|언제/.test(t) && (RT_GO.test(kw) || /점심|저녁|출근|퇴근|아침/.test(kw))) return asSay(`달력과 루틴에서 "${kw}"${jo(kw, '을', '를').slice(-1)} 찾지 못했어요. 늘 하는 일이면 "루틴 추가: 평일 12시 ${kw}"처럼 알려 주세요.`), true;
       return false; }
   }
@@ -7936,11 +7976,11 @@ async function asLocal(text, t, act) {
     const lab = d ? dayLab(d) : wk === 'week' ? '이번 주' : wk === 'next' ? '다음 주' : '오늘';
     return asSay(parts.length ? `${lab}${part ? (part[0] === 0 ? ' 오전' : part[0] === 720 ? ' 오후' : ' 저녁') : ''}에 비는 시간이에요. ${parts.slice(0, 4).join('. ')}.` : `${lab}${part ? (part[0] === 0 ? ' 오전' : part[0] === 720 ? ' 오후' : ' 저녁') : ''}에는 비는 시간이 없어요.`, html.join('')), true;
   }
-  if (/^(오늘|내일|모레|글피|그날|[월화수목금토일]요일|다음주[월화수목금토일]요일|\d{1,2}월\d{1,2}일)(은|는|엔|에는)?[?？]?$/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === today).filter(x => !travelKind(x.title)); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html), true; } }
+  if (/^(오늘|내일|모레|글피|그날|[월화수목금토일]요일|다음주[월화수목금토일]요일|\d{1,2}월\d{1,2}일)(은|는|엔|에는)?[?？]?$/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === today); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html), true; } }
   // a plain list for "오늘 일정", "내일 뭐 있어" (the full briefing is for "브리핑")
   if (!act && !/브리핑/.test(t) && /(일정|스케줄|뭐있|뭐해|무슨일)/.test(t) && !/이번주|다음주|주간|빈/.test(t)) {
     if (partOf(t)) return asDaysSay([dayOf(text) || today], '', partOf(t)), true;
-    const d = dayOf(text) || today, rows = asDayList(d, d === today).filter(x => !travelKind(x.title));
+    const d = dayOf(text) || today, rows = asDayList(d, d === today);
     asCtxSet({ day: d, title: '' });
     { const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html), true; }
   }
@@ -9366,6 +9406,8 @@ function asMaybeAsk(force) {
 }
 async function asAnswer(v) {
   const q = AS.pendingQ; AS.pendingQ = null; if (!q) return;
+  // "아니 괜찮아", "나중에", "패스": not an answer to keep — the question is put off, not learned
+  if (v && /^\s*(?:아니|아뇨|아니요|아냐)?\s*[,.]?\s*(?:괜찮아(?:요)?|됐어(?:요)?|나중에(?:\s*할게)?|다음에|패스|안\s*할래|몰라|넘어가|그냥\s*둬)\s*[.!~]*$/.test(v)) v = '';
   if (!v) { const s = JSON.parse(lsShared('dashAskSkip') || '[]'); s.push(q.k); lsSharedSet('dashAskSkip', JSON.stringify(s.slice(-50))); return asSay(phrase('askLater')); }
   prefSet(q.k, q.q, v);
   if (q.toRoutine) { if (/루틴/.test(v)) { const x = q.toRoutine, ev = expandEvents().filter(e => stripSt(e.title).replace(/\s+/g, '') === x.title.replace(/\s+/g, '') && toMin(e.time) != null).slice(-1)[0]; if (ev) { routineAdd({ t: x.title.slice(0, 20), days: [x.dow], s: toMin(ev.time), e: evEnd(ev), remind: true }, q.k); return asSay(`${DAYS_KO[x.dow]}요일 ${fromMin(toMin(ev.time))} ${jo(x.title, '을', '를')} 루틴으로 기억했어요. 달력의 반복 일정은 직접 지우셔도 되고 그대로 두셔도 돼요. 가는 데 걸리는 시간은 "루틴"에서 넣어 주세요.`); } } return asSay(phrase('askOk')); }
@@ -9563,7 +9605,10 @@ async function newsBriefLine(n) {
 function newsRemark() {
   const jp = prefOf('jokes'); if (Math.random() > 0.45) return '';
   if (Date.now() - NEWS.at > 3 * 3600000 && gasOn() && !NEWS.loading) { NEWS.loading = true; newsGet(NEWS_TOP).then(l => { if (l && l.length) { NEWS.items = l; NEWS.at = Date.now(); } }).finally(() => { NEWS.loading = false; }); }
-  const br = (NEWS.br || []).filter(x => Date.now() - x.at < 3 * 3600000)[0];
+  // a 속보 already told (by the 속보 alarm or here) is not told again — 이장님: "속보는 동일한 것은 한 번만"
+  let told = []; try { told = JSON.parse(lsShared('dashNewsTold') || '[]'); } catch {}
+  const br = (NEWS.br || []).filter(x => Date.now() - x.at < 3 * 3600000 && !told.some(t => newsSame(t.title, x.title)))[0];
+  if (br) { try { lsSharedSet('dashNewsTold', JSON.stringify([...told, { title: br.title, at: Date.now() }].slice(-60))); } catch {} }
   if (br) return fillJo(pick('nb', ['참, 조금 전 속보로 "{h}" 소식이 있었어요.', '그리고 방금 들어온 속보예요. {h}.', '속보 하나 전해 드릴게요. {h}.', '세상 소식도 하나요. 속보로 {h}.', '혹시 보셨어요? 속보로 {h}.']), { h: newsHead(br.title) });
   const items = Date.now() - NEWS.at < 6 * 3600000 ? newsImportant(NEWS.items.slice()) : [];
   const eco = items.find(x => /코스피|코스닥|환율|금리|증시|물가|유가|주가|달러|원화|수출|부동산|경제/.test(x.title));
