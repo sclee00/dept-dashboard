@@ -7800,7 +7800,7 @@ function renderAssist() {
     ${AS.setOpen ? asSettingsHtml() : ''}
     <div class="asmain">
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
-      <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"비서야" 하고 부르세요</div>
+      <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"${esc(wakeList()[0] || '비서야')}" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
       <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['Gemini 기록', '제미나이 기록'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
@@ -7869,7 +7869,7 @@ document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key 
    아침 브리핑 at a set time, a spoken reminder before each timed event, 주간 정리 on Friday afternoon,
    and the wake word "비서야" (Chrome / Edge only, while 비서모드 is open). */
 const AS_BOOT = Date.now();
-const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false, newsOn: true, newsBrief: true };
+const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false, newsOn: true, newsBrief: true, wakeWords: '비서야' };
 const asCfg = () => ({ ...AS_DEF, ...(LAY.asCfg || {}) });
 const asSeen = (k, set) => { try { const o = JSON.parse(localStorage.getItem('dashAsSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 3 * 86400000) delete o[x]; localStorage.setItem('dashAsSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
 // a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
@@ -7954,7 +7954,8 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="weekOn" ${c.weekOn ? 'checked' : ''}> 금요일 주간 정리 <input type="time" data-as-cfg="weekAt" value="${c.weekAt}"></label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsOn" ${c.newsOn ? 'checked' : ''}> 속보가 나오면 헤드라인만 알려 주기 (오전 7시~오후 10시)</label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑에 중요한 뉴스 넣기 (여러 언론사가 다루거나 속보인 것, 최대 3개)</label>
-    <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "비서야"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
+    <label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "${esc(wakeList()[0] || '비서야')}"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>
+    <label class="dlask" style="margin-left:1.6rem">부르는 말 (여러 개면 쉼표로) <input class="field" data-as-cfg="wakeWords" value="${esc(c.wakeWords || '비서야')}" placeholder="비서야, 자비스, 헤이 비서" style="max-width:16rem"></label>
     <label class="chk">매주 Claude 점검용 학습 기록 남길 캘린더 <select class="field" data-learn-cal style="max-width:12rem"><option value="">남기지 않음</option>${(G.cals || []).map(c => `<option value="${esc(c.id)}" ${S.settings.learnCal === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select> <button class="btn small" type="button" data-act="learnNow" title="이번 주 학습 기록을 지금 남기기">지금 남기기</button> <button class="btn small" type="button" data-act="learnCalReload" title="구글 캘린더 목록 다시 불러오기">${ic('refresh')}</button></label>
     <span class="count">일요일 저녁에 한 주 동안 비서에게 한 말·못 한 것·Gemini에 물은 것을 짧게 적어 둡니다. 따로 만든 캘린더(예: "대시보드 학습")를 고르고 구글 캘린더에서 숨겨 두시면 됩니다.</span>
     <div class="row"><button class="btn small" type="button" data-act="rtOpen">${ic('clock')}루틴 관리</button><span class="count">일정은 아니지만 늘 하는 일(검도, 점심…). 평소엔 숨겨 두고, 때 되면 계신 곳에 맞춰 알려 드려요.</span></div>
@@ -7966,11 +7967,20 @@ document.addEventListener('change', e => {
   if (e.target.matches && e.target.matches('[data-learn-cal]')) { saveSettings({ ...S.settings, learnCal: e.target.value }); toast(e.target.value ? '매주 일요일 저녁에 학습 기록을 남깁니다.' : '학습 기록을 남기지 않습니다.'); return; }
   if (e.target.matches && e.target.matches('[data-as-rate]')) { LAY.asRate = +e.target.value; saveLayout(); asSpeakText('이 빠르기로 말씀드릴게요.', true); return; }
   const k = e.target.dataset && e.target.dataset.asCfg; if (!k) return;
-  const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
+  let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
+  if (k === 'wakeWords') { v = String(v).split(/[,，、\n]/).map(w => w.trim()).filter(w => w.replace(/\s/g, '').length >= 2).slice(0, 5).join(', ') || '비서야'; e.target.value = v; }
   LAY.asCfg = { ...(LAY.asCfg || {}), [k]: v }; saveLayout();
   if (k === 'wake') { if (v) asWakeStart(); else asWakeStop(); }
+  if (k === 'wakeWords') { asWakeStop(); setTimeout(asWakeStart, 300); const tip = $('asWakeTip'); if (tip) tip.textContent = `"${wakeList()[0]}" 하고 부르세요`; toast(`이제 ${wakeList().map(w => `"${w}"`).join(', ')}라고 부르면 대답합니다.`); }
 });
-// wake word: a quiet recogniser that only listens for "비서야" while 비서모드 is open
+// wake word: a quiet recogniser that only listens for the call words (설정: "비서야" by default) while 비서모드 is open
+// call words → a loose pattern: spaces ignored, and the usual mishearings of a final 야/아 accepted
+const wakeList = () => String(asCfg().wakeWords || '비서야').split(/[,，、\n]/).map(w => w.trim()).filter(Boolean);
+function wakeRe() {
+  const alts = wakeList().flatMap(w => { const f = w.replace(/\s+/g, ''); const base = f.replace(/(야|아|님)$/, ''); return base.length >= 2 && base !== f ? [f, base + '야', base + '아', base + '님'] : [f]; });
+  const uniq = [...new Set(alts)].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return { flat: new RegExp('(' + uniq.join('|') + ')', 'i'), spaced: new RegExp('^.*?(' + uniq.map(x => x.split('').join('\\s*')).join('|') + ')[,.!\\s]*', 'i') };
+}
 function asWakeStop() { const r = AS.wake; AS.wake = null; AS.wakeNext = ''; try { r && r.stop(); } catch {} renderAssistState(); }
 function asWakeStart() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -7979,9 +7989,9 @@ function asWakeStart() {
   r.onresult = e => {
     for (let k = e.resultIndex; k < e.results.length; k++) {
       const tx = e.results[k][0].transcript, flat = tx.replace(/\s+/g, '');
-      if (!/비서야|비서님|비서아/.test(flat)) continue;
+      const wr = wakeRe(); if (!wr.flat.test(flat)) continue;
       if (!e.results[k].isFinal) { const o = $('asOrb'); if (o) o.classList.add('listen'); continue; }
-      const rest = tx.replace(/^.*?비\s*서\s*(야|님|아)[,.\s]*/, '').trim();
+      const rest = tx.replace(wr.spaced, '').trim();
       AS.wakeNext = rest.length > 2 ? 'say:' + rest : 'mic';
       try { r.stop(); } catch {}
       return;
@@ -10395,7 +10405,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
