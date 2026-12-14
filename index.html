@@ -7354,6 +7354,18 @@ async function asCommand(text) {
     asSay((note ? note + ' ' : '') + (acts.length > 1 ? `${acts.length}건을 처리할까요?` : '이렇게 처리할까요?') + ' 확인하고 실행을 눌러 주세요.', asCard(acts, note));
   } catch (e) { AS.busy = false; if (!(e && e.code === 'cancelled')) devNoteAdd(`${raw} → ${(e && (e.code || e.message)) || '실패'}`, 'fail'); asSay(e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e)); }
 }
+const TEACH_RE = /^\s*틀렸/;
+function teachAdd(q, ai, ans) {
+  devNoteAdd(`물음: ${String(q).replace(/\s+/g, ' ').slice(0, 200)} → 원하는 답: ${String(ans).replace(/\s+/g, ' ').slice(0, 300)}`, 'teach', ai ? '비서가 한 말: ' + String(ai).replace(/\s+/g, ' ').slice(0, 300) : '');
+  asSay(pick('teachOk', [`알겠어요. "${q}"에는 이렇게 답했어야 하는군요. 오늘 밤 점검 때 제대로 배울게요.`, `고마워요. 적어 뒀어요. 오늘 밤 Claude 점검 때 비슷한 말도 알아듣게 배울게요.`, `네, 제가 틀렸네요. 다음엔 그렇게 답할게요. 오늘 밤에 제대로 익혀 둘게요.`]));
+}
+function teachFind(t) {
+  for (const x of lst('devNotes').slice().reverse()) {
+    if (x.kind !== 'teach') continue; const m = String(x.t).match(/^물음: (.+?) → 원하는 답: (.+)$/s);
+    if (m && m[1].replace(/\s+/g, '') === t) return m[2];
+  }
+  return '';
+}
 async function asHandle(text) {
   text = String(text || '').trim(); if (!text) return;
   speechStop();
@@ -7365,6 +7377,17 @@ async function asHandle(text) {
   const t = text.replace(/\s+/g, ''), act = /추가|넣어|넣어줘|등록|잡아|만들어|지워|지우|삭제|옮겨|미뤄|바꿔|변경|수정|취소해|완료/.test(t);
   const range = /이번주|일주일|주간/.test(t) ? 'week' : /내일/.test(t) ? 'tomorrow' : /모레/.test(t) ? addDays(todayStr(), 2) : 'today';
   if (/^업무모드/.test(t)) return assistClose();
+  // "틀렸어. <원하는 답>": I start with 틀렸어 — the answer I wanted follows. Kept for Claude's nightly check (and used right away for the same question)
+  { const m = text.match(/^\s*틀렸(?:어요|어|다|네|습니다|잖아|는데)?(?=[\s.!,…~:：]|$)\s*[.!,…~:：]*\s*(.*)$/s);
+    if (m) {
+      const ans = m[1].trim(), prevMe = AS.log.slice(0, -1).reverse().find(x => x.who === 'me' && !TEACH_RE.test(x.text)), prevAi = [...AS.log].reverse().find(x => x.who === 'ai');
+      if (!prevMe) return asSay('어떤 말에 대한 답인지 모르겠어요. 먼저 물어보신 뒤에 "틀렸어. 원하는 답"처럼 말씀해 주세요.');
+      if (!ans) { AS.pendingQ = { k: 'teach', teach: 1, q: prevMe.text, ai: prevAi ? prevAi.text : '', at: Date.now() }; asLogSave(); return asSay(pick('teachAsk', ['그럼 어떻게 답하면 될까요? 원하시는 답을 말씀해 주세요.', '죄송해요. 어떤 답을 원하셨어요?', '알려 주세요. 뭐라고 했어야 했나요?'])); }
+      return teachAdd(prevMe.text, prevAi ? prevAi.text : '', ans);
+    } }
+  if (AS.pendingQ && AS.pendingQ.teach && Date.now() - AS.pendingQ.at < 15 * 60000) { const q = AS.pendingQ; AS.pendingQ = null; return teachAdd(q.q, q.ai, text); }
+  // the same question as one I taught (until Claude's nightly fix makes it general)
+  { const tq = teachFind(t); if (tq) return asSay(`지난번에 이렇게 알려 주셨어요. ${tq}`); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
   if (/^(보낼묶음|한계보고|클로드에게|claude에게|개선요청|못한것|못한거)/i.test(t)) return gapReport();
   if (/^(제미나이|gemini|재미나이)(기록|로그|질문)|^(ai|AI)기록/i.test(t)) return aiLogShow();
@@ -7605,7 +7628,7 @@ async function asLocal(text, t, act) {
   // 비서 지능
   if (/(얼마나똑똑|똑똑해|지능|아이큐|iq|네점수|너점수|몇점이야|직급|레벨|성장했|얼마나컸)/i.test(t) && !/(일정|회의|메일)/.test(t)) return await iqShow(), true;
   // someone just calling ('팀장님', '선생님', '자비스야'): answer, don't ask Gemini
-  if (/^[가-힣a-z]{1,5}(님|야|아|씨)$/i.test(t.replace(/[.!?~,…]/g, '')) && !/^(내일|오늘|모레|이번|다음|그날|뉴스|루틴|날씨)/.test(t)) return asSay(pick('callYes3', ['네, 말씀하세요.', '네, 부르셨어요?', '네, 듣고 있어요.']), '', true), true;
+  if (/^[가-힣a-z]{1,5}(님|야|아|씨)$/i.test(t.replace(/[.!?~,…]/g, '')) && !/^(내일|오늘|모레|이번|다음|그날|뉴스|루틴|날씨)/.test(t) && !/(어디|뭐|무엇|언제|누구|몇|왜|어때|얼마|어떻|무슨)/.test(t)) return asSay(pick('callYes3', ['네, 말씀하세요.', '네, 부르셨어요?', '네, 듣고 있어요.']), '', true), true;
   // "방금 거 취소": a card still waiting is simply dropped; otherwise the last change is undone, by name
   if (/^(되돌려|방금(거|것|꺼)?(취소|되돌려|없던일로)|실행취소|아까거취소)/.test(t)) {
     const pc = asPendingCard(); if (pc) { delete AS.cards[pc.id]; const pm = pc.el.closest('.asmsg'); pc.el.outerHTML = '<div class="count">취소했습니다.</div>'; asMsgStore(pm); return asSay('네, 그 제안은 없던 걸로 할게요.'), true; }
@@ -7868,7 +7891,7 @@ const DEV_CUE = /앞으로는|항상|매번|기능(을|이)?|만들어\s*(줘|�
    understand, Gemini failures, page errors, corrections ("아니 그게 아니라"), cards cancelled, answers it could not parse.
    The same thing repeated only raises its count. When enough piles up it offers a bundle (share sheet on iPhone, or
    copy) to paste into Claude; when a new version arrives it asks whether the sent items were handled. */
-const GAP_KIND = { request: '요청', unclear: '못 알아들은 말', fail: 'Gemini·연결 실패', error: '프로그램 오류', fix: '정정', cancel: '취소한 제안', parse: '못 알아들은 답' };
+const GAP_KIND = { teach: '정답 알려 줌', request: '요청', unclear: '못 알아들은 말', fail: 'Gemini·연결 실패', error: '프로그램 오류', fix: '정정', cancel: '취소한 제안', parse: '못 알아들은 답' };
 // what I asked to be changed: listed, deletable; the daily check (3:23) picks them up from the learning record
 function reqShow() {
   const v = lst('devNotes').filter(x => x.kind === 'request');
@@ -9160,12 +9183,14 @@ function learnDigest() {
   const gem = [...new Set(ai.filter(r => r.mine || /^비서모드/.test(r.title || '')).map(r => `${r.q.replace(/\s+/g, ' ').slice(0, 120)}${r.err ? ' (실패)' : ''}`))];
   const sentReq = reqDigested();
   const reqs = lst('devNotes').filter(x => x.kind === 'request' && !sentReq.includes(x.at + x.t.slice(0, 20)));
+  const teach = gaps.filter(x => x.kind === 'teach');
   learnDigest.reqKeys = reqs.map(x => x.at + x.t.slice(0, 20));
   const parts = [
     `기기: ${devName()} · 버전: ${(VER && VER.tag) || '?'} · 루틴 ${routines().length} · 보관함 ${blOpen().length} · 배운 규칙 ${lst('aiRules').length}`,
     ...(reqs.length ? [`[요구사항 ${reqs.length}] (이장님이 직접 남긴 것 — 반영해 주세요)\n` + reqs.map(x => `- ${x.t.replace(/\s+/g, ' ').slice(0, 300)}`).join('\n')] : []),
+    ...(teach.length ? [`[정답 알려준 것 ${teach.length}] ("틀렸어"로 시작해 이장님이 직접 말한 원하는 답 — 비슷한 말도 이렇게 답하게)\n` + teach.map(x => `- ${x.t.slice(0, 300)}${x.ctx ? ' (' + String(x.ctx).slice(0, 120) + ')' : ''}`).join('\n')] : []),
     `[Gemini로 넘어간 내 말 ${gem.length}]\n` + gem.map(x => '- ' + x).join('\n'),
-    `[못 한 것 ${gaps.filter(x => x.kind !== 'request').length}]\n` + gaps.filter(x => x.kind !== 'request').slice(0, 20).map(x => `- ${GAP_KIND[x.kind] || x.kind}: ${x.t.slice(0, 80)}${(x.n || 1) > 1 ? ' ×' + x.n : ''}`).join('\n'),
+    `[못 한 것 ${gaps.filter(x => x.kind !== 'request' && x.kind !== 'teach').length}]\n` + gaps.filter(x => x.kind !== 'request' && x.kind !== 'teach').slice(0, 20).map(x => `- ${GAP_KIND[x.kind] || x.kind}: ${x.t.slice(0, 80)}${(x.n || 1) > 1 ? ' ×' + x.n : ''}`).join('\n'),
     `[그 밖의 Gemini ${ai.length - ai.filter(r => r.mine).length}] ` + Object.entries(byK).filter(([k]) => k !== '비서모드').sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', '),
     `[내가 한 말 ${mine.length}] ` + uniq.slice(-50).join(' / ')];
   // chunks of ~700 characters (the description goes through a web address)
