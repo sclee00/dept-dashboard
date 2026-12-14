@@ -7310,9 +7310,11 @@ async function asHandle(text) {
     const rm = $('rawMail'); if (rm) { rm.value = text; asSay(pick('asMail', ['메일로 보고 정리할게요. 요약과 일정·할 일·답장할 것은 메일 목록에 넣어 둘게요.', '메일이네요. 분석 맡겨 둘게요. 끝나면 메일 목록에서 보실 수 있어요.', '받았어요. 메일 내용 정리해서 일정과 할 일로 뽑아 둘게요.']), '', false); try { await analyzeNew('ai'); } catch {} const st = $('pasteStatus'); const msg = st && st.textContent.trim(); if (msg) asSay(msg.slice(0, 300)); return; }
   }
   try { if (await asLocal(text, t, act)) return; } catch (e) { console.warn('asLocal', e); devNoteAdd(`${text} → ${e && e.message}`, 'error'); }
-  if (/^(개발메모|메모보기|메모목록|요청목록|개발요청)/.test(t)) return devNotesShow();
+  if (/^(요구사항|요구사항목록|요구사항보기|요청목록)$/.test(t)) return reqShow();
+  if (/^(개발메모|메모보기|메모목록|개발요청)$/.test(t)) return devNotesShow();
   if (/^(배운규칙|규칙|학습|자동처리규칙|배운것)/.test(t)) return rulesShow();
   if (/(브리핑|보고)(방식|스타일)?(배워|학습|다시배워)|브리핑배우기|보고방식/.test(t)) return learnBriefStyle(true);
+  { const m = text.match(/^\s*(?:요구\s*사항|요청\s*사항|요청|건의|개선\s*(?:사항|요청)?|기능\s*요청)\s*(?:추가|등록)?\s*[:：,]\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay(pick('reqOk', ['요구사항으로 적어 뒀어요. 다음 월요일 새벽 점검 때 Claude가 모아서 반영할게요.', '알겠어요. 요구사항 목록에 넣었어요. 주간 점검 때 반영돼요.', '적어 뒀어요. Claude가 다음 점검에서 보고 고칠 거예요.']) + ` (쌓인 요구사항 ${lst('devNotes').filter(x => x.kind === 'request' && !x.sent).length}개)`); } }
   { const m = text.match(/^\s*(?:메모|기억|개발\s*메모)\s*(?:해\s*(?:둬|줘|두세요|주세요)?)?\s*[:：,]?\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay('개발 메모에 적어 두었습니다. 다음에 프로그램을 고칠 때 반영하겠습니다.'); } }
   if (/^(도움말|뭐할수있|무엇을할수|기능)/.test(t)) return asSay('이렇게 말해 보세요. "출장 준비", "오늘 브리핑", "내일 일정 알려 줘", "이번 주 빈 시간", "지금 챙길 것", "주간 정리", "다음 주 화요일 3시 학과 회의 추가해", "금요일 회의 지워 줘", "임원회의 4시로 옮겨".');
   // a wish about the program itself (not a calendar command): keep it for the next round of programming
@@ -7721,6 +7723,15 @@ const DEV_CUE = /앞으로는|항상|매번|기능(을|이)?|만들어\s*(줘|�
    The same thing repeated only raises its count. When enough piles up it offers a bundle (share sheet on iPhone, or
    copy) to paste into Claude; when a new version arrives it asks whether the sent items were handled. */
 const GAP_KIND = { request: '요청', unclear: '못 알아들은 말', fail: 'Gemini·연결 실패', error: '프로그램 오류', fix: '정정', cancel: '취소한 제안', parse: '못 알아들은 답' };
+// what I asked to be changed: listed, deletable; the weekly check (Monday 3:23) picks them up from the learning record
+function reqShow() {
+  const v = lst('devNotes').filter(x => x.kind === 'request');
+  let dig = []; try { dig = JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); } catch {}
+  if (!v.length) return asSay('남겨 두신 요구사항이 없어요. "요구사항: 회의 끝나면 회의록 쓸 시간 잡아 줘"처럼 말씀하시면 모아 뒀다가 주간 점검 때 반영할게요.');
+  const wait = v.filter(x => !dig.includes(x.at + x.t.slice(0, 20))).length;
+  asSay(`요구사항 ${v.length}개예요. ${wait ? `${wait}개는 이번 주 학습 기록에 실려 다음 월요일 새벽 점검 때 반영돼요.` : '모두 학습 기록으로 보냈어요.'}${S.settings.learnCal ? '' : ' 학습 기록 캘린더가 아직 정해지지 않았어요. 비서 설정에서 골라 주세요.'}`,
+    `<ul class="aslist">${v.map(x => `<li><b>${dig.includes(x.at + x.t.slice(0, 20)) ? '보냄' : '대기'}</b><span>${esc(x.t)} <button class="btn small" type="button" data-act="devNoteDel" data-at="${esc(x.at)}">${ic('ban')}</button></span></li>`).join('')}</ul>`, false);
+}
 function devNoteAdd(text, kind, ctx) {
   kind = kind || 'request'; text = String(text).slice(0, 600);
   const v = lst('devNotes').slice(-199), key = kind + '|' + text.replace(/\s+/g, '').slice(0, 80), old = v.find(x => !x.sent && (x.key || (x.kind + '|' + x.t.replace(/\s+/g, '').slice(0, 80))) === key);
@@ -8964,17 +8975,21 @@ function learnDigest() {
   const ai = lst('aiLog').filter(r => Date.parse(r.at) > since), byK = {}; for (const r of ai) byK[r.kind] = (byK[r.kind] || 0) + 1;
   // what I said that the assistant had to send to Gemini — the main thing to learn from
   const gem = [...new Set(ai.filter(r => r.mine || /^비서모드/.test(r.title || '')).map(r => `${r.q.replace(/\s+/g, ' ').slice(0, 120)}${r.err ? ' (실패)' : ''}`))];
+  const sentReq = (() => { try { return JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); } catch { return []; } })();
+  const reqs = lst('devNotes').filter(x => x.kind === 'request' && !sentReq.includes(x.at + x.t.slice(0, 20)));
+  learnDigest.reqKeys = reqs.map(x => x.at + x.t.slice(0, 20));
   const parts = [
     `기기: ${devName()} · 버전: ${(VER && VER.tag) || '?'} · 루틴 ${routines().length} · 보관함 ${blOpen().length} · 배운 규칙 ${lst('aiRules').length}`,
+    ...(reqs.length ? [`[요구사항 ${reqs.length}] (이장님이 직접 남긴 것 — 반영해 주세요)\n` + reqs.map(x => `- ${x.t.replace(/\s+/g, ' ').slice(0, 300)}`).join('\n')] : []),
     `[Gemini로 넘어간 내 말 ${gem.length}]\n` + gem.map(x => '- ' + x).join('\n'),
-    `[못 한 것 ${gaps.length}]\n` + gaps.slice(0, 20).map(x => `- ${GAP_KIND[x.kind] || x.kind}: ${x.t.slice(0, 80)}${(x.n || 1) > 1 ? ' ×' + x.n : ''}`).join('\n'),
+    `[못 한 것 ${gaps.filter(x => x.kind !== 'request').length}]\n` + gaps.filter(x => x.kind !== 'request').slice(0, 20).map(x => `- ${GAP_KIND[x.kind] || x.kind}: ${x.t.slice(0, 80)}${(x.n || 1) > 1 ? ' ×' + x.n : ''}`).join('\n'),
     `[그 밖의 Gemini ${ai.length - ai.filter(r => r.mine).length}] ` + Object.entries(byK).filter(([k]) => k !== '비서모드').sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', '),
     `[내가 한 말 ${mine.length}] ` + uniq.slice(-50).join(' / ')];
   // chunks of ~700 characters (the description goes through a web address)
   const chunks = []; let cur = '';
   for (const line of parts.join('\n').split('\n')) { if ((cur + '\n' + line).length > 700 && cur) { chunks.push(cur); cur = ''; } cur = cur ? cur + '\n' + line : line.slice(0, 700); }
   if (cur) chunks.push(cur);
-  return { chunks: chunks.slice(0, 4), n: mine.length + gaps.length + ai.length };
+  return { chunks: chunks.slice(0, 6), n: mine.length + gaps.length + ai.length + reqs.length };
 }
 const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 // Sunday 6 p.m. to Monday 3 a.m. (the weekly check runs Monday 3:23), once a week per device; or right now from the button
@@ -8985,7 +9000,7 @@ async function learnTick(force) {
   const wk = dw === 1 ? addDays(weekKey(), -7) : weekKey(), k = 'learn:' + wk;
   if (!force && localStorage.getItem('dashLearnPut') === k) return;
   const d = learnDigest(); localStorage.setItem('dashLearnPut', k); if (!d.n) return 'empty';
-  try { for (let i = 0; i < d.chunks.length; i++) await gas({ action: 'create', cal, title: `비서 학습기록 · ${devName()} · ${todayStr().slice(5)}${d.chunks.length > 1 ? ` (${i + 1}/${d.chunks.length})` : ''}`, date: todayStr(), time: '', endTime: '', description: d.chunks[i] }); glog('주간 학습 기록을 남김'); return 'ok'; }
+  try { for (let i = 0; i < d.chunks.length; i++) await gas({ action: 'create', cal, title: `비서 학습기록 · ${devName()} · ${todayStr().slice(5)}${d.chunks.length > 1 ? ` (${i + 1}/${d.chunks.length})` : ''}`, date: todayStr(), time: '', endTime: '', description: d.chunks[i] }); try { const done = JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); localStorage.setItem('dashReqDigested', JSON.stringify([...done, ...(learnDigest.reqKeys || [])].slice(-500))); } catch {} glog('주간 학습 기록을 남김'); return 'ok'; }
   catch (e) { localStorage.removeItem('dashLearnPut'); return 'fail'; }
 }
 setInterval(() => { try { learnTick(); } catch {} }, 10 * 60000);
@@ -9500,7 +9515,7 @@ document.addEventListener('click', async ev0 => {
       case 'gapSent': gapMarkSent(); { const r = el.closest('.row'); if (r) r.innerHTML = '<div class="count">보낸 걸로 표시했어요. 새 버전이 나오면 반영됐는지 여쭤볼게요.</div>'; } return;
       case 'gapDone': lstSet('devNotes', lst('devNotes').filter(x => !x.sent)); { const r = el.closest('.row'); if (r) r.innerHTML = '<div class="count">정리했어요.</div>'; } return;
       case 'gapKeep': lstSet('devNotes', lst('devNotes').map(x => { const { sent, sentVer, ...y } = x; return y; })); { const r = el.closest('.row'); if (r) r.innerHTML = '<div class="count">그대로 두었어요. 다음 묶음에 다시 넣을게요.</div>'; } return;
-      case 'devNoteDel': { const v = lst('devNotes').slice(); v.splice(+el.dataset.i, 1); lstSet('devNotes', v); const li = el.closest('li'); if (li) li.remove(); return; }
+      case 'devNoteDel': { let v = lst('devNotes').slice(); if (el.dataset.at) v = v.filter(x => x.at !== el.dataset.at); else v.splice(+el.dataset.i, 1); lstSet('devNotes', v); const li = el.closest('li'); if (li) li.remove(); return; }
       case 'devNoteClear': { lstSet('devNotes', []); const box = el.closest('.trip'); if (box) box.innerHTML = '<div class="count">개발 메모를 모두 지웠습니다.</div>'; return; }
       case 'asAnswer': { const box = el.closest('.row'); if (box) box.remove(); AS.log.forEach(m => { if (m.html && m.html.includes('data-act="asAnswer"')) m.html = ''; }); if (el.dataset.v) { AS.log.push({ who: 'me', text: el.dataset.v, at: Date.now() }); asRenderLog(); } await asAnswer(el.dataset.v); return; }
       case 'routineDel': lstSet('routines', routines().filter(x => x.id !== el.dataset.id)); { const li = el.closest('li'); if (li) li.remove(); } return;
