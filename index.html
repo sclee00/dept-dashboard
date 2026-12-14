@@ -9156,29 +9156,58 @@ function weekBodySay(items, label) {
 const NEWS = { at: 0, items: [], brAt: 0 };
 const NEWS_TOP = 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko';
 const NEWS_BREAK = 'https://news.google.com/rss/search?q=%5B%EC%86%8D%EB%B3%B4%5D+when%3A3h&hl=ko&gl=KR&ceid=KR:ko';
+// each item: its title, outlet, link, time, and the outlets Google lists as covering the same story (the description's list)
 function newsParse(xml) {
   try {
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
-    return [...doc.querySelectorAll('item')].map(it => { const raw = (it.querySelector('title') || {}).textContent || '', src = (it.querySelector('source') || {}).textContent || ''; const title = raw.replace(new RegExp('\\s*-\\s*' + src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), '').trim(); return { title, src, link: (it.querySelector('link') || {}).textContent || '', at: Date.parse((it.querySelector('pubDate') || {}).textContent || '') || 0 }; }).filter(x => x.title);
+    return [...doc.querySelectorAll('item')].map(it => {
+      const raw = (it.querySelector('title') || {}).textContent || '', src = (it.querySelector('source') || {}).textContent || '';
+      const title = raw.replace(new RegExp('\\s*-\\s*' + src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), '').trim();
+      const srcs = new Set(src ? [src.trim()] : []);
+      const desc = (it.querySelector('description') || {}).textContent || '';
+      if (desc) { try { const d = new DOMParser().parseFromString(desc, 'text/html'); d.querySelectorAll('font').forEach(f => { const t = f.textContent.trim(); if (t && t.length < 30) srcs.add(t); }); } catch {} }
+      return { title, src, srcs, link: (it.querySelector('link') || {}).textContent || '', at: Date.parse((it.querySelector('pubDate') || {}).textContent || '') || 0 };
+    }).filter(x => x.title);
   } catch { return []; }
 }
 const newsHead = t => String(t).replace(/^\s*[\[【(]\s*(속보|단독|종합|1보|2보|긴급)\s*[\]】)]\s*/g, '').replace(/\s*\|\s*.+$/, '').replace(/…$/, '').trim();
 const newsKey = t => newsHead(t).replace(/[^가-힣a-z0-9]/gi, '').slice(0, 24);
 async function newsGet(url) { if (!gasOn()) return null; try { const r = await gas({ action: 'webGet', url, raw: 1 }); return r && r.xml ? newsParse(r.xml) : null; } catch { return null; } }
+// the same story told by several items: words of 2+ letters that overlap at least half
+const newsWords = t => new Set(newsHead(t).replace(/[^가-힣a-z0-9 ]/gi, ' ').split(/\s+/).filter(w => w.length >= 2).map(w => w.replace(/(은|는|이|가|을|를|에|의|도|로|과|와)$/, '')));
+function newsSame(a, b) { const A = newsWords(a), B = newsWords(b); if (!A.size || !B.size) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= 0.5 || newsKey(a).slice(0, 10) === newsKey(b).slice(0, 10); }
+// stories, each with every outlet that covered it; a story matters when 3+ outlets carry it or it is 속보
+function newsStories(list) {
+  const out = [];
+  for (const x of list.slice().sort((a, b) => b.at - a.at)) {
+    const st = out.find(s => newsSame(s.title, x.title));
+    if (st) { (x.srcs || []).forEach(v => st.srcs.add(v)); if (x.src) st.srcs.add(x.src); st.brk = st.brk || /속보|긴급/.test(x.title) || !!x.brk; st.n++; }
+    else out.push({ ...x, srcs: new Set([...(x.srcs || []), ...(x.src ? [x.src] : [])]), brk: /속보|긴급/.test(x.title) || !!x.brk, n: 1 });
+  }
+  return out;
+}
+const NEWS_MIN_OUTLETS = 3;
+function newsImportant(list) {
+  return newsStories(list).filter(s => s.brk || s.srcs.size >= NEWS_MIN_OUTLETS)
+    .sort((a, b) => (b.brk && Date.now() - b.at < 3 * 3600000) - (a.brk && Date.now() - a.at < 3 * 3600000) || b.srcs.size - a.srcs.size || b.at - a.at);
+}
 // the same story from many outlets: keep one
 function newsDedupe(list) { const seen = [], out = []; for (const x of list.sort((a, b) => b.at - a.at)) { const k = newsKey(x.title); if (!k || seen.some(s => s.slice(0, 10) === k.slice(0, 10))) continue; seen.push(k); out.push(x); } return out; }
 async function asNews(n, quiet) {
   n = n || 5;
   let list = Date.now() - NEWS.at < 20 * 60000 ? NEWS.items : await newsGet(NEWS_TOP);
   if (list && list.length) { NEWS.at = Date.now(); NEWS.items = list; }
+  if (list && list.length) { const br = await newsGet(NEWS_BREAK); if (br) list = [...list, ...br.filter(x => Date.now() - x.at < 6 * 3600000).map(x => ({ ...x, brk: /속보|긴급/.test(x.title) }))]; }
   if (!list || !list.length) {
     // no feed: Gemini looks the news up
     if (!aiCanRunAlone()) return quiet ? null : asSay('뉴스를 가져오려면 Apps Script를 버전 16으로 올리거나 Gemini 자동 연결이 필요합니다.');
     try { const j = await sample.json(`지금 시각 기준 대한민국 주요 뉴스 헤드라인 ${n}개를 찾아 줘. 각 헤드라인은 한 줄로 짧게, 언론사 이름은 빼고. JSON으로: {"news": ["헤드라인", ...]}`, { title: '주요 뉴스', search: true, noMemo: true }); list = (j && j.news || []).map(t => ({ title: String(t), src: '', link: '', at: Date.now() })); } catch { list = []; }
     if (!list.length) return quiet ? null : asSay('지금은 뉴스를 가져오지 못했습니다.');
   }
-  const top = newsDedupe(list.slice()).slice(0, n), ord = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
-  asSay(`주요 뉴스입니다. ${top.map((x, i) => `${ord[i]}, ${newsHead(x.title)}.`).join(' ')}`, `<div class="trip"><ul class="aslist sug">${top.map(x => `<li><span>${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(newsHead(x.title))}</a>` : esc(newsHead(x.title))}${x.src ? ` <span class="count">${esc(x.src)}</span>` : ''}</span></li>`).join('')}</ul></div>`, true);
+  const imp = list.some(x => x.srcs) ? newsImportant(list) : newsDedupe(list.slice()); // Gemini's list has no outlets: as it is
+  const top = imp.slice(0, n), ord = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
+  if (!top.length) return quiet ? null : asSay(pick('newsNone', ['지금은 여러 언론사가 함께 다루는 큰 뉴스나 속보가 없어요.', '조용한 편이에요. 크게 다뤄지는 뉴스나 속보는 없네요.', '지금은 굵직한 뉴스가 없어요. 속보가 나오면 바로 알려 드릴게요.']));
+  asSay(`${top.length < n ? '중요한 뉴스만 추렸어요. ' : '주요 뉴스입니다. '}${top.map((x, i) => `${ord[i]}, ${x.brk ? '속보로, ' : ''}${newsHead(x.title)}.`).join(' ')}`, `<div class="trip"><ul class="aslist sug">${top.map(x => `<li><b>${x.brk ? '속보' : x.srcs ? `${x.srcs.size}곳` : ''}</b><span>${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(newsHead(x.title))}</a>` : esc(newsHead(x.title))}${x.srcs && x.srcs.size ? ` <em>${esc([...x.srcs].slice(0, 4).join('·'))}${x.srcs.size > 4 ? ' 외' : ''}</em>` : ''}</span></li>`).join('')}</ul><div class="count">여러 언론사(${NEWS_MIN_OUTLETS}곳 이상)가 함께 다루거나 속보인 것만 골랐어요.</div></div>`);
 }
 // 속보: checked every 10 minutes while the dashboard is open, told once each (7 a.m. – 10 p.m.)
 // a word about the world now and then: a fresh 속보 first, else an economy headline, else the top story
@@ -9187,7 +9216,7 @@ function newsRemark() {
   if (Date.now() - NEWS.at > 3 * 3600000 && gasOn() && !NEWS.loading) { NEWS.loading = true; newsGet(NEWS_TOP).then(l => { if (l && l.length) { NEWS.items = l; NEWS.at = Date.now(); } }).finally(() => { NEWS.loading = false; }); }
   const br = (NEWS.br || []).filter(x => Date.now() - x.at < 3 * 3600000)[0];
   if (br) return fillJo(pick('nb', ['참, 조금 전 속보로 "{h}" 소식이 있었어요.', '그리고 방금 들어온 속보예요. {h}.', '속보 하나 전해 드릴게요. {h}.', '세상 소식도 하나요. 속보로 {h}.', '혹시 보셨어요? 속보로 {h}.']), { h: newsHead(br.title) });
-  const items = Date.now() - NEWS.at < 6 * 3600000 ? newsDedupe(NEWS.items.slice()) : [];
+  const items = Date.now() - NEWS.at < 6 * 3600000 ? newsImportant(NEWS.items.slice()) : [];
   const eco = items.find(x => /코스피|코스닥|환율|금리|증시|물가|유가|주가|달러|원화|수출|부동산|경제/.test(x.title));
   if (eco) return fillJo(pick('ne', ['경제 쪽에선 "{h}" 소식이 있네요.', '참고로 오늘 경제 뉴스는 {h}.', '시장 소식 하나요. {h}.', '경제 이야기 잠깐 할게요. {h}.', '오늘 돈 얘기는 이거예요. {h}.']), { h: newsHead(eco.title) });
   if (items[0]) return fillJo(pick('nt', ['오늘 많이 이야기되는 뉴스는 "{h}"예요.', '세상 소식 하나 곁들이면, {h}.', '참, 오늘 주요 뉴스로 {h} 소식이 있어요.', '뉴스 한 줄만요. {h}.', '요즘 화제는 {h}네요.']), { h: newsHead(items[0].title) });
@@ -10347,7 +10376,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
