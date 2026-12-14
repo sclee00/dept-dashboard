@@ -7380,6 +7380,18 @@ function teachFind(t) {
   }
   return '';
 }
+// wait (up to ms) for the Google calendar; '' when it is in, otherwise a sentence saying what is missing
+async function gWait(ms) {
+  if (typeof DRIVE !== 'undefined' && DRIVE.state === 'locked') return '데이터 암호가 아직 안 들어가서 저장된 일정을 열지 못했어요. 위쪽 자물쇠를 눌러 암호를 넣어 주세요.';
+  if (!gReady() && !S.events.length && !G.events.length && (isIOS() || isStandalone())) return '이 기기는 아직 연결되지 않아서 일정을 볼 수 없어요. 연결 코드를 넣어 주시면 바로 불러올게요.';
+  if (!gReady() || S.settings.googleShow === false) return '';
+  const t0 = Date.now();
+  while ((G.state === 'loading' || G.state === 'init' || G.refreshing) && !G.storedAt && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 300));
+  if (G.storedAt || G.state === 'ok') return '';
+  if (G.state === 'loading' || G.state === 'init') return '구글 캘린더를 아직 불러오는 중이에요. 지금은 대시보드에 저장된 일정만 보고 답할게요. 잠시 뒤에 다시 물어봐 주세요.';
+  return `구글 캘린더를 불러오지 못했어요(${G.state === 'signin' ? '로그인 필요' : G.state === 'error' ? '연결 오류' : G.state}). 구글 일정은 빠진 채로 답할게요. 위쪽 구글 표시를 눌러 다시 불러와 주세요.`;
+}
+const asGNote = { k: '', at: 0 };
 async function asHandle(text) {
   text = String(text || '').trim(); if (!text) return;
   speechStop();
@@ -7419,6 +7431,11 @@ async function asHandle(text) {
   if (AS.pendingQ && !act && !/[?？]$/.test(text) && ((AS.pendingQ.chips || []).some(c => normT(c) === t) || !/브리핑|일정|뉴스|속보|출장|날씨|환율|빈시간|제안|챙길|지금|오늘|내일|모레|이번|다음|메일|루틴|보관함|살것|몇시|언제|뭐|어디|도움말|업무모드|추가|넣어|취소|옮겨|지워|고마|안녕/.test(t))) return asAnswer(text);
   if (text.length > 280 || /^(from|보낸\s*사람|발신|제목|subject)\s*[:：]/im.test(text) || (text.split('\n').length > 6 && /@|드림|올림|안녕하십니까|감사합니다/.test(text))) {
     const rm = $('rawMail'); if (rm) { rm.value = text; asSay(pick('asMail', ['메일로 보고 정리할게요. 요약과 일정·할 일·답장할 것은 메일 목록에 넣어 둘게요.', '메일이네요. 분석 맡겨 둘게요. 끝나면 메일 목록에서 보실 수 있어요.', '받았어요. 메일 내용 정리해서 일정과 할 일로 뽑아 둘게요.']), '', false); try { await analyzeNew('ai'); } catch {} const st = $('pasteStatus'); const msg = st && st.textContent.trim(); if (msg) asSay(msg.slice(0, 300)); return; }
+  }
+  // a question about the calendar: never answer "없어요" before the Google calendar is in
+  if (/일정|스케줄|뭐있|뭐해|회의|약속|브리핑|비어|빈시간|몇시|언제|오늘|내일|모레|이번주|다음주|요일/.test(t)) {
+    const g = await gWait(8000);
+    if (g) { const k = 'gnote:' + g; if (!asGNote.k || asGNote.k !== k || Date.now() - asGNote.at > 600000) { asGNote.k = k; asGNote.at = Date.now(); asSay(g); } }
   }
   try { if (await asLocal(text, t, act)) return; } catch (e) { console.warn('asLocal', e); devNoteAdd(`${text} → ${e && e.message}`, 'error'); }
   if (/^(요구사항|요구사항목록|요구사항보기|요청목록)$/.test(t)) return reqShow();
