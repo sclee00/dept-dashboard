@@ -7284,6 +7284,9 @@ async function asHandle(text) {
   text = String(text || '').trim(); if (!text) return;
   speechStop();
   AS.log.push({ who: 'me', text, at: Date.now() }); asRenderLog(); asLogSave();
+  { const wr = wakeRe(), bare = text.replace(/[\s.,!?~…]+/g, ''); // "팀장님." / "비서야" alone: just answer
+    if (wr.flat.test(bare) && bare.replace(wr.flat, '').length === 0) { asSay(pick('callYes2', ['네, 말씀하세요.', '네, 듣고 있어요.', '네, 부르셨어요?', '네!']), '', true); return; }
+    const rest = text.replace(wr.spaced, '').trim(); if (rest && rest !== text && wr.flat.test(text.replace(/\s+/g, '').slice(0, 12))) text = rest; }
   text = asResolve(text); AS.refTalk = REF_RE.test(text);
   const t = text.replace(/\s+/g, ''), act = /추가|넣어|넣어줘|등록|잡아|만들어|지워|지우|삭제|옮겨|미뤄|바꿔|변경|수정|취소해|완료/.test(t);
   const range = /이번주|일주일|주간/.test(t) ? 'week' : /내일/.test(t) ? 'tomorrow' : /모레/.test(t) ? addDays(todayStr(), 2) : 'today';
@@ -9276,9 +9279,12 @@ async function newsBreakTick() {
   const h = new Date().getHours(); if (h < 7 || h >= 22) return;
   const list = await newsGet(NEWS_BREAK); if (!list) return;
   let heard = []; try { heard = JSON.parse(localStorage.getItem('dashNewsHeard') || '[]'); } catch {}
-  const fresh = newsDedupe(list.filter(x => /속보/.test(x.title) && Date.now() - x.at < 90 * 60000)).filter(x => !heard.includes(newsKey(x.title))).slice(0, 2);
+  let told = []; try { told = JSON.parse(localStorage.getItem('dashNewsTold') || '[]').filter(x => Date.now() - x.at < 12 * 3600000); } catch {}
+  const fresh = newsStories(list.filter(x => /속보/.test(x.title) && Date.now() - x.at < 90 * 60000))
+    .filter(x => !heard.includes(newsKey(x.title)) && !told.some(t => newsSame(t.title, x.title))).slice(0, 2);
   if (!fresh.length) return;
   heard = [...heard, ...fresh.map(x => newsKey(x.title))].slice(-300); try { localStorage.setItem('dashNewsHeard', JSON.stringify(heard)); } catch {}
+  told = [...told, ...fresh.map(x => ({ title: x.title, at: Date.now() }))].slice(-60); try { localStorage.setItem('dashNewsTold', JSON.stringify(told)); } catch {}
   NEWS.br = [...fresh, ...(NEWS.br || [])].slice(0, 5);
   for (const x of fresh) asNotify(`속보입니다. ${newsHead(x.title)}.`, x.link ? `<div class="count"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.src || '기사 보기')}</a></div>` : '', '속보');
 }
@@ -10425,7 +10431,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
