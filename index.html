@@ -1296,33 +1296,47 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen', 'aiLog'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen', 'aiLog', 'asLog', 'asKV', 'learnMarks', 'reqDigested'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
-/* lists shared between devices item by item (D-day): each device remembers which items it last had in common with the shared file,
+/* every list is shared between devices item by item, so the PC and the iPhone are one assistant:
+   each device remembers which items it last had in common with the shared file,
    so an item added on one device is added on the other, and one removed on one device is removed on the other.
-   With nothing in common yet (first time, or older data) both are kept and I am asked which to keep. */
-const LIST_KEY = { ddayPins: x => x && isDate(x.date) ? x.date + '|' + String(x.title || '') : '' };
+   An item changed on both sides keeps the newer one. */
+function lkHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + str.length.toString(36); }
+const LIST_KEY = { ddayPins: x => x && isDate(x.date) ? x.date + '|' + String(x.title || '') : '', tripChecks: x => x && x.k != null ? 'k' + x.k : '', prefs: x => x && x.k != null ? 'k' + x.k : '', asKV: x => x && x.k ? 'k' + x.k : '', learnMarks: x => x && x.d ? 'd' + x.d : '' };
+// a stable key: id, or when it was made; otherwise its whole content (so a change looks like remove + add)
+const listKey = k => LIST_KEY[k] || (x => x == null ? '' : typeof x !== 'object' ? 's' + String(x) : x.id ? 'i' + x.id : x.at ? 'a' + x.at + '|' + (x.who || '') + lkHash(String(x.t || x.q || x.text || x.title || '').slice(0, 40)) : 'h' + lkHash(JSON.stringify(x)));
+const listStable = (k, v) => k === 'ddayPins' || LIST_KEY[k] || v.every(x => x && typeof x === 'object' ? !!(x.id || x.at) : true);
 function listBase() { try { return JSON.parse(localStorage.getItem('dashListBase') || '{}') || {}; } catch { return {}; } }
-function listBaseSave() { try { const b = listBase(); for (const k of Object.keys(LIST_KEY)) b[k] = lst(k).map(LIST_KEY[k]).filter(Boolean); localStorage.setItem('dashListBase', JSON.stringify(b)); } catch {} }
+function listBaseSave(remote) { try { const b = listBase(); for (const k of LISTS) { const v = remote ? (remote[k] && Array.isArray(remote[k].v) ? remote[k].v : null) : lst(k); if (v) b[k] = v.map(listKey(k)).filter(Boolean); } localStorage.setItem('dashListBase', JSON.stringify(b)); } catch {} }
+const itemU = x => x && typeof x === 'object' ? +(x.u || x._u || Date.parse(x.last || '') || 0) || 0 : 0;
 function listMerge(k, cur, o) {
-  const key = LIST_KEY[k], t = todayStr(), live = x => key(x) && !(k === 'ddayPins' && x.date < t);
-  const mine = cur.v.filter(live), theirs = o.v.filter(live), mk = new Set(mine.map(key)), tk = new Set(theirs.map(key));
-  if (mk.size === tk.size && [...mk].every(x => tk.has(x))) { if ((o.u || 0) > (cur.u || 0)) { S.lists = { ...S.lists, [k]: o }; return true; } return false; }
+  const key = listKey(k), t = todayStr(), live = x => key(x) && !(k === 'ddayPins' && x.date < t);
+  const mine = cur.v.filter(live), theirs = o.v.filter(live), mk = new Map(mine.map(x => [key(x), x])), tk = new Map(theirs.map(x => [key(x), x]));
+  const newer = (o.u || 0) > (cur.u || 0), pick = (a, c) => { const ua = itemU(a), uc = itemU(c); return ua !== uc && (ua || uc) ? (ua > uc ? a : c) : newer ? c : a; };
   const b = listBase()[k], out = [];
   if (!Array.isArray(b)) {
-    // nothing in common yet: keep both for now and ask
-    const onlyMine = mine.filter(x => !tk.has(key(x))), onlyTheirs = theirs.filter(x => !mk.has(key(x)));
-    out.push(...mine, ...onlyTheirs);
-    UI.listAsk = { k, mine, theirs, onlyMine, onlyTheirs };
-    setTimeout(listAskShow, 600);
+    if (k === 'ddayPins') {
+      // nothing in common yet: keep both for now and ask
+      if (mk.size === tk.size && [...mk.keys()].every(x => tk.has(x))) { if (newer) { S.lists = { ...S.lists, [k]: o }; return true; } return false; }
+      const onlyMine = mine.filter(x => !tk.has(key(x))), onlyTheirs = theirs.filter(x => !mk.has(key(x)));
+      out.push(...mine, ...onlyTheirs);
+      UI.listAsk = { k, mine, theirs, onlyMine, onlyTheirs };
+      setTimeout(listAskShow, 600);
+    } else if (listStable(k, mine) && listStable(k, theirs)) {
+      // first time: put both together
+      for (const x of mine) out.push(tk.has(key(x)) ? pick(x, tk.get(key(x))) : x);
+      for (const x of theirs) if (!mk.has(key(x))) out.push(x);
+    } else { if (newer) { S.lists = { ...S.lists, [k]: o }; return true; } return false; }
   } else {
     const bk = new Set(b);
-    for (const x of mine) if (tk.has(key(x)) || !bk.has(key(x))) out.push(x);          // kept, or added here
-    for (const x of theirs) if (!mk.has(key(x)) && !bk.has(key(x))) out.push(x);       // added on the other device
+    for (const x of mine) { const kx = key(x); if (tk.has(kx)) out.push(pick(x, tk.get(kx))); else if (!bk.has(kx)) out.push(x); }   // kept, or added here
+    for (const x of theirs) { const kx = key(x); if (!mk.has(kx) && !bk.has(kx)) out.push(x); }                                      // added on the other device
   }
-  out.sort((a, c) => String(a.date).localeCompare(String(c.date)));
-  const same = out.length === cur.v.length && out.every((x, i) => key(x) === key(cur.v[i]));
-  if (same) return false;
+  if (k === 'ddayPins') out.sort((a, c) => String(a.date).localeCompare(String(c.date)));
+  else if (out.length && out.every(x => x && typeof x === 'object' && x.at)) { const n = x => typeof x.at === 'number' ? x.at : Date.parse(x.at) || 0; out.sort((a, c) => n(a) - n(c)); }
+  const was = JSON.stringify(cur.v);
+  if (JSON.stringify(out) === was) return false;
   S.lists = { ...S.lists, [k]: { v: out, u: Math.max(cur.u || 0, o.u || 0) } };
   return true;
 }
@@ -1342,6 +1356,13 @@ function listAskShow() {
   UI.dlg = 'listAsk';
 }
 function lstSet(k, v) { S.lists = { ...(S.lists || {}), [k]: { v, u: Date.now() } }; changed(); }
+// for the assistant's own state: shared with the other device, but no undo step and no redraw
+function lstQuiet(k, v) { S.lists = { ...(S.lists || {}), [k]: { v, u: Date.now() } }; try { cacheLocal(); } catch {} DRIVE.dirty = true; clearTimeout(DRIVE.timer); DRIVE.timer = setTimeout(syncNow, 1500); }
+const shGet = k => { const x = lst('asKV').find(y => y.k === k); return x ? x.v : undefined; };
+function shSet(k, v) { const old = lst('asKV').find(y => y.k === k); if (old && JSON.stringify(old.v) === JSON.stringify(v)) return; lstQuiet('asKV', [...lst('asKV').filter(y => y.k !== k), { k, v, u: Date.now() }]); }
+// small remembered things the assistant keeps (what it already told me, questions I skipped, news it read) — the same on both devices
+function lsShared(k) { const v = shGet(k); if (v !== undefined) return v; try { return localStorage.getItem(k); } catch { return null; } }
+function lsSharedSet(k, v) { try { localStorage.setItem(k, v); } catch {} shSet(k, String(v)); }
 const UI = { view: 'weeks', wOff: 0, tf: 'open', mf: 'open', month: null, selDay: null, rail: 'day', dayForm: null, prefill: null, finder: null, bd: null, dlg: null, cap: 9, openId: null, edits: {}, analyzeCtl: null, draftCtl: null, confirmDel: false };
 
 
@@ -2996,7 +3017,7 @@ function snapshot() { return { app: 'dept-dashboard', version: 2, savedAt: new D
 function dataOnly(d) { const o = {}; for (const c of COLS) o[c] = (d && d[c]) || []; o.settings = d && d.settings; o.deleted = d && d.deleted; o.hist = d && d.hist; o.lists = d && d.lists; return JSON.stringify(o); }
 function mergeIn(r, fromFile) {
   if (!isObj(r)) return false;
-  let changed = false;
+  let changed = false; const listsMoved = new Set();
   for (const col of COLS) {
     const del = { ...(S.deleted[col] || {}) };
     for (const [id, t] of Object.entries((r.deleted || {})[col] || {})) del[id] = Math.max(Number(t) || 0, del[id] || 0);
@@ -3019,10 +3040,11 @@ function mergeIn(r, fromFile) {
   if (isObj(r.lists)) for (const k of LISTS) {
     const o = r.lists[k], cur = (S.lists || {})[k];
     if (!o || !Array.isArray(o.v)) continue;
-    if (fromFile && LIST_KEY[k] && cur && Array.isArray(cur.v)) { if (listMerge(k, cur, o)) changed = true; continue; }
-    if ((o.u || 0) > ((cur && cur.u) || 0)) { S.lists = { ...(S.lists || {}), [k]: o }; changed = true; }
+    if (fromFile && cur && Array.isArray(cur.v)) { if (listMerge(k, cur, o)) { changed = true; listsMoved.add(k); } continue; }
+    if ((o.u || 0) > ((cur && cur.u) || 0)) { S.lists = { ...(S.lists || {}), [k]: o }; changed = true; listsMoved.add(k); }
   }
-  if (fromFile) listBaseSave();
+  if (fromFile && isObj(r.lists)) listBaseSave(r.lists);
+  if (listsMoved.size) setTimeout(() => { try { listsAdopt(listsMoved); } catch (e) { console.warn('adopt', e); } }, 0);
   if (r.gcache && gCacheAdopt(r.gcache)) changed = true;
   if (r.hist && histMerge(r.hist)) changed = true;
   if (changed) setTimeout(applyLock, 0);
@@ -7135,9 +7157,38 @@ function asSay(text, html, speak) {
   asRenderLog(); asLogSave();
   if (speak !== false) asSpeakText(text);
 }
-function asLogSave() { try { localStorage.setItem('dashAsLog', JSON.stringify(AS.log.slice(-60).map(m => ({ ...m, html: m.html && m.html.length > 20000 ? '' : m.html })))); } catch {} }
-try { AS.log = JSON.parse(localStorage.getItem('dashAsLog') || '[]') || []; AS.unread = +localStorage.getItem('dashAsUnread') || 0; } catch {}
-function asBadge() { try { localStorage.setItem('dashAsUnread', String(AS.unread || 0)); } catch {} document.querySelectorAll('.asbtn').forEach(b => { let x = b.querySelector('.asbadge'); if (!AS.unread) { if (x) x.remove(); return; } if (!x) { x = document.createElement('span'); x.className = 'asbadge'; b.appendChild(x); } x.textContent = AS.unread > 9 ? '9+' : AS.unread; }); }
+function asLogSave() {
+  try { localStorage.setItem('dashAsLog', JSON.stringify(AS.log.slice(-60).map(m => ({ ...m, html: m.html && m.html.length > 20000 ? '' : m.html })))); } catch {}
+  // the same conversation on the PC and the iPhone: messages, their buttons, and what the buttons will do
+  try {
+    const sv = asLogSave.sv || (asLogSave.sv = new Map()), key = listKey('asLog');
+    const v = AS.log.slice(-60).map(m => { const k = key(m), h = m.html && m.html.length > 12000 ? '' : (m.html || ''); if (sv.has(k) && sv.get(k) !== h) m.u = Date.now(); sv.set(k, h); return { ...m, html: h }; });
+    if (JSON.stringify(v) !== JSON.stringify(lst('asLog'))) lstQuiet('asLog', v);
+    const all = v.map(m => m.html).join(''), cards = {}; for (const [c, x] of Object.entries(AS.cards || {})) if (all.includes(`data-card="${c}"`)) cards[c] = x;
+    shSet('asCards', cards); shSet('asPendQ', AS.pendingQ || null); shSet('asCtx', AS.ctx || {});
+  } catch (e) { console.warn('asLog share', e); }
+}
+// something changed on the other device: show it here too
+function listsAdopt(ks) {
+  if (typeof AS === 'undefined') return;
+  if (ks.has('asLog')) {
+    const sv = asLogSave.sv || (asLogSave.sv = new Map()), key = listKey('asLog');
+    // both devices may have said the same thing at nearly the same time (the first greeting): keep one
+    const v = lst('asLog').map(m => ({ ...m })), out = v.filter((m, i) => !(m.who === 'ai' && !m.html && v.slice(0, i).some(o => o.who === 'ai' && o.text === m.text && Math.abs((o.at || 0) - (m.at || 0)) < 10 * 60000)));
+    AS.log = out; sv.clear(); for (const m of AS.log) sv.set(key(m), m.html || '');
+    if (out.length !== v.length) setTimeout(asLogSave, 0);
+    try { localStorage.setItem('dashAsLog', JSON.stringify(AS.log)); } catch {}
+    try { asRenderLog(); } catch {}
+  }
+  if (ks.has('asKV')) {
+    const c = shGet('asCards'); if (c && typeof c === 'object') AS.cards = { ...AS.cards, ...c };
+    const q = shGet('asPendQ'); if (q !== undefined) AS.pendingQ = q;
+    const x = shGet('asCtx'); if (x && typeof x === 'object' && (+x.at || 0) > (+(AS.ctx || {}).at || 0)) AS.ctx = x;
+    const u = lsShared('dashAsUnread'); if (u != null && +u !== (AS.unread || 0)) { AS.unread = +u || 0; try { asBadge(); } catch {} }
+  }
+}
+try { AS.log = JSON.parse(localStorage.getItem('dashAsLog') || '[]') || []; AS.unread = +lsShared('dashAsUnread') || 0; } catch {}
+function asBadge() { try { lsSharedSet('dashAsUnread', String(AS.unread || 0)); } catch {} document.querySelectorAll('.asbtn').forEach(b => { let x = b.querySelector('.asbadge'); if (!AS.unread) { if (x) x.remove(); return; } if (!x) { x = document.createElement('span'); x.className = 'asbadge'; b.appendChild(x); } x.textContent = AS.unread > 9 ? '9+' : AS.unread; }); }
 setTimeout(asBadge, 500);
 const asMini = () => !AS.open && UI.qtab === 'as' && !!$('qAsLog') && !document.body.classList.contains('locked');
 const asVisible = () => !!(typeof AS !== 'undefined' && (AS.open || asMini()));
@@ -7251,7 +7302,7 @@ function asResolve(text) {
   return t;
 }
 function asCard(actions, note) {
-  const id = 'c' + (++AS.n); AS.cards[id] = { actions, note };
+  const id = 'c' + Date.now().toString(36) + (++AS.n); AS.cards[id] = { actions, note };
   try { const a = actions[0]; if (a) asCtxSet({ title: stripSt(a.title || (describeAction(a) || {}).title || ''), day: a.date || a.due || AS.ctx.day || '' }); } catch {}
   const rows = actions.map((a, i) => { const d = describeAction(a), k = a.type === 'delete' ? '지우기' : a.type === 'update' ? '고치기' : a.type === 'done' ? '완료' : a.type === 'skip' ? '하루 빼기' : '추가';
     const g = a.type === 'delete' && a.ref && (a.ref.startsWith('g:') || (refItem(a.ref) && refItem(a.ref).o.googleId)) ? ' <em>구글 캘린더에서도</em>' : '';
@@ -7726,7 +7777,7 @@ const GAP_KIND = { request: '요청', unclear: '못 알아들은 말', fail: 'Ge
 // what I asked to be changed: listed, deletable; the daily check (3:23) picks them up from the learning record
 function reqShow() {
   const v = lst('devNotes').filter(x => x.kind === 'request');
-  let dig = []; try { dig = JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); } catch {}
+  const dig = reqDigested();
   if (!v.length) return asSay('남겨 두신 요구사항이 없어요. "요구사항: 회의 끝나면 회의록 쓸 시간 잡아 줘"처럼 말씀하시면 모아 뒀다가 내일 새벽 점검 때 반영할게요.');
   const wait = v.filter(x => !dig.includes(x.at + x.t.slice(0, 20))).length;
   asSay(`요구사항 ${v.length}개예요. ${wait ? `${wait}개는 오늘 저녁 학습 기록에 실려 내일 새벽 점검 때 반영돼요.` : '모두 학습 기록으로 보냈어요.'}${S.settings.learnCal ? '' : ' 학습 기록 캘린더가 아직 정해지지 않았어요. 비서 설정에서 골라 주세요.'}`,
@@ -7745,7 +7796,7 @@ function devNoteAdd(text, kind, ctx) {
 }
 const gapsOpen = () => lst('devNotes').filter(x => !x.sent);
 // a month of Gemini questions piled up since the last bundle → worth sending too
-const aiLogFresh = () => { const since = localStorage.getItem('dashAiLogSent') || ''; return lst('aiLog').filter(r => r.at > since).length; };
+const aiLogFresh = () => { const since = lsShared('dashAiLogSent') || ''; return lst('aiLog').filter(r => r.at > since).length; };
 // once a day at most: "N건이 쌓였어요"
 function gapNudge() {
   if (typeof AS === 'undefined' || !asVisible() || AS.pendingQ) return;
@@ -7783,7 +7834,7 @@ async function gapShare() {
   try { await navigator.share({ title: '업무대시보드 개선 요청', text }); gapMarkSent(); asSay('보냈어요. 새 버전이 나오면 알려 드릴게요.'); }
   catch (e) { if (e && e.name !== 'AbortError') { try { await navigator.clipboard.writeText(text); asSay('공유가 안 돼서 복사해 뒀어요. Claude 대화에 붙여 넣어 주세요.'); } catch {} } }
 }
-function gapMarkSent() { try { localStorage.setItem('dashAiLogSent', nowISO()); } catch {} const at = nowISO(), tag = (VER && VER.tag) || ''; lstSet('devNotes', lst('devNotes').map(x => x.sent ? x : { ...x, sent: at, sentVer: tag })); }
+function gapMarkSent() { try { lsSharedSet('dashAiLogSent', nowISO()); } catch {} const at = nowISO(), tag = (VER && VER.tag) || ''; lstSet('devNotes', lst('devNotes').map(x => x.sent ? x : { ...x, sent: at, sentVer: tag })); }
 // a new version arrived: were the sent items handled?
 function gapAfterUpdate() {
   const sent = lst('devNotes').filter(x => x.sent);
@@ -7887,7 +7938,7 @@ document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key 
 const AS_BOOT = Date.now();
 const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false, newsOn: true, newsBrief: true, wakeWords: '비서야' };
 const asCfg = () => ({ ...AS_DEF, ...(LAY.asCfg || {}) });
-const asSeen = (k, set) => { try { const o = JSON.parse(localStorage.getItem('dashAsSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 3 * 86400000) delete o[x]; localStorage.setItem('dashAsSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
+const asSeen = (k, set) => { try { const o = JSON.parse(lsShared('dashAsSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 3 * 86400000) delete o[x]; lsSharedSet('dashAsSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
 // a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
 function asNotify(text, html, label) {
   asSay(text, html);
@@ -8201,7 +8252,7 @@ async function tripShow(tr, force, auto) {
    Each stage speaks up once per trip (remembered on this device). School rules and my passport date live in 출장 설정. */
 const TRIP_CFG_DEF = { applyDays: 7, settleDays: 7, passport: '', deputy: '' };
 const tripRule = () => ({ ...TRIP_CFG_DEF, ...((S.settings && S.settings.tripCfg) || {}) });
-const tripDone = (k, set) => { try { const o = JSON.parse(localStorage.getItem('dashTripSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 120 * 86400000) delete o[x]; localStorage.setItem('dashTripSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
+const tripDone = (k, set) => { try { const o = JSON.parse(lsShared('dashTripSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 120 * 86400000) delete o[x]; lsSharedSet('dashTripSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
 const KR_PLACES = /김포|제주|김해|부산|대구|광주|청주|여수|울산|포항|양양|원주|사천|군산|무안|대전|서울|인천|수원|강릉|전주|경주|세종|창원|천안|오송|광명|ktx|srt/i;
 function tripIntl(tr, p) {
   const a = (p && p.ai) || {};
@@ -8970,12 +9021,12 @@ function rtFromText(txt) {
    I pick a calendar for it — each device leaves one all-day event a week ("비서 학습기록 · PC") whose description
    holds the week in short: what I said to 비서모드, what it could not handle, what went to Gemini. */
 function learnDigest() {
-  const since = Math.max(Date.now() - 7 * 86400000, +(localStorage.getItem('dashLearnSince') || 0)), mine = AS.log.filter(m => m.who === 'me' && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 60));
+  const since = Math.max(Date.now() - 7 * 86400000, learnLastAt()), mine = AS.log.filter(m => m.who === 'me' && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 60));
   const uniq = [...new Set(mine)], gaps = lst('devNotes').filter(x => Date.parse(x.last || x.at) > since);
   const ai = lst('aiLog').filter(r => Date.parse(r.at) > since), byK = {}; for (const r of ai) byK[r.kind] = (byK[r.kind] || 0) + 1;
   // what I said that the assistant had to send to Gemini — the main thing to learn from
   const gem = [...new Set(ai.filter(r => r.mine || /^비서모드/.test(r.title || '')).map(r => `${r.q.replace(/\s+/g, ' ').slice(0, 120)}${r.err ? ' (실패)' : ''}`))];
-  const sentReq = (() => { try { return JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); } catch { return []; } })();
+  const sentReq = reqDigested();
   const reqs = lst('devNotes').filter(x => x.kind === 'request' && !sentReq.includes(x.at + x.t.slice(0, 20)));
   learnDigest.reqKeys = reqs.map(x => x.at + x.t.slice(0, 20));
   const parts = [
@@ -8991,16 +9042,25 @@ function learnDigest() {
   if (cur) chunks.push(cur);
   return { chunks: chunks.slice(0, 6), n: mine.length + gaps.length + ai.length + reqs.length };
 }
-// every evening (6 p.m. – 3 a.m.; the daily check runs at 3:23), once a day per device: what happened since the last record
+// shared by the PC and the iPhone: one record a day for both (the daily check runs at 3:23 and reads the last 2 days)
+function reqDigested() { let old = []; try { old = JSON.parse(localStorage.getItem('dashReqDigested') || '[]') || []; } catch {} return [...new Set([...lst('reqDigested'), ...old])]; }
+const learnLastAt = () => Math.max(0, ...lst('learnMarks').map(m => +m.at || 0), +(localStorage.getItem('dashLearnSince') || 0));
+// every evening from 5 p.m., or whenever the dashboard is open if a day went by without one: what happened on both devices since the last record
 async function learnTick(force) {
   const cal = S.settings && S.settings.learnCal; if (!cal || !gasOn()) return 'nocal';
-  const now = new Date(), h = now.getHours();
-  if (!force && !(h >= 18 || h < 3)) return;
-  const k = 'learn:' + (h < 3 ? addDays(todayStr(), -1) : todayStr());
-  if (!force && localStorage.getItem('dashLearnPut') === k) return;
-  const d = learnDigest(); localStorage.setItem('dashLearnPut', k); if (!d.n) return 'empty';
-  try { for (let i = 0; i < d.chunks.length; i++) await gas({ action: 'create', cal, title: `비서 학습기록 · ${devName()} · ${todayStr().slice(5)}${d.chunks.length > 1 ? ` (${i + 1}/${d.chunks.length})` : ''}`, date: todayStr(), time: '', endTime: '', description: d.chunks[i] }); try { const done = JSON.parse(localStorage.getItem('dashReqDigested') || '[]'); localStorage.setItem('dashReqDigested', JSON.stringify([...done, ...(learnDigest.reqKeys || [])].slice(-500))); } catch {} localStorage.setItem('dashLearnSince', String(Date.now())); glog('학습 기록을 남김'); return 'ok'; }
-  catch (e) { localStorage.removeItem('dashLearnPut'); return 'fail'; }
+  const now = new Date(), h = now.getHours(), day = h < 3 ? addDays(todayStr(), -1) : todayStr();
+  if (!force && !(h >= 17 || h < 3) && Date.now() - learnLastAt() < 24 * 3600000) return;
+  if (!force && lst('learnMarks').some(m => m.d === day)) return;
+  if (learnTick.busy) return; learnTick.busy = true;
+  try {
+    if (!force) { try { await syncNow(); } catch {} if (lst('learnMarks').some(m => m.d === day)) return; }   // the other device may have just done it
+    const d = learnDigest(); if (!d.n) return 'empty';
+    for (let i = 0; i < d.chunks.length; i++) await gas({ action: 'create', cal, title: `비서 학습기록 · ${todayStr().slice(5)}${d.chunks.length > 1 ? ` (${i + 1}/${d.chunks.length})` : ''}`, date: todayStr(), time: '', endTime: '', description: d.chunks[i] });
+    lstQuiet('reqDigested', [...reqDigested(), ...(learnDigest.reqKeys || [])].slice(-500));
+    lstQuiet('learnMarks', [...lst('learnMarks').filter(m => m.d !== day && Date.now() - (+m.at || 0) < 40 * 86400000), { d: day, at: Date.now(), dev: devName() }]);
+    glog('학습 기록을 남김'); return 'ok';
+  } catch (e) { return 'fail'; }
+  finally { learnTick.busy = false; }
 }
 setInterval(() => { try { learnTick(); } catch {} }, 10 * 60000);
 /* ---------- 비서가 묻고 배우기: 달력에 없는 루틴과 내 성향 ----------
@@ -9075,7 +9135,7 @@ function asMaybeAsk(force) {
   const t = todayStr(), h = new Date().getHours();
   if (!asVisible() || AS.pendingQ || (!force && (asSeen('ask:' + t) || h < 8 || h >= 22))) return;
   if (!force) { const lastMe = [...AS.log].reverse().find(m => m.who === 'me'); if (lastMe && Date.now() - lastMe.at < 120000) return; }
-  const asked = new Set(lst('prefs').map(x => x.k)), skip = new Set(JSON.parse(localStorage.getItem('dashAskSkip') || '[]'));
+  const asked = new Set(lst('prefs').map(x => x.k)), skip = new Set(JSON.parse(lsShared('dashAskSkip') || '[]'));
   const sug = dynSuggest();
   const pool = [...(sug && !asked.has(sug.k) && !skip.has(sug.k) ? [sug] : []), ...dynQuestions().filter(q => !asked.has(q.k) && !skip.has(q.k)), ...Q_BANK.filter(q => !asked.has(q.k) && !skip.has(q.k) && (!q.when || q.when()))];
   if (!pool.length) return;
@@ -9085,7 +9145,7 @@ function asMaybeAsk(force) {
 }
 async function asAnswer(v) {
   const q = AS.pendingQ; AS.pendingQ = null; if (!q) return;
-  if (!v) { const s = JSON.parse(localStorage.getItem('dashAskSkip') || '[]'); s.push(q.k); localStorage.setItem('dashAskSkip', JSON.stringify(s.slice(-50))); return asSay(phrase('askLater')); }
+  if (!v) { const s = JSON.parse(lsShared('dashAskSkip') || '[]'); s.push(q.k); lsSharedSet('dashAskSkip', JSON.stringify(s.slice(-50))); return asSay(phrase('askLater')); }
   prefSet(q.k, q.q, v);
   if (q.toRoutine) { if (/루틴/.test(v)) { const x = q.toRoutine, ev = expandEvents().filter(e => stripSt(e.title).replace(/\s+/g, '') === x.title.replace(/\s+/g, '') && toMin(e.time) != null).slice(-1)[0]; if (ev) { routineAdd({ t: x.title.slice(0, 20), days: [x.dow], s: toMin(ev.time), e: evEnd(ev), remind: true }, q.k); return asSay(`${DAYS_KO[x.dow]}요일 ${fromMin(toMin(ev.time))} ${jo(x.title, '을', '를')} 루틴으로 기억했어요. 달력의 반복 일정은 직접 지우셔도 되고 그대로 두셔도 돼요. 가는 데 걸리는 시간은 "루틴"에서 넣어 주세요.`); } } return asSay(phrase('askOk')); }
   if (q.bl) { if (/해야|사야|아직|안\s*했|넣어/.test(v)) { const o = blAdd(q.bl, q.k); return asSay(`${jo(o.t, '을', '를')} ${BL_KO[o.type]}로 기억해 둘게요. ${sayDay(o.due)}까지 챙겨 드릴게요.`); } return asSay(phrase('askOk')); }
@@ -9294,13 +9354,13 @@ async function newsBreakTick() {
   const c = asCfg(); if (!c.newsOn || Date.now() - NEWS.brAt < 10 * 60000) return; NEWS.brAt = Date.now();
   const h = new Date().getHours(); if (h < 7 || h >= 22) return;
   const list = await newsGet(NEWS_BREAK); if (!list) return;
-  let heard = []; try { heard = JSON.parse(localStorage.getItem('dashNewsHeard') || '[]'); } catch {}
-  let told = []; try { told = JSON.parse(localStorage.getItem('dashNewsTold') || '[]').filter(x => Date.now() - x.at < 12 * 3600000); } catch {}
+  let heard = []; try { heard = JSON.parse(lsShared('dashNewsHeard') || '[]'); } catch {}
+  let told = []; try { told = JSON.parse(lsShared('dashNewsTold') || '[]').filter(x => Date.now() - x.at < 12 * 3600000); } catch {}
   const fresh = newsStories(list.filter(x => /속보/.test(x.title) && Date.now() - x.at < 90 * 60000))
     .filter(x => !heard.includes(newsKey(x.title)) && !told.some(t => newsSame(t.title, x.title))).slice(0, 2);
   if (!fresh.length) return;
-  heard = [...heard, ...fresh.map(x => newsKey(x.title))].slice(-300); try { localStorage.setItem('dashNewsHeard', JSON.stringify(heard)); } catch {}
-  told = [...told, ...fresh.map(x => ({ title: x.title, at: Date.now() }))].slice(-60); try { localStorage.setItem('dashNewsTold', JSON.stringify(told)); } catch {}
+  heard = [...heard, ...fresh.map(x => newsKey(x.title))].slice(-300); try { lsSharedSet('dashNewsHeard', JSON.stringify(heard)); } catch {}
+  told = [...told, ...fresh.map(x => ({ title: x.title, at: Date.now() }))].slice(-60); try { lsSharedSet('dashNewsTold', JSON.stringify(told)); } catch {}
   NEWS.br = [...fresh, ...(NEWS.br || [])].slice(0, 5);
   for (const x of fresh) asNotify(`속보입니다. ${newsHead(x.title)}.`, x.link ? `<div class="count"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.src || '기사 보기')}</a></div>` : '', '속보');
 }
@@ -10249,6 +10309,7 @@ setInterval(() => { renderHeader(); if (UI.selDay === todayStr()) renderDay(fals
 applyOrder(document.querySelector('.tools'), 'tools');
 applySecOrder();
 loadLocal();
+try { if (lst('asLog').length || lst('asKV').length) listsAdopt(new Set(['asLog', 'asKV'])); else if (AS.log.length) asLogSave(); } catch (e) { console.warn('asLog load', e); }
 applyLock();
 histViews();
 if (UNDO.migrated) { cacheLocal(); try { localStorage.removeItem('dashUndo'); } catch {} DRIVE.dirty = true; }
@@ -10268,6 +10329,9 @@ inboxSchedule();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && inboxSec() > 0) setTimeout(() => inboxCheck(false), 800); });
 setInterval(() => { syncNow(); if (gasOn() && !G.cals.length && G.state !== 'loading') signIn(); else if (gReady()) gLoad(false); else renderAll(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncNow(); if (gReady()) gLoad(false); } });
+// one assistant on two devices: look at the other device's side as soon as I come back, and more often while I am talking to it
+addEventListener('focus', () => { if (Date.now() - (syncNow.focusAt || 0) > 5000) { syncNow.focusAt = Date.now(); syncNow(); } });
+setInterval(() => { try { if (document.hidden || !asVisible()) return; const last = Math.max(...AS.log.slice(-1).map(m => m.at || 0), 0); if (Date.now() - last < 10 * 60000) syncNow(); } catch {} }, 20000);
 window.addEventListener('beforeunload', e => { if (Date.now() < (UI.extLaunch || 0)) return; if (DRIVE.dirty && fsReady()) { syncNow(); e.preventDefault(); e.returnValue = ''; } });
 /* ---------- the word "구글" on screen is shown as the Google logo (the word stays for copy and screen readers) ---------- */
 const GL_SKIP = 'pre,textarea,input,select,option,script,style,.raw,.glw,[data-nogl],[contenteditable]';
