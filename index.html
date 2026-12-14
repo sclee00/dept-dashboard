@@ -7693,7 +7693,13 @@ async function asLocal(text, t, act) {
       } } }
   // "돌아온 날 저녁에 뭐 있어?", "출발하는 날 오전": the day of the trip
   { const DR = /돌아(온|오는|올)\s*날|귀국(하는|한|할)?\s*날|(출발|떠나)(는|하는|할)\s*날|출국(하는|할)?\s*날/;
-    if (DR.test(text)) { const { tr } = tripPick(text); if (tr) { const d = /돌아|귀국/.test(text.match(DR)[0]) ? tr.end : tr.start; text = text.replace(DR, `${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일`); t = text.replace(/\s+/g, ''); } } }
+    // "돌아오는 날짜 언제야", "돌아오는 날 몇 시 비행기야", "출국 언제야" → the flight, said as "금요일 오후 3시 비행편입니다"
+    if (/돌아오|돌아와|귀국|복귀|출국|떠나|출발/.test(t) && /언제|날짜|며칠|몇시|비행|항공/.test(t) && !/날씨|비와|기온|추워|더워|일정있|뭐있/.test(t)) { const { tr } = tripPick(text); if (tr) {
+      const fl = tripFlights(tr), back = /돌아|귀국|복귀/.test(t), f = fl.length ? (back ? (fl.length > 1 ? fl[fl.length - 1] : null) : fl[0]) : null, no = f && (String(f.title).match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1];
+      const dd = d => `${sayDay(d)}${diff(d) >= 7 ? '' : `(${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일)`}`;
+      asCtxSet({ day: f ? f.date : back ? tr.end : tr.start, trip: tr.key });
+      return asSay(f ? `${dd(f.date)} ${sayHM(toMin(f.time))} 비행편입니다.${no ? ` (${no})` : ''}` : `${dd(back ? tr.end : tr.start)}${back ? '에 돌아오세요' : '에 떠나세요'}. 비행편은 달력에 아직 없어요.`), true; } }
+    if (DR.test(text) && !/(날짜|날은|날이|언제|며칠|몇\s*일)/.test(text.replace(DR, ''))) { const { tr } = tripPick(text); if (tr) { const d = /돌아|귀국/.test(text.match(DR)[0]) ? tr.end : tr.start; text = text.replace(DR, `${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일`); t = text.replace(/\s+/g, ''); } } }
   // "이번 주말 뭐 있어?"
   { const we = weekendOf(text); if (we && we.length && !act && /뭐|일정|있|어때|계획|바빠/.test(t) && !/빈시간|비어|날씨/.test(t)) return asDaysSay(we, /다음/.test(t) ? '다음 주말' : '이번 주말', partOf(t)), true; }
   // a change to the card just shown: "3시로", "목요일로", "4시로 옮겨", "1시간 반으로"
@@ -7787,7 +7793,8 @@ async function asLocal(text, t, act) {
       asCtxSet({ trip: tr.dest || '', day: tr.start, title: name });
       if (/일어나/.test(t) && p && p.leave) { const lv = toMin(p.leave.at), up = lv - 60; return asSay(`${p.leave.prev ? '전날 ' : sayDay(p.leave.date || tr.start) + ' '}${sayHM(lv)}에 나가셔야 하니까 ${sayHM(Math.max(0, up))}쯤 일어나시면 돼요. 알람은 휴대폰에 꼭 맞춰 두세요.`), true; }
       if (/공항|나가|출발/.test(t) && p && p.leave) return asSay(`${out ? `비행기가 ${sayHM(toMin(out.time))}이라 ` : ''}${p.leave.prev ? '전날 ' : sayDay(p.leave.date || tr.start) + ' '}${sayHM(toMin(p.leave.at))}에는 집에서 출발하셔야 해요.${tripIntl(tr, p) ? ' 국제선이라 세 시간 전 도착 기준이에요.' : ' 국내선이라 한 시간 전 도착 기준이에요.'}`), true;
-      if (/귀국|돌아오|돌아와/.test(t)) return asSay(back ? `돌아오시는 건 ${jo(fS(back), '이에요', '예요')}.` : `돌아오시는 날은 ${jo(sayDay(tr.end), '이에요', '예요')}.`), true;
+      // "돌아오는 날짜 언제야" → "금요일 오후 3시 비행편입니다" (이장님이 알려 준 답 모양)
+      if (/귀국|돌아오|돌아와|복귀/.test(t)) { const no = back && (String(back.title).match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1]; return asSay(back ? `${sayDay(back.date)}${diff(back.date) >= 7 ? '' : `(${parse(back.date).getMonth() + 1}월 ${parse(back.date).getDate()}일)`} ${sayHM(toMin(back.time))} 비행편입니다.${no ? ` (${no})` : ''}` : `${sayDay(tr.end)}에 돌아오세요. 돌아오는 비행편은 달력에 아직 없어요.`), true; }
       if (/비행기|항공|출국/.test(t)) return asSay(out ? `가는 편은 ${back ? fS(out) + ', 오는 편은 ' + jo(fS(back), '이에요', '예요') : jo(fS(out), '이에요', '예요')}.` : '항공편이 달력에 아직 없어요.'), true;
       if (/숙소|호텔/.test(t)) return asSay(hotel ? `숙소는 ${jo(String(hotel).replace(/^stay at\s*/i, ''), '이에요', '예요')}.` : '숙소가 달력에 아직 없어요. 예약하셨으면 일정으로 넣어 두세요.'), true;
       if (/여권/.test(t)) { const pp = tripRule().passport; return asSay(pp ? `여권 만료일은 ${pp}예요.` : '여권 만료일을 출장 설정에 넣어 두시면 미리 확인해 드려요.'), true; }
@@ -7824,7 +7831,8 @@ async function asLocal(text, t, act) {
   }
   // a question about one item: "교수회의 몇 시야?", "송년회 언제야?", "결혼식 어디야?"
   if (/몇시|언제|어디|있어\?|있나|있지|맞지|며칠/.test(t) && !act) {
-    const d = dayOf(text), kw = kwOf(text);
+    const d = dayOf(text), kw0 = kwOf(text), kw = /^(일정|스케줄|약속|계획|할일|뭐|무슨일|일)$/.test(String(kw0).replace(/\s+/g, '')) ? '' : kw0;
+    if (d && !kw) return asBrief(d), true;   // "그날 일정 있어?": the day itself
     if (kw && kw.length >= 2) { const hits = evFind(kw, d || addDays(today, -1), d || addDays(today, 90));
       if (hits.length) { const x = hits[0], loc = x.o.location || x.o.loc || ''; asCtxSet({ title: x.title, day: x.date });
         if (/어디/.test(t)) return asSay(loc ? `${jo(x.title, '은', '는')} ${loc}에서 해요. ${evSay(x)}이에요.` : `${jo(x.title, '은', '는')} ${evSay(x)}인데, 장소는 적혀 있지 않아요.`), true;
