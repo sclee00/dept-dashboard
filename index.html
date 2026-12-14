@@ -7457,7 +7457,7 @@ async function asLocal(text, t, act) {
   for (const [re, arr] of SMALL) if (re.test(t)) { if (re.source.includes('응|그래') && (AS.pendingQ || asPendingCard())) break; return asSay(pick('small' + re.source.slice(2, 6), arr)), true; }
   if (/^(도움말|뭐할수있|무엇을할수|기능|사용법|명령어)/.test(t)) return asHelp(), true;
   // someone just calling ('팀장님', '선생님', '자비스야'): answer, don't ask Gemini
-  if (/^[가-힣a-z]{1,5}(님|야|아|씨)$/i.test(t) && !/^(내일|오늘|모레|이번|다음|그날|뉴스|루틴|날씨)/.test(t)) return asSay(pick('callYes3', ['네, 말씀하세요.', '네, 부르셨어요?', '네, 듣고 있어요.']), '', true), true;
+  if (/^[가-힣a-z]{1,5}(님|야|아|씨)$/i.test(t.replace(/[.!?~,…]/g, '')) && !/^(내일|오늘|모레|이번|다음|그날|뉴스|루틴|날씨)/.test(t)) return asSay(pick('callYes3', ['네, 말씀하세요.', '네, 부르셨어요?', '네, 듣고 있어요.']), '', true), true;
   // "방금 거 취소": a card still waiting is simply dropped; otherwise the last change is undone, by name
   if (/^(되돌려|방금(거|것|꺼)?(취소|되돌려|없던일로)|실행취소|아까거취소)/.test(t)) {
     const pc = asPendingCard(); if (pc) { delete AS.cards[pc.id]; const pm = pc.el.closest('.asmsg'); pc.el.outerHTML = '<div class="count">취소했습니다.</div>'; asMsgStore(pm); return asSay('네, 그 제안은 없던 걸로 할게요.'), true; }
