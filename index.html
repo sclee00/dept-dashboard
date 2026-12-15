@@ -107,7 +107,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
-.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(script) *{visibility:hidden!important;pointer-events:none!important}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
 html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscroll-behavior:none}
@@ -123,6 +123,11 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .asmain{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;max-width:52rem;width:100%;margin:0 auto;gap:.6rem;padding-bottom:.8rem}
 .asorb{width:5.5rem;height:5.5rem;border-radius:50%;flex:none;margin-top:.4rem;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent) 45%,color-mix(in srgb,var(--accent) 35%,var(--bg)));box-shadow:0 0 40px color-mix(in srgb,var(--accent) 35%,transparent);animation:asbreathe 4s ease-in-out infinite}
 .asorb.listen{animation:aspulse 1s ease-in-out infinite}
+.aslog,.qaslog,.aschips,.asin,.astoday,.briefchip{zoom:var(--asz,1)}.aszoom{display:inline-flex;gap:.15rem}.aszoom .btn{padding-left:.35rem;padding-right:.35rem;min-width:0}.aszoom sup{font-size:.6em}
+.briefask{position:fixed;left:50%;bottom:max(1.2rem,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:61;display:flex;flex-direction:column;align-items:center;gap:.4rem;width:min(92vw,24rem)}
+.briefgo{width:100%;border:0;border-radius:1.2rem;padding:1.1rem 1rem;font:inherit;font-size:1.25rem;font-weight:700;background:var(--accent);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.15rem;touch-action:manipulation}
+.briefgo small{font-size:.8rem;font-weight:400;opacity:.9}.briefno{border:0;background:var(--surface);color:var(--muted);border-radius:999px;padding:.35rem .9rem;font:inherit;font-size:.85rem;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
+.briefchip{align-self:center;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:.12rem .7rem;font:inherit;font-size:.78rem;cursor:pointer;margin:.15rem auto 0;display:block}.qas .briefchip{margin:0 0 .3rem}
 .asstop{position:fixed;right:1rem;bottom:1rem;z-index:60;border:0;border-radius:999px;padding:.7rem 1.1rem;font:inherit;font-weight:700;background:#D23B3B;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;touch-action:manipulation}.asstop[hidden]{display:none}
 @keyframes asbreathe{50%{transform:scale(1.05);box-shadow:0 0 55px color-mix(in srgb,var(--accent) 45%,transparent)}}
 @keyframes aspulse{50%{transform:scale(1.14);box-shadow:0 0 70px color-mix(in srgb,var(--accent) 65%,transparent)}}
@@ -1276,7 +1281,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
     <div class="status" id="pasteStatus"></div>
     </div>
     <div class="qpane qgem" data-qp="gem" id="qGem"><div class="qgbox" id="qGemBox"></div><div class="qgbar"><button class="btn small" type="button" data-act="gemNew">새 대화</button><button class="btn small" type="button" data-act="gemTall" id="gemTallBtn">크게</button><button class="btn small" type="button" data-act="gemZoom" data-d="-1" title="Gemini 글자 작게">글자 −</button><button class="btn small" type="button" data-act="gemZoom" data-d="1" title="Gemini 글자 크게">글자 +</button><a class="btn small" href="https://gemini.google.com/app" target="_blank" rel="noopener">따로 창</a><span class="st" id="gemDockSt"></span></div></div>
-    <div class="qpane qas" data-qp="as" id="qAs"><div class="iqslot" id="qIqBar"></div><div class="aslog qaslog" id="qAsLog" aria-live="polite"></div><form class="asin" id="qAsForm" autocomplete="off"><textarea id="qAsIn" rows="1" placeholder="비서에게 말하기 · 예) 다음 일정 뭐야, 교수회의 5시로 옮겨, 메일 붙여넣기도 돼요" aria-label="비서에게 말하기"></textarea><button class="btn small" type="button" data-act="assistOpen" title="비서모드 크게 열기">크게</button><button class="btn primary small" type="submit" aria-label="보내기"><span data-ic="send"></span></button></form></div>
+    <div class="qpane qas" data-qp="as" id="qAs"><div class="iqslot" id="qIqBar"></div><button class="briefchip" type="button" data-act="briefGo" title="오늘 아침 브리핑을 다시 듣기">☀ 아침 브리핑</button><div class="aslog qaslog" id="qAsLog" aria-live="polite"></div><form class="asin" id="qAsForm" autocomplete="off"><textarea id="qAsIn" rows="1" placeholder="비서에게 말하기 · 예) 다음 일정 뭐야, 교수회의 5시로 옮겨, 메일 붙여넣기도 돼요" aria-label="비서에게 말하기"></textarea><button class="btn small" type="button" data-act="assistOpen" title="비서모드 크게 열기">크게</button><button class="btn primary small" type="submit" aria-label="보내기"><span data-ic="send"></span></button></form></div>
     <div class="qpane" data-qp="stat" id="qStat"></div>
     <div class="qpane" data-qp="hist" id="qHist"></div>
   </section>
@@ -1300,6 +1305,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
 <div id="dlgRoot"></div>
 <div class="toast" id="toast" hidden></div>
 <button class="asstop" id="asStop" type="button" hidden aria-label="말 멈추기">■ 말 멈추기</button>
+<div class="briefask" id="briefAsk" hidden role="dialog" aria-label="아침 브리핑"><button class="briefgo" type="button" data-act="briefGo">☀ 아침 브리핑 들을까요?<small>눌러서 듣기</small></button><button class="briefno" type="button" data-act="briefNo">괜찮아요</button></div>
 
 <script>
 (() => {
@@ -7163,6 +7169,19 @@ async function vpCheck(force) {
   return VP.ok;
 }
 setTimeout(() => vpCheck(true), 2500);
+// morning: a big button asks first (nothing is said until I press it); hides by itself after 20 minutes
+// 비서모드 글자 크기 (이 기기만): 대화·입력·버튼 글자를 함께 키우고 줄임
+function asZoomApply() { try { document.documentElement.style.setProperty('--asz', String(LAY.asZoom || 1)); } catch {} }
+setTimeout(asZoomApply, 0);
+function briefAsk(on) {
+  const b = $('briefAsk'); if (!b) return; clearTimeout(briefAsk.t); b.hidden = !on;
+  if (on) briefAsk.t = setTimeout(() => { b.hidden = true; }, 20 * 60000);
+}
+// double-tap (or double-click) anywhere while it is speaking: stop the voice
+(() => { let last = 0, lx = 0, ly = 0;
+  const speaking = () => { try { const b = $('asStop'); return (b && !b.hidden) || (window.speechSynthesis && speechSynthesis.speaking); } catch { return false; } };
+  addEventListener('pointerup', e => { const now = Date.now(); if (now - last < 380 && Math.abs(e.clientX - lx) < 40 && Math.abs(e.clientY - ly) < 40 && speaking()) { last = 0; speechStop(); try { toast('말을 멈췄어요.'); } catch {} return; } last = now; lx = e.clientX; ly = e.clientY; }, { capture: true, passive: true });
+})();
 function speechStop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } stopBtnShow(false); }
 // "말하고 있을 때 멈출 수 있는 버튼" (이장님 요구사항): a button while speaking; "그만"·"멈춰"도 같음
 const STOPB = { timer: 0, since: 0 };
@@ -8085,11 +8104,12 @@ function renderAssist() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   el.innerHTML = `<div class="astop"><div class="asmode" role="group" aria-label="화면 모드"><button type="button" data-act="assistClose">${ic('cal')}업무모드</button><button type="button" class="on" aria-pressed="true">${ic('spark')}비서모드</button></div>
       <button class="btn small ${AS.setOpen ? 'on' : ''}" type="button" data-act="asSetToggle" title="자동 기능" aria-label="자동 기능" aria-expanded="${!!AS.setOpen}">${ic('gear')}<span class="aslab">자동 기능</span></button>
-      <button class="btn small ${asSpeakOn() ? 'on' : ''}" type="button" data-act="asSpeak" aria-pressed="${asSpeakOn()}" title="답을 소리로 읽어 주기">${ic('sound')}<span class="aslab">${asSpeakOn() ? '말로 읽기 켬' : '말로 읽기 끔'}</span></button></div>
+      <button class="btn small ${asSpeakOn() ? 'on' : ''}" type="button" data-act="asSpeak" aria-pressed="${asSpeakOn()}" title="답을 소리로 읽어 주기">${ic('sound')}<span class="aslab">${asSpeakOn() ? '말로 읽기 켬' : '말로 읽기 끔'}</span></button>
+      <span class="aszoom" role="group" aria-label="글자 크기"><button class="btn small" type="button" data-act="asZoom" data-d="-1" title="글자 작게" aria-label="글자 작게">가<sup>−</sup></button><button class="btn small" type="button" data-act="asZoom" data-d="1" title="글자 크게" aria-label="글자 크게">가<sup>+</sup></button></span></div>
     ${AS.setOpen ? asSettingsHtml() : ''}
     <div class="asmain">
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
-      <div class="astoday" id="asToday">${esc(asTodayLine())}</div><div class="iqslot" id="iqBar">${iqCompact(iqNow())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"${esc(wakeList()[0] || '비서야')}" 하고 부르세요</div>
+      <div class="astoday" id="asToday">${esc(asTodayLine())}</div><button class="briefchip" type="button" data-act="briefGo" title="오늘 아침 브리핑을 다시 듣기">☀ 아침 브리핑</button><div class="iqslot" id="iqBar">${iqCompact(iqNow())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"${esc(wakeList()[0] || '비서야')}" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
       <div class="aschips">${[['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['Gemini 기록', '제미나이 기록'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']].map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
@@ -8230,7 +8250,7 @@ function asTick() {
   // wait for the Google calendar to come in (or half a minute) before a briefing, so it is not given without them
   const ready = !['init', 'loading'].includes(G.state) || Date.now() - AS_BOOT > 30000;
   // 아침 브리핑: at the set time, or later the same morning if the dashboard was opened late
-  if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); AS.autoBrief = true; asBrief('today'); if (!AS.open) toast('아침 브리핑을 비서모드에 정리해 두었습니다.'); }
+  if (ready && c.briefOn && hm >= c.briefAt && now.getHours() < 12 && !asSeen('brief:' + t)) { asSeen('brief:' + t, true); briefAsk(true); }
   // 출장이 5일 안에 있으면 하루 한 번 준비할 것
   // Google events seen for the first time: the learnt rules for 중요 / 아이콘
   if (ready && autoRules().some(r => r.col === 'marks' && r.mode !== 'off')) { try { const seen = new Set(JSON.parse(localStorage.getItem('dashRuleSeen') || '[]')); let n = 0; for (const g of (G.events || [])) { const k = gKey(g); if (seen.has(k) || g.date < t) continue; seen.add(k); ruleApply('marks', k); if (++n > 40) break; } localStorage.setItem('dashRuleSeen', JSON.stringify([...seen].slice(-3000))); } catch {} }
@@ -9779,6 +9799,9 @@ document.addEventListener('click', async ev0 => {
       case 'ddayEdit': ddayDlg(); return;
       case 'assistOpen': assistOpen(); return;
       case 'iqOpen': UI.iqOpen = !UI.iqOpen; iqRender(); return;
+      case 'briefGo': briefAsk(false); AS.autoBrief = true; if (!AS.open && !el.closest('#qAs')) assistOpen(); asBrief('today'); return;
+      case 'briefNo': briefAsk(false); return;
+      case 'asZoom': { const z = Math.max(0.8, Math.min(1.8, Math.round(((LAY.asZoom || 1) + 0.1 * (+el.dataset.d || 0)) * 10) / 10)); LAY.asZoom = z; saveLayout(); asZoomApply(); toast(`글자 크기 ${Math.round(z * 100)}%`); return; }
       case 'assistClose': assistClose(); return;
       case 'asSpeak': LAY.asSpeak = !asSpeakOn(); saveLayout(); if (!asSpeakOn()) speechStop(); renderAssist(); return;
       case 'asChip': asHandle(el.dataset.q); return;
