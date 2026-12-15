@@ -7649,6 +7649,10 @@ function tripPick(text) {
   if (/다음\s*출장|그\s*다음\s*출장/.test(text) && trs[0].start <= today && trs[1]) return { tr: trs[1], named: '' };
   return { tr: trs[0], named: '' };
 }
+// the stay of a trip: an item with the bed icon (what I chose wins), or one whose title says hotel/숙박
+const STAY_RE = /숙박|숙소|호텔|hotel|stay at|체크\s*인|airbnb|에어비앤비|료칸|게스트하우스|\binn\b|resort|리조트/i;
+const isStay = x => !!x && (x.icon === 'bed' || (STAY_RE.test(x.title || '') && !/(회의|미팅|세미나|학회|만찬|식사|면담|발표)/.test(x.title || '')));
+const tripHotel = tr => tr && tr.items ? (tr.items.find(x => x.icon === 'bed') || tr.items.find(isStay)) : null;
 const tripFlights = tr => tr.items.filter(x => x.time && (travelKind(x.title) === 'out' || travelKind(x.title) === 'back' || /flight|항공|비행/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
 // day words that are not weekdays: 크리스마스, 연말, 새해 첫날
 function dayWordOf(text) {
@@ -7839,7 +7843,7 @@ function tmNext(tr) {
   const t = todayStr(), nm = new Date().getHours() * 60 + new Date().getMinutes();
   const all = [...expandEvents().filter(e => !offE(e)).map(e => ({ date: e.date, time: e.time, title: stripSt(e.title), loc: e.loc || e.location || '' })), ...G.events.filter(g => !offG(g) && !g.allDay).map(g => ({ date: g.date, time: fromMin(g.s), title: stripSt(g.title), loc: g.location || g.loc || '' }))]
     .filter(e => e.time && e.date >= t && e.date <= tr.end && (e.date > t || toMin(e.time) > nm)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  const nx = all[0], hotel = tr.items.find(x => /호텔|hotel|숙소|inn|airbnb/i.test(x.title)), hotelAt = hotel ? (hotel.loc || tmClean(hotel.title)) : '';
+  const nx = all[0], hotel = tripHotel(tr), hotelAt = hotel ? (hotel.loc || tmClean(hotel.title)) : '';
   const air = nx && /flight|항공|비행/i.test(nx.title) ? (nx.title.match(/[A-Z][A-Za-z ]+Airport|[가-힣]+공항/) || [''])[0] : '';
   const dest = nx ? (nx.loc || air) : hotelAt;
   const say = nx ? `다음은 ${sayDay(nx.date)} ${sayHM(toMin(nx.time))} ${jo(sayTitle(nx.title), '이에요', '예요')}.${nx.loc ? ` 장소는 ${nx.loc}.` : ''}` : '남은 출장 일정이 없어요.';
@@ -7850,7 +7854,7 @@ function tmNext(tr) {
 const TM_NEAR = { 식당: 'restaurant', 밥집: 'restaurant', 맛집: 'restaurant', 라멘: 'ramen', 편의점: 'convenience store', 카페: 'cafe', 커피: 'cafe', 약국: 'pharmacy', 드럭스토어: 'drugstore', 환전: 'currency exchange', ATM: 'ATM', 지하철역: 'subway station', 역: 'train station', 화장실: 'public toilet', 마트: 'supermarket', 슈퍼: 'supermarket', 빨래방: 'laundromat', 병원: 'clinic', 택시: 'taxi stand' };
 async function tmNearby(cat) {
   const q = TM_NEAR[cat] || cat, p = LAY.geoOn ? await geoNow().catch(() => null) : null, tr = tmTrip();
-  const hotel = tr && tr.items.find(x => /호텔|hotel|숙소/i.test(x.title)), near = p ? '' : (hotel && (hotel.loc || tmClean(hotel.title))) || (tr && tr.dest) || '';
+  const hotel = tr && tripHotel(tr), near = p ? '' : (hotel && (hotel.loc || tmClean(hotel.title))) || (tr && tr.dest) || '';
   const url = p ? `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${p.lat.toFixed(5)},${p.lng.toFixed(5)},16z` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + (near ? ' near ' + near : ''))}`;
   const more = ['식당', '편의점', '카페', '약국', 'ATM', '지하철역'].filter(x => x !== cat).map(x => `<button class="chip" type="button" data-act="asChip" data-q="근처 ${x}">${x}</button>`).join('');
   asSay(p ? `지금 계신 곳 근처 ${cat}을 지도에 띄워 드릴게요.` : `${near ? near + ' 근처' : '근처'} ${cat}을 지도에 띄워 드릴게요.${navigator.geolocation && !LAY.geoOn ? ' 위치를 허용하시면 지금 계신 곳 기준으로 찾아요.' : ''}`,
@@ -7860,7 +7864,7 @@ async function tmNearby(cat) {
 function tmForget(tr) {
   const t = todayStr(), stage = t < tr.start ? 'before' : t >= tr.end ? 'last' : 'during', out = [];
   const name = tripName(tr, tripJson('dashTripPlan')[tr.key]), abroad = devOff() !== 32400 || !/국내|부산|제주|대구|광주|대전|서울/.test(name);
-  const hotel = tr.items.find(x => /호텔|hotel|숙소/i.test(x.title));
+  const hotel = tripHotel(tr);
   if (stage === 'before') out.push(abroad ? '여권 (만료일 6개월 넘게 남았는지)' : '신분증', '충전기·보조배터리' + (abroad ? '·멀티 어댑터' : ''), abroad ? '로밍 또는 eSIM' : '', abroad ? '현지 돈·해외 결제 카드' : '', '항공권·숙소 예약 확인', '발표 자료 (USB·클라우드에 한 부 더)', '상비약');
   if (stage === 'during') out.push('영수증·탑승권은 정산에 필요하니 모아 두기 ("경비 3000엔 점심"처럼 말하면 적어 둘게요)', '발표 자료 백업', hotel ? `호텔 체크아웃 ${fmtShort(isDate(hotel.end) && hotel.end <= addDays(tr.end, 1) ? hotel.end : tr.end)}` : '');
   if (stage === 'last') out.push('호텔 체크아웃 시간 (보통 오전 10~11시)', '방에 충전기·어댑터 두고 오지 않기', abroad ? '면세 한도 (1인 미화 800달러)' : '', '여권·탑승권', '영수증 챙겨 오기');
@@ -7907,7 +7911,7 @@ function tmLeg(tr) {
   const fl = tripFlights(tr), f = fl[0]; if (!f) return null;
   const txt = [f.title, f.loc, f.memo].filter(Boolean).join(' ');
   const air = (txt.match(/→\s*([가-힣A-Za-z][가-힣A-Za-z ]*?(?:공항|Airport|국제공항)?)(?:\s|$|\(|,)/) || [])[1] || (txt.match(/([가-힣]+공항|[A-Z][a-z]+ (?:International )?Airport)/) || [])[1] || ((tr.dest || '') + ' 공항');
-  const hotel = tr.items.find(x => /호텔|hotel|숙소|inn|airbnb|료칸/i.test(x.title));
+  const hotel = tripHotel(tr);
   const tk = lst('tickets').flatMap(t => t.flights).find(x => x.no && fwNo(txt) === x.no);
   return { f, air: (tk && (tk.toName || tk.to)) || air.trim(), hotel: hotel ? tmClean(hotel.title) : '', hotelLoc: hotel ? (hotel.loc || '') : '', arr: (tk && tk.arr) || f.endTime || '' };
 }
@@ -8318,7 +8322,7 @@ async function asLocal(text, t, act) {
         asCtxSet({ trip: tr.dest || '', day: f.date, title: '' });
         return asSay(f.endTime ? `${sayDay(f.date)} ${jo(sayTitle(f.title), '은', '는')} ${sayHM(toMin(f.time))}에 떠나서 ${sayHM(toMin(f.endTime))}에 도착해요.` : `도착 시각은 달력에 없어요. ${sayDay(f.date)} ${sayHM(toMin(f.time))}에 떠나는 ${jo(sayTitle(f.title), '이에요', '예요')}.`), true; }
       const fls = tr.items.filter(x => x.time && (x.icon === 'plane' || /flight|항공|비행|→|->/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
-      const out = fls[0], back = fls.length > 1 ? fls[fls.length - 1] : null, hotel = a.hotel || (tr.items.find(x => /호텔|hotel|숙소|stay at|airbnb|체크인/i.test(x.title)) || {}).title;
+      const out = fls[0], back = fls.length > 1 ? fls[fls.length - 1] : null, hotel = a.hotel || (tripHotel(tr) || {}).title;
       const fS = f => `${sayDay(f.date)} ${sayHM(toMin(f.time))} ${sayTitle(f.title)}`;
       asCtxSet({ trip: tr.dest || '', day: tr.start, title: name });
       if (/일어나/.test(t) && p && p.leave) { const lv = toMin(p.leave.at), up = lv - 60; return asSay(`${p.leave.prev ? '전날 ' : sayDay(p.leave.date || tr.start) + ' '}${sayHM(lv)}에 나가셔야 하니까 ${sayHM(Math.max(0, up))}쯤 일어나시면 돼요. 알람은 휴대폰에 꼭 맞춰 두세요.`), true; }
@@ -8820,7 +8824,7 @@ const aiCanRunAlone = () => { try { return aiWeb() || hostGemOn() || hostWebOn()
 function tripScanItems(from, to) {
   const out = [], seen = new Set();
   for (const e of expandEvents()) { if ((e.endDate || e.date) < from || e.date > to || offE(e)) continue; const k = e.span ? 'span|' + (e.id || e.title) : e.date + '|' + e.title; if (seen.has(k)) continue; seen.add(k); const base = e.span && e.id ? (S.events.find(x => x.id === e.id) || e) : e; out.push({ date: base.date || e.date, end: e.endDate || e.date, time: e.time || '', endTime: e.endTime || '', title: stripSt(e.title), loc: e.location || '', memo: (e.memo && e.memo.text) || '', icon: e.icon || iconFor(e.title, '') }); }
-  for (let d = from; d <= to; d = addDays(d, 1)) for (const g of [...gAllDayOn(d), ...gOn(d)]) { if (offG(g)) continue; const k = (g.endDate && g.endDate > g.date ? 'span|' : g.date + '|') + stripSt(g.title); if (seen.has(k)) continue; seen.add(k); out.push({ date: g.date, end: g.endDate || g.date, time: g.allDay ? '' : g.time, endTime: g.allDay ? '' : g.endTime || '', title: stripSt(g.title), loc: g.loc || '', memo: String(g.desc || '').slice(0, 300), icon: iconFor(g.title, '') }); }
+  for (let d = from; d <= to; d = addDays(d, 1)) for (const g of [...gAllDayOn(d), ...gOn(d)]) { if (offG(g)) continue; const k = (g.endDate && g.endDate > g.date ? 'span|' : g.date + '|') + stripSt(g.title); if (seen.has(k)) continue; seen.add(k); out.push({ date: g.date, end: g.endDate || g.date, time: g.allDay ? '' : g.time, endTime: g.allDay ? '' : g.endTime || '', title: stripSt(g.title), loc: g.loc || '', memo: String(g.desc || '').slice(0, 300), icon: iconOfG(g) === 'gcal' ? '' : iconOfG(g) }); }
   return out.sort((a, b) => a.date.localeCompare(b.date) || String(a.time).localeCompare(String(b.time)));
 }
 // travel itself, by the title: "출장준비", "출장비 정산", a meeting at a hotel are not travel
@@ -8842,7 +8846,7 @@ function tripsSoon(days = 5, back = 0) {
 function tripDestGuess(tr) {
   for (const x of tr.items) { const m = (x.title + ' ' + x.memo).match(/[→\->]+\s*([^\s,()·→]+)/) || x.title.match(/\bto\s+([A-Z][\w .'-]+?)\s*(?:\(|$)/); if (m) return (typeof placeKo === 'function' ? placeKo(m[1]) : m[1]).replace(/\s*(국제)?공항$/, '').replace(/(행|도착|공항|역)$/, ''); }
   for (const x of tr.items) { const m = x.title.match(/([^\s()]+)\s*출장/); if (m) return m[1]; }
-  const h = tr.items.find(x => /호텔|hotel|숙소|airbnb/i.test(x.title) && x.loc); if (h) return h.loc.split(/[,\s]/).filter(Boolean).slice(-2).join(' ');
+  const h = tr.items.find(x => isStay(x) && x.loc); if (h) return h.loc.split(/[,\s]/).filter(Boolean).slice(-2).join(' ');
   return '';
 }
 const tripJson = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
@@ -9177,7 +9181,7 @@ function placeAnswer(tr) {
   const keys = [tr.dest, ...tr.items.map(x => x.title)].filter(Boolean);
   const pl = aiRules().find(x => x.type === 'place' && x.keys && x.keys.some(k => k && keys.some(s => placeKey(s).includes(k))));
   if (!pl) return null;
-  const hotelItem = tr.items.find(x => /호텔|hotel|숙소|airbnb|체크인/i.test(x.title));
+  const hotelItem = tripHotel(tr);
   const route = hotelItem && aiRules().find(x => x.type === 'route' && (placeKey(hotelItem.title + hotelItem.loc).includes(x.key)));
   if (hotelItem && !route) return null; // a new hotel: ask once
   const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /항공|비행|flight|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && (x.icon === 'plane' || /항공|비행|flight/i.test(x.title)));
@@ -9339,7 +9343,7 @@ async function asWeekNarr(next) {
     const p = await tripPlan(tr), a = (p && p.ai) || {}, name = tripName(tr, p);
     say.push(phrase('tripOpen', { label, name }));
     const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /flight|항공|비행|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && /flight|항공|비행|→/i.test(x.title));
-    const hotel = a.hotel || (tr.items.find(x => /호텔|hotel|숙소|stay at|airbnb|체크인/i.test(x.title)) || {}).title;
+    const hotel = a.hotel || (tripHotel(tr) || {}).title;
     const bits = [];
     if (fl) bits.push(`${sayDay(fl.date)} ${sayHM(toMin(fl.time))} ${jo(sayTitle(fl.title), '이고', '고')}`);
     if (hotel) bits.push(`숙소는 ${jo(String(hotel).replace(/^stay at\s*/i, '').replace(/\s*숙박$/, ''), '이니', '니')}`);
