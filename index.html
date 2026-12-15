@@ -7922,7 +7922,7 @@ async function tmRouteGet(tr, force) {
   const leg = tmLeg(tr); if (!leg || !leg.hotel) return null;
   const k = 'tmRoute:' + tr.key + '|' + leg.hotel;
   if (!force) { const c = RT[k] || shGet(k); if (c && c.steps) return (RT[k] = c); }
-  let j = null; try { j = await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc), { title: '공항→숙소 길 찾기', search: true }, true); } catch { return null; }
+  let j = null; try { j = aiObj(await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc), { title: '공항→숙소 길 찾기', search: true }, true)); } catch { return null; }
   if (!j || !Array.isArray(j.steps) || !j.steps.length) return null;
   j.air = leg.air; j.hotel = leg.hotel; j.hotelLoc = leg.hotelLoc; j.at = Date.now();
   j.steps = j.steps.slice(0, 10).map(s => ({ ...s, text: String(s.text || '').slice(0, 300) }));
@@ -8099,16 +8099,38 @@ const TICKET_PROMPT = `이 사진(들)이 항공권·탑승권·전자항공권(
  "flights":[{"no":"편명 예: OZ114","date":"YYYY-MM-DD","dep":"HH:MM 출발","arr":"HH:MM 도착","from":"IATA 3자","to":"IATA 3자","fromName":"출발 공항(한글)","toName":"도착 공항(한글)","terminal":"T1 같은 것","gate":"","boarding":"HH:MM 탑승 시작(적혀 있을 때)","seat":"","cls":"좌석 등급","zone":"탑승 그룹"}]}
 - 연도가 없으면 오늘(${'TODAY'}) 이후 가장 가까운 날짜로. 시각은 24시간제. 모르는 칸은 빈 문자열.
 - 승객 이름·여권번호·생년월일은 넣지 마세요. 항공권이 아니면 kind는 "other", summary에 사진 내용을 한 줄로.`;
+// Gemini's answer, whatever shape it comes in: an object, JSON inside text, or a bare list of flights
+function aiObj(r) {
+  if (r && typeof r === 'object') return Array.isArray(r) ? { flights: r } : r;
+  const t = String(r || ''); try { const m = t.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0]); } catch {}
+  try { const m = t.match(/\[[\s\S]*\]/); if (m) return { flights: JSON.parse(m[0]) }; } catch {}
+  return null;
+}
+// "2026.12.22", "12/22", "12월 22일", "22DEC" → YYYY-MM-DD (no year: the nearest one from today on)
+function anyDate(v) {
+  const s = String(v || '').trim(), t = todayStr(), Y = +t.slice(0, 4), MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+  let y, mo, d, m;
+  if ((m = s.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/))) [y, mo, d] = [+m[1], +m[2], +m[3]];
+  else if ((m = s.match(/(\d{1,2})\s*[/.월]\s*(\d{1,2})/))) [mo, d] = [+m[1], +m[2]];
+  else if ((m = s.toUpperCase().match(/(\d{1,2})\s*([A-Z]{3})\s*(\d{2,4})?/)) && MON[m[2]]) { d = +m[1]; mo = MON[m[2]]; if (m[3]) y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; }
+  if (!mo || !d) return '';
+  const mk = yy => `${yy}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return y ? mk(y) : (mk(Y) >= addDays(t, -2) ? mk(Y) : mk(Y + 1));
+}
+const anyTime = v => { const m = String(v || '').match(/(\d{1,2})\s*[:시h]\s*(\d{2})?/); if (!m) return ''; let h = +m[1]; if (/오후|PM/i.test(String(v)) && h < 12) h += 12; return h <= 23 ? `${String(h).padStart(2, '0')}:${String(+(m[2] || 0)).padStart(2, '0')}` : ''; };
 async function ticketFromFiles(files) {
-  const imgs = [...files].filter(f => /^image\//.test(f.type)).slice(0, 4); if (!imgs.length) return false;
+  const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || '')).slice(0, 4); if (!imgs.length) return false;
   asSay('사진을 받았어요. 항공권인지 읽어 볼게요.');
   const images = await imagesFrom(imgs.map(f => ({ file: f, name: f.name })));
+  if (!images.length) return asSay(/heic|heif/i.test(imgs.map(f => f.type + f.name).join(' ')) ? '아이폰 사진 형식(HEIC)이라 이 기기에서 열지 못했어요. 아이폰에서 바로 올리거나, 스크린숏(PNG)으로 보내 주세요.' : '사진을 열지 못했어요. JPG나 PNG로 다시 보내 주세요.'), true;
   let j = null;
-  try { j = await aiRun(TICKET_PROMPT.replace("${'TODAY'}", todayStr()), { title: '탑승권 읽기', images, ask: '[사진]' }, true); } catch (e) { return asSay('사진을 읽지 못했어요. ' + ((e && e.message) || '')), true; }
-  if (!j || !Array.isArray(j.flights) || !j.flights.length || j.kind === 'other') return asSay(j && j.summary ? `항공권은 아닌 것 같아요. ${j.summary}` : '항공권 정보를 찾지 못했어요. 편명과 날짜가 보이게 다시 찍어 주세요.'), true;
+  let raw = null; try { raw = await aiRun(TICKET_PROMPT.replace("${'TODAY'}", todayStr()), { title: '탑승권 읽기', images, ask: '[사진]', noMemo: true }, true); } catch (e) { return asSay('사진을 읽지 못했어요. ' + ((e && e.message) || '')), true; }
+  j = aiObj(raw);
+  if (j && !Array.isArray(j.flights)) j.flights = Array.isArray(j.flight) ? j.flight : j.flight ? [j.flight] : (j.no || j.flightNo) ? [j] : [];
+  if (!j || !j.flights.length || (j.kind === 'other' && !j.flights.length)) { try { devNoteAdd(`탑승권 사진을 못 읽음 — Gemini 답: ${String(typeof raw === 'string' ? raw : JSON.stringify(raw)).slice(0, 400)}`, 'fail'); } catch {} return asSay(j && j.summary ? `항공권은 아닌 것 같아요. ${j.summary}` : '항공권 정보를 찾지 못했어요. 편명과 날짜가 보이게 다시 찍어 주세요. (Gemini 답을 개발 메모에 남겨 두었어요)'), true; }
   const id = 'tk' + Date.now().toString(36);
-  const fl = j.flights.map(f => ({ no: String(f.no || '').toUpperCase().replace(/\s+/g, ''), date: isDate(f.date) ? f.date : '', dep: /^\d\d:\d\d$/.test(f.dep || '') ? f.dep : '', arr: /^\d\d:\d\d$/.test(f.arr || '') ? f.arr : '', from: String(f.from || '').toUpperCase().slice(0, 3), to: String(f.to || '').toUpperCase().slice(0, 3), fromName: String(f.fromName || ''), toName: String(f.toName || ''), terminal: String(f.terminal || ''), gate: String(f.gate || ''), boarding: /^\d\d:\d\d$/.test(f.boarding || '') ? f.boarding : '', seat: String(f.seat || ''), cls: String(f.cls || ''), zone: String(f.zone || '') })).filter(f => f.no && f.date);
-  if (!fl.length) return asSay('편명이나 날짜를 읽지 못했어요. 편명과 날짜가 보이게 다시 찍어 주세요.'), true;
+  const fl = j.flights.map(f => ({ no: String(f.no || f.flightNo || f.flight || f.number || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), date: isDate(f.date) ? f.date : anyDate(f.date || f.day), dep: anyTime(f.dep || f.departure || f.time), arr: anyTime(f.arr || f.arrival), from: String(f.from || '').toUpperCase().slice(0, 3), to: String(f.to || '').toUpperCase().slice(0, 3), fromName: String(f.fromName || ''), toName: String(f.toName || ''), terminal: String(f.terminal || ''), gate: String(f.gate || ''), boarding: anyTime(f.boarding || f.boardingTime), seat: String(f.seat || ''), cls: String(f.cls || ''), zone: String(f.zone || '') })).filter(f => f.no && f.date);
+  if (!fl.length) { try { devNoteAdd(`탑승권에서 편명·날짜를 못 읽음 — ${JSON.stringify(j.flights).slice(0, 400)}`, 'fail'); } catch {} return asSay('편명이나 날짜를 읽지 못했어요. 편명과 날짜가 보이게 다시 찍어 주세요.'), true; }
   // the picture stays on this device only (it has the name and the barcode)
   try { await kvSet('ticketImg:' + id, images.map(x => 'data:image/jpeg;base64,' + x.b64)); } catch {}
   lstSet('tickets', [...lst('tickets').filter(t => !t.flights.some(a => fl.some(b => a.no === b.no && a.date === b.date))), { id, at: Date.now(), kind: j.kind, pnr: String(j.pnr || '').slice(0, 12), flights: fl, dev: devName() }].slice(-20));
