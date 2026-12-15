@@ -140,6 +140,7 @@ html.infoonly body>*:not(#infoPane):not(script){display:none!important}html.info
 .ifrow{display:flex;justify-content:space-between;gap:.5rem;padding:.18rem 0;color:inherit;text-decoration:none}.ifrow.stk em{font-style:normal;min-width:3.6rem;display:inline-block;text-align:right}.ifrow.up em{color:var(--red)}.ifrow.down em{color:#3b82f6}
 .ifnews{display:block;padding:.35rem 0;border-top:1px solid var(--line);color:inherit;text-decoration:none;line-height:1.35}.ifnews small{display:block;color:var(--muted);font-size:.74rem}.ifnews.brk b{color:var(--red)}
 .ifset input{width:100%;margin:.3rem 0}.infopane.flash{animation:ifflash 1.6s 1}@keyframes ifflash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--red)}}
+.rtsteps{margin:.4rem 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:.6rem}.rtsteps li{line-height:1.45}.rthead{margin-bottom:.15rem}.rtimg{margin:.35rem 0 0}.rtimg img{max-width:100%;max-height:13rem;border-radius:.5rem;display:block}.rtimg figcaption{font-size:.7rem}
 .briefask{position:fixed;left:50%;bottom:calc(8.4rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:61;display:flex;flex-direction:column;align-items:center;gap:.4rem;width:min(92vw,24rem)}
 .briefgo{width:100%;border:0;border-radius:1.2rem;padding:1.1rem 1rem;font:inherit;font-size:1.25rem;font-weight:700;background:var(--accent);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.15rem;touch-action:manipulation}
 .briefgo small{font-size:.8rem;font-weight:400;opacity:.9}.briefno{border:0;background:var(--surface);color:var(--muted);border-radius:999px;padding:.35rem .9rem;font:inherit;font-size:.85rem;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
@@ -4225,7 +4226,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -7795,7 +7796,7 @@ function tmSet(on, quiet) {
     asSay(`출장모드로 바꿨어요. 이동·비행기·시차·근처 가게 위주로 도와드리고, 루틴과 평소 일은 가려 둘게요.${c ? ' ' + c.say : ''} "출장모드 꺼"라고 하시면 돌아가요.`, tmChipsHtml());
   } else asSay('평소 모드로 돌아왔어요. 루틴과 보관함 알림을 다시 챙길게요.' + (old.key ? ' 출장 경비는 "경비"라고 물어보시면 정리해 드려요.' : ''));
 }
-const TM_CHIPS = [['다음 이동', '다음 이동'], ['비행기', '비행기 언제야'], ['시차', '현지 시간'], ['근처 식당', '근처 식당'], ['편의점', '근처 편의점'], ['카페', '근처 카페'], ['약국', '근처 약국'], ['환전·ATM', '근처 ATM'], ['환율', '환율'], ['잊지 말 것', '잊지 말 것'], ['경비', '경비'], ['한국 일', '한국 일'], ['평소 모드로', '출장모드 꺼']];
+const TM_CHIPS = [['공항→숙소', '숙소 가는 길'], ['다음 이동', '다음 이동'], ['비행기', '비행기 언제야'], ['시차', '현지 시간'], ['근처 식당', '근처 식당'], ['편의점', '근처 편의점'], ['카페', '근처 카페'], ['약국', '근처 약국'], ['환전·ATM', '근처 ATM'], ['환율', '환율'], ['잊지 말 것', '잊지 말 것'], ['경비', '경비'], ['한국 일', '한국 일'], ['평소 모드로', '출장모드 꺼']];
 const tmChipsHtml = () => `<div class="aschips inmsg">${TM_CHIPS.slice(0, 8).map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>`;
 // ask once: abroad, near an airport, or a trip day
 async function tmAutoAsk() {
@@ -7897,6 +7898,74 @@ async function tmBrief(tr) {
   asSay(out.join(' '), asListHtml(rows) + tmChipsHtml());
   function x0(d) { return d === t ? '오늘' : '내일'; }
 }
+/* ── 출장모드: 공항에서 숙소까지 가는 길. Gemini가 (검색해서) 단계별로 정리하고, 단계마다 위키미디어 공용 사진을 붙임.
+   떠나기 전에 미리 받아 두고(공항에서 인터넷이 안 돼도 보이게), 도착 비행기가 내리면 먼저 보여 줌. "숙소 가는 길"로도. */
+function tmLeg(tr) {
+  const fl = tripFlights(tr), f = fl[0]; if (!f) return null;
+  const txt = [f.title, f.loc, f.memo].filter(Boolean).join(' ');
+  const air = (txt.match(/→\s*([가-힣A-Za-z][가-힣A-Za-z ]*?(?:공항|Airport|국제공항)?)(?:\s|$|\(|,)/) || [])[1] || (txt.match(/([가-힣]+공항|[A-Z][a-z]+ (?:International )?Airport)/) || [])[1] || ((tr.dest || '') + ' 공항');
+  const hotel = tr.items.find(x => /호텔|hotel|숙소|inn|airbnb|료칸/i.test(x.title));
+  const tk = lst('tickets').flatMap(t => t.flights).find(x => x.no && fwNo(txt) === x.no);
+  return { f, air: (tk && (tk.toName || tk.to)) || air.trim(), hotel: hotel ? tmClean(hotel.title) : '', hotelLoc: hotel ? (hotel.loc || '') : '', arr: (tk && tk.arr) || f.endTime || '' };
+}
+const ROUTE_PROMPT = (a, h, loc) => `출장 가는 사람이 ${a}에 내려서 숙소 "${h}"${loc ? `(주소: ${loc})` : ''}까지 대중교통으로 가는 가장 쉬운 방법을, 지금 기준 정보로 찾아 JSON 하나로만 답하세요.
+{"summary":"한 줄 요약","total_min":숫자,"fare":"요금(현지 통화와 원화 대략)","steps":[{"mode":"열차|지하철|버스|도보|택시","text":"한국어로 구체적인 행동(어느 층·출구·표지판·승강장, 몇 번째 역에서 내리는지)","line":"노선명","from":"출발역/정류장","to":"내릴 곳","minutes":숫자,"fare":"","photo":"이 단계 사진을 위키미디어 공용에서 찾을 영어 검색어(예: Kansai Airport Station platform)"}],"alt":[{"mode":"택시|리무진버스","text":"","minutes":숫자,"fare":""}],"tips":["교통카드·표 사는 곳, 짐이 많을 때, 늦은 밤 막차 등 짧게"]}`;
+const RT = {};
+async function tmRouteGet(tr, force) {
+  const leg = tmLeg(tr); if (!leg || !leg.hotel) return null;
+  const k = 'tmRoute:' + tr.key + '|' + leg.hotel;
+  if (!force) { const c = RT[k] || shGet(k); if (c && c.steps) return (RT[k] = c); }
+  let j = null; try { j = await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc), { title: '공항→숙소 길 찾기', search: true }, true); } catch { return null; }
+  if (!j || !Array.isArray(j.steps) || !j.steps.length) return null;
+  j.air = leg.air; j.hotel = leg.hotel; j.hotelLoc = leg.hotelLoc; j.at = Date.now();
+  j.steps = j.steps.slice(0, 10).map(s => ({ ...s, text: String(s.text || '').slice(0, 300) }));
+  // a picture for each step (Wikimedia Commons), kept on this device so it shows without internet at the airport
+  for (const s of j.steps) { try { s.img = await commonsPhoto(s.photo || [s.line, s.from].filter(Boolean).join(' ')); } catch {} }
+  RT[k] = j; shSet(k, { ...j, steps: j.steps.map(s => ({ ...s, img: s.img ? { url: s.img.url, page: s.img.page, credit: s.img.credit } : null })) });
+  for (const s of j.steps) if (s.img && s.img.url) imgKeep(s.img.url).catch(() => {});
+  return j;
+}
+async function commonsPhoto(q) {
+  if (!q) return null;
+  const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=1&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=480';
+  const r = await gas({ action: 'webGet', url: u }); const j = JSON.parse(r.text || '{}'), p = j.query && Object.values(j.query.pages || {})[0], ii = p && p.imageinfo && p.imageinfo[0];
+  if (!ii) return null;
+  const md = ii.extmetadata || {}, who = String((md.Artist || {}).value || '').replace(/<[^>]+>/g, '').trim().slice(0, 40), lic = String((md.LicenseShortName || {}).value || '');
+  return { url: ii.thumburl || ii.url, page: ii.descriptionurl || '', credit: [who, lic].filter(Boolean).join(' · ') };
+}
+async function imgKeep(url) { if (await kvGet('img:' + url)) return; const b = await (await fetch(url)).blob(); const d = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); await kvSet('img:' + url, d); }
+async function imgSrc(url) { try { return (await kvGet('img:' + url)) || url; } catch { return url; } }
+const RT_ICON = { 열차: '🚆', 지하철: '🚇', 버스: '🚌', 도보: '🚶', 택시: '🚕' };
+async function tmRouteSay(tr, lead) {
+  const leg = tmLeg(tr);
+  if (!leg) return asSay('이번 출장에 비행편이 없어서 공항을 모르겠어요.');
+  if (!leg.hotel) return asSay('달력에 숙소(호텔) 일정이 없어요. "호텔 닛코 오사카 숙박"처럼 넣어 두시면 공항에서 가는 길을 찾아 드릴게요.');
+  const cached = RT['tmRoute:' + tr.key + '|' + leg.hotel] || shGet('tmRoute:' + tr.key + '|' + leg.hotel);
+  if (!cached) asSay(`${leg.air}에서 ${leg.hotel}까지 가는 길을 찾아볼게요.`);
+  const j = await tmRouteGet(tr);
+  const map = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(leg.air)}&destination=${encodeURIComponent(leg.hotelLoc || leg.hotel)}&travelmode=transit`;
+  if (!j) return asSay(`길을 정리하지 못했어요. 지도에서 바로 보세요.`, `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${map}">🗺 ${esc(leg.air)} → ${esc(leg.hotel)} 길찾기</a></div>`);
+  const imgs = await Promise.all(j.steps.map(s => s.img && s.img.url ? imgSrc(s.img.url) : ''));
+  const html = `<ol class="rtsteps">${j.steps.map((s, i) => `<li><div class="rthead">${RT_ICON[s.mode] || '➡'} <b>${esc(s.mode || '')}${s.line ? ' · ' + esc(s.line) : ''}</b>${s.minutes ? ` <span class="count">${esc(String(s.minutes))}분</span>` : ''}${s.fare ? ` <span class="count">${esc(s.fare)}</span>` : ''}</div><div>${esc(s.text)}</div>${s.from || s.to ? `<div class="count">${esc(s.from || '')}${s.to ? ' → ' + esc(s.to) : ''}</div>` : ''}${imgs[i] ? `<figure class="rtimg"><img src="${esc(imgs[i])}" alt="${esc(s.photo || s.line || '')}" loading="lazy"><figcaption class="count">${s.img.page ? `<a href="${esc(s.img.page)}" target="_blank" rel="noopener">사진</a>` : '사진'}: Wikimedia Commons${s.img.credit ? ' · ' + esc(s.img.credit) : ''} (참고용, 실제와 다를 수 있음)</figcaption></figure>` : ''}</li>`).join('')}</ol>
+    ${(j.alt || []).length ? `<div class="count">다른 방법: ${j.alt.map(a => `${RT_ICON[a.mode] || ''}${esc(a.mode || '')} ${a.minutes ? esc(String(a.minutes)) + '분' : ''} ${esc(a.fare || '')}${a.text ? ' — ' + esc(a.text) : ''}`).join(' · ')}</div>` : ''}
+    ${(j.tips || []).length ? `<ul class="aslist">${j.tips.slice(0, 4).map(t => `<li><span>💡 ${esc(t)}</span></li>`).join('')}</ul>` : ''}
+    <div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${map}">🗺 지도로 실시간 길찾기</a><button class="btn" type="button" data-act="tmRouteNew">새로 찾기</button></div>`;
+  asSay(`${lead ? lead + ' ' : ''}${leg.air}에서 ${leg.hotel}까지 가는 길이에요. ${String(j.summary || '').replace(/[.。]\s*$/, '')}${j.summary ? '.' : ''}${j.total_min ? ` 약 ${j.total_min}분 걸려요` : ''}${j.fare ? ` (${j.fare})` : ''}.`, html);
+}
+// the day before leaving (or once trip mode is on): get the route ready; after the outbound flight lands: show it
+async function tmRouteTick() {
+  if (!gasOn()) return;
+  let trips = []; try { trips = tripsSoon(2, 3); } catch {}
+  const t = todayStr(), tr = trips.find(x => x.start <= addDays(t, 1) && x.end >= t); if (!tr) return;
+  const leg = tmLeg(tr); if (!leg || !leg.hotel) return;
+  if (!shGet('tmRoute:' + tr.key + '|' + leg.hotel) && !tmRouteTick.busy && !asSeen('tmRoutePrep:' + tr.key + new Date().getHours())) {
+    asSeen('tmRoutePrep:' + tr.key + new Date().getHours(), true); tmRouteTick.busy = true;
+    try { await tmRouteGet(tr); } finally { tmRouteTick.busy = false; } return;
+  }
+  const f = leg.f; if (f.date !== t) return;
+  const arr = leg.arr ? toMin(leg.arr) : (toMin(f.time) || 0) + 150, now = new Date().getHours() * 60 + new Date().getMinutes();
+  if (now >= arr + 15 && now <= arr + 180 && !asSeen('tmArr:' + tr.key)) { asSeen('tmArr:' + tr.key, true); await tmRouteSay(tr, '도착하셨죠? 수고 많으셨어요.'); }
+}
 // in trip mode
 async function tmLocal(text, t) {
   if (/^(출장모드|출장모드로|출장모드켜|출장모드시작|출장모드전환|출장모드로바꿔|출장모드켜줘)$/.test(t)) return tmSet(true), true;
@@ -7907,6 +7976,7 @@ async function tmLocal(text, t) {
   const tr = tmTrip(); if (!tr) return false;
   if (/(현지|여기|일본|한국|지금)?(시간|시각|몇시)(이야|야|지|\?)?$/.test(t) && /(현지|한국|시차|여기|지금몇시)/.test(t) || /^시차/.test(t)) return asSay(tmClock(tr).say), true;
   if (/(게이트|탑승|비행기|비행편|항공편|체크인|출국|귀국)/.test(t) && !/날씨/.test(t)) return tmFlight(tr), true;
+  if (/(공항|숙소|호텔).*(어떻게|가는|가는길|길|이동|교통)|(숙소|호텔)까지/.test(t) && !/(호텔에서|숙소에서).*(공항)/.test(t)) return await tmRouteSay(tr), true;
   if (/(다음이동|다음일정|어떻게가|가는길|길안내|길찾|지하철|전철|교통|호텔가는|숙소가는)/.test(t)) return tmNext(tr), true;
   const nc = Object.keys(TM_NEAR).find(k => t.includes(k.replace(/\s/g, '')));
   if (nc && (/(근처|주변|가까운|어디|찾아|있어|가고싶|먹을)/.test(t) || t === nc)) return await tmNearby(nc), true;
@@ -8621,6 +8691,7 @@ function asTick() {
   if (ready) newsBreakTick();
   if (ready && new Date().getHours() >= 5) tmAutoAsk().catch(() => {});
   if (ready && gasOn()) fwTick().catch(() => {});
+  if (ready && gasOn()) tmRouteTick().catch(() => {});
   if (ready && !tmOn()) rtTick().catch(() => {});
   if (ready && !tmOn() && asVisible() && Date.now() - ((AS.log[AS.log.length - 1] || {}).at || 0) > 180000) {
     const bk = 'bl:' + todayStr() + (new Date().getHours() < 12 ? 'am' : 'pm');
@@ -10246,6 +10317,7 @@ document.addEventListener('click', async ev0 => {
       case 'briefGo': briefAsk(false); AS.autoBrief = true; if (!AS.open && !el.closest('#qAs')) assistOpen(); asBrief('today'); return;
       case 'briefNo': briefAsk(false); return;
       case 'tmToggle': tmSet(!tmOn()); return;
+      case 'tmRouteNew': { const tr = tmTrip(); if (tr) { const leg = tmLeg(tr); if (leg) { delete RT['tmRoute:' + tr.key + '|' + leg.hotel]; shSet('tmRoute:' + tr.key + '|' + leg.hotel, null); } await tmRouteSay(tr); } return; }
       case 'infoToggle': { const narrow = window.innerWidth < 1100; if (narrow) document.documentElement.classList.toggle('infoopen'); else { LAY.infoOff = !LAY.infoOff; saveLayout(); document.documentElement.classList.toggle('infooff', !!LAY.infoOff); } if (AS.open) renderAssist(); return; }
       case 'infoRefresh': infoRefresh(true); return;
       case 'infoPos': { if (infoWide()) LAY.infoPosW = infoPos() === 'right' ? 'left' : 'right'; else LAY.infoPosN = infoPos() === 'bottom' ? 'top' : 'bottom'; saveLayout(); infoPosApply(); infoRender(); toast(`정보창을 ${infoPosName()}에 둡니다.`); return; }
