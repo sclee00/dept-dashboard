@@ -107,7 +107,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
-.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(#infoPane):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(#infoPane):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
 html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscroll-behavior:none}
@@ -131,7 +131,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 html.assist-on:not(.infooff) .infopane{display:flex;position:fixed;z-index:46;right:16px;top:calc(max(env(safe-area-inset-top,0px),var(--wco-h,0px),.4rem) + 3.4rem);bottom:1rem;width:20rem}
 @media (min-width:1100px){html.assist-on:not(.infooff) .assist{padding-right:calc(16px + 21rem)}html.assist-on .infopane .ifclose{display:none}}
 @media (max-width:1099px){html.assist-on:not(.infoopen) .infopane{display:none}html.assist-on.infoopen .infopane{display:flex;position:fixed;z-index:60;left:8px;right:8px;top:auto;bottom:max(env(safe-area-inset-bottom,0px),.5rem);width:auto;max-height:72vh;max-height:min(72dvh,calc(var(--asvh,100dvh) - 1.5rem));box-shadow:0 8px 30px rgba(0,0,0,.35)}html.assist-on .infobtn{}}
-html.infoonly body>*:not(#infoPane):not(script){display:none!important}html.infoonly .infopane{display:flex!important;position:static;border:0;min-height:100vh}
+html.infoonly body>*:not(#infoPane):not(#offPill):not(script){display:none!important}html.infoonly .infopane{display:flex!important;position:static;border:0;min-height:100vh}
 .ifhead{display:flex;align-items:center;gap:.4rem;position:sticky;top:0;z-index:2;background:var(--surface);margin:0 -.8rem;padding:.6rem .8rem .5rem;border-bottom:1px solid var(--line)}
 @media (min-width:1100px){html.ifpos-left.assist-on .infopane{right:auto;left:16px}html.ifpos-left.assist-on:not(.infooff) .assist{padding-right:16px;padding-left:calc(16px + 21rem)}}
 @media (max-width:1099px){html.ifpos-top.assist-on.infoopen .infopane{bottom:auto;top:max(env(safe-area-inset-top,0px),.5rem)}}
@@ -142,6 +142,7 @@ html.infoonly body>*:not(#infoPane):not(script){display:none!important}html.info
 .ifset input{width:100%;margin:.3rem 0}.infopane.flash{animation:ifflash 1.6s 1}@keyframes ifflash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--red)}}
 .rtsteps{margin:.4rem 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:.6rem}.rtsteps li{line-height:1.45}.rthead{margin-bottom:.15rem}.rtimg{margin:.35rem 0 0}.rtimg img{max-width:100%;max-height:13rem;border-radius:.5rem;display:block}.rtimg figcaption{font-size:.7rem}
 .offbtn{display:block;margin:.4rem auto;border:1px dashed var(--line);background:none;color:var(--muted);font:inherit;font-size:.8rem;border-radius:999px;padding:.2rem .9rem;cursor:pointer}.offbtn:hover{color:var(--ink);border-style:solid}
+.offpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + .3rem);z-index:70;background:#3a2f0b;color:#fde68a;border:1px solid #a16207;border-radius:999px;padding:.2rem .8rem;font-size:.78rem;white-space:nowrap;pointer-events:none}.offpill[hidden],html.assist-on .offpill{display:none}
 .briefask{position:fixed;left:50%;bottom:calc(8.4rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:61;display:flex;flex-direction:column;align-items:center;gap:.4rem;width:min(92vw,24rem)}
 .briefgo{width:100%;border:0;border-radius:1.2rem;padding:1.1rem 1rem;font:inherit;font-size:1.25rem;font-weight:700;background:var(--accent);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.15rem;touch-action:manipulation}
 .briefgo small{font-size:.8rem;font-weight:400;opacity:.9}.briefno{border:0;background:var(--surface);color:var(--muted);border-radius:999px;padding:.35rem .9rem;font:inherit;font-size:.85rem;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
@@ -2906,6 +2907,7 @@ async function gGoneCheck(force) {
   } finally { UI.goneAsking = false; }
 }
 async function gLoad(force) {
+  if (isOffline()) { offlineApply(); return; }
   if (!gReady()) return;
   if (S.settings.googleShow === false) { G.events = []; G.storedAt = 0; G.changedAt = 0; gCacheClear(); G.state = 'hidden'; renderAll(); return; }
   const cals = selectedCals();
@@ -3283,14 +3285,29 @@ async function gasSync() {
     } else if (!j.exists) DRIVE.dirty = true;
     DRIVE.remoteMod = j.modified; DRIVE.where = j.where || DRIVE.where;
     if (DRIVE.dirty) { DRIVE.dirty = false; if (ENC.need) throw Object.assign(new Error('암호가 필요합니다'), { code: 'locked' }); const w = await gasPost({ action: 'dataPut', data: await encPack(snapshot()) }); listBaseSave(); DRIVE.remoteMod = w.modified; DRIVE.where = w.where || DRIVE.where; }
-    DRIVE.state = 'ok'; DRIVE.last = Date.now();
+    DRIVE.state = 'ok'; DRIVE.last = Date.now(); try { localStorage.setItem('dashSyncedAt', String(DRIVE.last)); } catch {}
   } catch (e) {
     DRIVE.state = e && (e.code === 'action' || /오래된 버전/.test(e.message || '')) ? 'gasold' : 'error'; DRIVE.dirty = true;
   }
   DRIVE.saving = false; renderSync();
   if (DRIVE.again) { DRIVE.again = false; syncNow(); }
 }
+// 오프라인(기내 등): the page opens from the copy kept by sw.js, and everything is read from this device's saved copy
+const isOffline = () => navigator.onLine === false;
+function offlineApply() {
+  const off = isOffline(); document.documentElement.classList.toggle('offline', off);
+  let el = $('offPill'); if (!el) { el = document.createElement('div'); el.id = 'offPill'; el.className = 'offpill'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const at = Math.max(G.storedAt || 0, +(localStorage.getItem('dashSyncedAt') || 0));
+  el.textContent = off ? `✈ 오프라인 · ${at ? new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '에 저장한 일정' : '저장된 일정'}으로 보여 드려요` : '';
+  el.hidden = !off;
+  try { const t = $('asToday'); if (t) t.textContent = asTodayLine(); } catch {}
+}
+addEventListener('offline', offlineApply);
+addEventListener('online', () => { offlineApply(); setTimeout(() => { try { syncNow(); if (gReady()) gLoad(false); } catch {} }, 1500); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+setTimeout(offlineApply, 1200);
 async function syncNow() {
+  if (isOffline()) { offlineApply(); return; }
   if (!fsReady()) { if (gasDataOn()) return gasSync(); renderSync(); return; }
   if (DRIVE.saving) { DRIVE.again = true; return; }
   DRIVE.saving = true; DRIVE.state = 'saving'; renderSync();
@@ -3319,7 +3336,7 @@ async function syncNow() {
         DRIVE.remoteMod = (await fh.getFile()).lastModified;
         dailyBackup(); listBaseSave();
       }
-      DRIVE.state = 'ok'; DRIVE.last = Date.now();
+      DRIVE.state = 'ok'; DRIVE.last = Date.now(); try { localStorage.setItem('dashSyncedAt', String(DRIVE.last)); } catch {}
       setTimeout(() => linkPhoneFile(false), 2000);
     }
   } catch (e) {
@@ -7492,6 +7509,7 @@ function teachFind(t) {
 }
 // wait (up to ms) for the Google calendar; '' when it is in, otherwise a sentence saying what is missing
 async function gWait(ms) {
+  if (isOffline()) { const at = Math.max(G.storedAt || 0, +(localStorage.getItem('dashSyncedAt') || 0)); return `지금은 인터넷이 없어서 ${at ? new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '에' : '마지막으로'} 저장해 둔 일정으로 답할게요.`; }
   if (typeof DRIVE !== 'undefined' && DRIVE.state === 'locked') return '데이터 암호가 아직 안 들어가서 저장된 일정을 열지 못했어요. 위쪽 자물쇠를 눌러 암호를 넣어 주세요.';
   if (!gReady() && !S.events.length && !G.events.length && (isIOS() || isStandalone())) return '이 기기는 아직 연결되지 않아서 일정을 볼 수 없어요. 연결 코드를 넣어 주시면 바로 불러올게요.';
   if (!gReady() || S.settings.googleShow === false) return '';
@@ -8552,6 +8570,7 @@ function devNotesShow() {
     `<div class="trip"><ul class="aslist">${v.map((x, i) => `<li><b>${esc(String(x.at).slice(5, 10))}</b><span>${esc(x.t)} <button class="btn small" type="button" data-act="devNoteDel" data-i="${i}" aria-label="지우기">${ic('ban')}</button></span></li>`).join('')}</ul>${tripCopyBox('Claude에게 줄 메모', '업무대시보드 비서모드에서 적어 둔 요청입니다. 반영해 줘.\n' + all)}<div class="row"><button class="btn small" type="button" data-act="devNoteClear">${ic('ban')}반영 끝 · 모두 지우기</button></div></div>`, false);
 }
 function asTodayLine() {
+  if (isOffline()) return '✈ 오프라인 · 저장해 둔 일정으로 답해요';
   if (tmOn()) return tmTodayLine();
   const all = asDayList(todayStr(), true), rows = all.filter(x => !travelKind(x.title)), mv = all.find(x => ['out', 'back'].includes(travelKind(x.title))), d = new Date();
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 · ${rows.length ? `남은 일정 ${rows.length}개 · 다음 ${asLine(rows[0])}` : '오늘 남은 일정 없음'}${mv ? ` · ✈ ${travelKind(mv.title) === 'back' ? '귀국' : '출국'} ${mv.s >= 0 ? fromMin(mv.s) : ''}` : ''}`;
