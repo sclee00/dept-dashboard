@@ -7185,7 +7185,16 @@ function briefAsk(on) {
 function speechStop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } stopBtnShow(false); }
 // "말하고 있을 때 멈출 수 있는 버튼" (이장님 요구사항): a button while speaking; "그만"·"멈춰"도 같음
 const STOPB = { timer: 0, since: 0 };
+// while it speaks, keep the screen from locking by itself (iPhone stops the voice when the screen locks)
+const WAKE = { lock: null };
+async function wakeHold(on) {
+  try {
+    if (on) { if (!WAKE.lock && navigator.wakeLock) { WAKE.lock = await navigator.wakeLock.request('screen'); WAKE.lock.addEventListener('release', () => { WAKE.lock = null; }); } }
+    else if (WAKE.lock) { const l = WAKE.lock; WAKE.lock = null; await l.release(); }
+  } catch { WAKE.lock = null; }
+}
 function stopBtnShow(on) {
+  wakeHold(!!on);
   const b = $('asStop'); if (!b) return; clearInterval(STOPB.timer); b.hidden = !on; if (!on) return;
   if (!b.dataset.bound) { b.dataset.bound = '1'; b.addEventListener('click', () => speechStop()); }
   STOPB.since = Date.now();
