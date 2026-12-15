@@ -107,7 +107,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
-.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(script) *{visibility:hidden!important;pointer-events:none!important}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
 html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscroll-behavior:none}
@@ -125,6 +125,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .asorb.listen{animation:aspulse 1s ease-in-out infinite}
 .aslog,.qaslog,.aschips,.asin,.astoday,.briefchip{zoom:var(--asz,1)}.aszoom{display:inline-flex;gap:.15rem}.aszoom .btn{padding-left:.35rem;padding-right:.35rem;min-width:0}.aszoom sup{font-size:.6em}
 @media (max-width:560px){.astop{padding-right:2.4rem;flex-wrap:wrap;row-gap:.3rem}.astop .aszoom{margin-left:auto}}.tripmode .fcard.tmdim{opacity:.4}.tripmode .fcard.tmdim:hover{opacity:.85}.tmcard small{display:block;font-size:.75rem;opacity:.8}
+.tkview{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;gap:.6rem;overflow:auto;padding:max(.8rem,env(safe-area-inset-top)) .6rem 1rem}.tkview img{max-width:100%;border-radius:.6rem;background:#fff}.tkhead{color:#fff;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:center;font-size:1.05rem}
 .briefask{position:fixed;left:50%;bottom:calc(8.4rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:61;display:flex;flex-direction:column;align-items:center;gap:.4rem;width:min(92vw,24rem)}
 .briefgo{width:100%;border:0;border-radius:1.2rem;padding:1.1rem 1rem;font:inherit;font-size:1.25rem;font-weight:700;background:var(--accent);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.15rem;touch-action:manipulation}
 .briefgo small{font-size:.8rem;font-weight:400;opacity:.9}.briefno{border:0;background:var(--surface);color:var(--muted);border-radius:999px;padding:.35rem .9rem;font:inherit;font-size:.85rem;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
@@ -1316,7 +1317,7 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen', 'aiLog', 'asLog', 'asKV', 'learnMarks', 'reqDigested', 'tripExp', 'flightWatch'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen', 'aiLog', 'asLog', 'asKV', 'learnMarks', 'reqDigested', 'tripExp', 'flightWatch', 'tickets'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
 /* every list is shared between devices item by item, so the PC and the iPhone are one assistant:
    each device remembers which items it last had in common with the shared file,
@@ -4210,7 +4211,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['asPhoto', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -5074,6 +5075,10 @@ document.addEventListener('dragover', e => {
   reo.box.insertBefore(reo.el, after ? t.nextSibling : t);
 });
 document.addEventListener('drop', e => { if (reo) e.preventDefault(); });
+// a picture pasted or dropped on the assistant → read it (탑승권·항공권)
+document.addEventListener('paste', e => { const t = e.target; if (!(t && (t.id === 'asIn' || t.id === 'qAsIn'))) return; const fs = e.clipboardData && e.clipboardData.files; if (fs && [...fs].some(f => /^image\//.test(f.type))) { e.preventDefault(); ticketFromFiles(fs); } });
+document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('#assist, #qAs') && e.dataTransfer && [...(e.dataTransfer.items || [])].some(i => i.kind === 'file')) e.preventDefault(); });
+document.addEventListener('drop', e => { if (!(e.target.closest && e.target.closest('#assist, #qAs'))) return; const fs = e.dataTransfer && e.dataTransfer.files; if (fs && [...fs].some(f => /^image\//.test(f.type))) { e.preventDefault(); ticketFromFiles(fs); } });
 document.addEventListener('dragend', () => {
   if (!reo) return; reo.el.classList.remove('reo-drag');
   LAY.order = { ...(LAY.order || {}), [reo.key]: [...reo.box.querySelectorAll(':scope > [data-ok]')].map(x => x.dataset.ok) };
@@ -7913,7 +7918,7 @@ function fwNo(text) {
 function fwList() {
   const out = [], seen = new Set(), add = (no, date, time) => { const k = no + '|' + date; if (!no || !isDate(date) || seen.has(k)) return; seen.add(k); out.push({ no, date, time: time || '' }); };
   try { for (const tr of tripsSoon(3, 1)) for (const f of tripFlights(tr)) add(fwNo([f.title, f.memo].filter(Boolean).join(' ')), f.date, f.time); } catch {}
-  for (const w of lst('flightWatch')) if (w.date >= addDays(todayStr(), -1)) add(w.no, w.date, w.time);
+  for (const w of lst('flightWatch')) if (w.date >= addDays(todayStr(), -1)) { add(w.no, w.date, w.time); const o = out.find(x => x.no === w.no && x.date === w.date); if (o) Object.assign(o, { board: w.board || '', tgate: w.gate || '', seat: w.seat || '' }); }
   return out;
 }
 // 으로/로: after a final consonant other than ㄹ → 으로
@@ -7925,7 +7930,7 @@ async function fwFetch(no, date) {
   return r;
 }
 const fwDep = (w, f) => { const t = (f && (f.est || f.sched)) || w.time; return t ? parse(w.date).getTime() + toMin(t) * 60000 : null; };
-const fwBoard = (w, f) => { const d = fwDep(w, f); return d ? d - 30 * 60000 : null; };
+const fwBoard = (w, f) => { const d = fwDep(w, f); if (!d) return null; if (w.board && w.time) { const late = f && f.est && f.sched ? toMin(f.est) - toMin(f.sched) : 0; return parse(w.date).getTime() + (toMin(w.board) + Math.max(0, late)) * 60000; } return d - 30 * 60000; };
 const hmOf = ms => { const d = new Date(ms); return sayHM(d.getHours() * 60 + d.getMinutes()); };
 // where to check in: Incheon counters are rows by letter on the 3rd floor (departures) of each terminal
 function fwDesk(f) {
@@ -7996,6 +8001,51 @@ async function fwTick() {
     }
   } finally { fwTick.busy = false; }
 }
+/* ── 탑승권·전자항공권 사진: Gemini가 편명·날짜·시각·터미널·게이트·탑승 시각·좌석을 읽고,
+   항공편 실시간 감시에 넣고(탑승 시각은 사진 것을 씀), 달력에 넣을지 묻고, 사진은 이 기기에만 보관("탑승권 보여줘"). */
+const TICKET_PROMPT = `이 사진(들)이 항공권·탑승권·전자항공권(e-ticket)·예약 확인서인지 보고 JSON 하나만 답하세요.
+{"kind":"boarding|eticket|other","pnr":"예약번호(없으면 빈 칸)","summary":"한 줄 요약(이름은 빼고)",
+ "flights":[{"no":"편명 예: OZ114","date":"YYYY-MM-DD","dep":"HH:MM 출발","arr":"HH:MM 도착","from":"IATA 3자","to":"IATA 3자","fromName":"출발 공항(한글)","toName":"도착 공항(한글)","terminal":"T1 같은 것","gate":"","boarding":"HH:MM 탑승 시작(적혀 있을 때)","seat":"","cls":"좌석 등급","zone":"탑승 그룹"}]}
+- 연도가 없으면 오늘(${'TODAY'}) 이후 가장 가까운 날짜로. 시각은 24시간제. 모르는 칸은 빈 문자열.
+- 승객 이름·여권번호·생년월일은 넣지 마세요. 항공권이 아니면 kind는 "other", summary에 사진 내용을 한 줄로.`;
+async function ticketFromFiles(files) {
+  const imgs = [...files].filter(f => /^image\//.test(f.type)).slice(0, 4); if (!imgs.length) return false;
+  asSay('사진을 받았어요. 항공권인지 읽어 볼게요.');
+  const images = await imagesFrom(imgs.map(f => ({ file: f, name: f.name })));
+  let j = null;
+  try { j = await aiRun(TICKET_PROMPT.replace("${'TODAY'}", todayStr()), { title: '탑승권 읽기', images, ask: '[사진]' }, true); } catch (e) { return asSay('사진을 읽지 못했어요. ' + ((e && e.message) || '')), true; }
+  if (!j || !Array.isArray(j.flights) || !j.flights.length || j.kind === 'other') return asSay(j && j.summary ? `항공권은 아닌 것 같아요. ${j.summary}` : '항공권 정보를 찾지 못했어요. 편명과 날짜가 보이게 다시 찍어 주세요.'), true;
+  const id = 'tk' + Date.now().toString(36);
+  const fl = j.flights.map(f => ({ no: String(f.no || '').toUpperCase().replace(/\s+/g, ''), date: isDate(f.date) ? f.date : '', dep: /^\d\d:\d\d$/.test(f.dep || '') ? f.dep : '', arr: /^\d\d:\d\d$/.test(f.arr || '') ? f.arr : '', from: String(f.from || '').toUpperCase().slice(0, 3), to: String(f.to || '').toUpperCase().slice(0, 3), fromName: String(f.fromName || ''), toName: String(f.toName || ''), terminal: String(f.terminal || ''), gate: String(f.gate || ''), boarding: /^\d\d:\d\d$/.test(f.boarding || '') ? f.boarding : '', seat: String(f.seat || ''), cls: String(f.cls || ''), zone: String(f.zone || '') })).filter(f => f.no && f.date);
+  if (!fl.length) return asSay('편명이나 날짜를 읽지 못했어요. 편명과 날짜가 보이게 다시 찍어 주세요.'), true;
+  // the picture stays on this device only (it has the name and the barcode)
+  try { await kvSet('ticketImg:' + id, images.map(x => 'data:image/jpeg;base64,' + x.b64)); } catch {}
+  lstSet('tickets', [...lst('tickets').filter(t => !t.flights.some(a => fl.some(b => a.no === b.no && a.date === b.date))), { id, at: Date.now(), kind: j.kind, pnr: String(j.pnr || '').slice(0, 12), flights: fl, dev: devName() }].slice(-20));
+  // watch them, with the boarding time and gate from the ticket
+  const fw = lst('flightWatch').filter(w => !fl.some(f => f.no === w.no && f.date === w.date));
+  lstSet('flightWatch', [...fw, ...fl.map(f => ({ no: f.no, date: f.date, time: f.dep, board: f.boarding, gate: f.gate, seat: f.seat, at: Date.now() }))]);
+  const say = fl.map(f => `${f.no} ${sayDay(f.date)} ${f.dep ? sayHM(toMin(f.dep)) : ''} ${f.fromName || f.from}${f.terminal ? ' ' + f.terminal : ''} → ${f.toName || f.to}${f.seat ? `, 좌석 ${f.seat}` : ''}${f.boarding ? `, 탑승 ${sayHM(toMin(f.boarding))}` : ''}${f.gate ? `, 게이트 ${f.gate}` : ''}`).join(' / ');
+  // to the calendar? only the ones not on it yet — the card asks first
+  const onCal = f => [...expandEvents(), ...G.events].some(e => e.date === f.date && fwNo(String(e.title) + ' ' + String(e.memo || '')) === f.no);
+  const add = cleanNewActions(fl.filter(f => !onCal(f)).map(f => ({ type: 'event', title: `✈ ${f.no} ${f.from || f.fromName}→${f.to || f.toName}`, date: f.date, time: f.dep, endTime: f.arr && f.arr > f.dep ? f.arr : '', kind: '출장', location: [f.fromName || f.from, f.terminal].filter(Boolean).join(' '), notes: [f.seat && '좌석 ' + f.seat, f.boarding && '탑승 ' + f.boarding, f.gate && '게이트 ' + f.gate, j.pnr && '예약번호 ' + j.pnr].filter(Boolean).join(' · ') })));
+  asSay(`${j.kind === 'boarding' ? '탑승권' : '항공권'}을 읽었어요. ${say}. 실시간으로 지켜보다가 바뀌면 알려 드리고, 탑승 5분 전에 이동하라고 말씀드릴게요.${add.length ? ' 달력에 없는 비행편은 아래에서 넣을 수 있어요.' : ''}`,
+    (add.length ? asCard(add, '탑승권에서 읽은 비행편') : '') + `<div class="row"><button class="btn" type="button" data-act="ticketShow" data-id="${id}">🎫 탑승권 보기</button>${fl.map(f => shGet('fwAlert:' + f.no + '|' + f.date) ? '' : `<button class="btn" type="button" data-act="fwAlertOn" data-no="${esc(f.no)}" data-date="${esc(f.date)}">📅 ${esc(f.no)} 화면 꺼져도 알림</button>`).join('')}</div>`);
+  try { asCtxSet({ day: fl[0].date, title: fl[0].no }); } catch {}
+  return true;
+}
+// "탑승권 보여줘": the nearest ticket's picture, big (only on the device that has it)
+async function ticketShow(id) {
+  const t = todayStr(), tk = id ? lst('tickets').find(x => x.id === id) : lst('tickets').filter(x => x.flights.some(f => f.date >= addDays(t, -1))).sort((a, b) => a.flights[0].date.localeCompare(b.flights[0].date))[0] || lst('tickets').slice(-1)[0];
+  if (!tk) return asSay('저장된 탑승권이 없어요. 탑승권 사진을 비서에게 보내 주시면 보관해 둘게요.');
+  const imgs = await kvGet('ticketImg:' + tk.id);
+  if (!imgs || !imgs.length) return asSay(`${tk.flights.map(f => f.no + (f.seat ? ' 좌석 ' + f.seat : '')).join(', ')} 탑승권은 다른 기기(${tk.dev || '?'})에서 찍은 거라 사진은 거기에만 있어요.`);
+  const f = tk.flights[0], c = shGet(fwKey(f.no, f.date)), live = c && c.f;
+  const box = document.createElement('div'); box.className = 'tkview'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '탑승권');
+  box.innerHTML = `<div class="tkhead"><b>${esc(f.no)}</b> ${esc(fmtShort(f.date))} ${esc(f.dep)} · ${esc(f.from)}→${esc(f.to)}${f.seat ? ` · 좌석 <b>${esc(f.seat)}</b>` : ''}${(live && live.gate) || f.gate ? ` · 게이트 <b>${esc((live && live.gate) || f.gate)}</b>` : ''}<button class="btn small" type="button" data-tk-close>닫기</button></div>${imgs.map(s => `<img src="${s}" alt="탑승권 사진">`).join('')}`;
+  box.addEventListener('click', e => { if (e.target.closest('[data-tk-close]') || e.target === box) box.remove(); });
+  document.body.appendChild(box);
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { const o = new MutationObserver(() => { if (!box.isConnected) { l.release(); o.disconnect(); } }); o.observe(document.body, { childList: true }); }).catch(() => {}); } catch {}
+}
 function fwSettingsHtml() {
   const k = shGet('fwKeys') || {};
   return `<div class="bsec"><b>✈ 항공편 실시간 정보</b>
@@ -8005,6 +8055,7 @@ function fwSettingsHtml() {
     <div class="row"><button class="btn small" type="button" data-act="fwKeySave">키 저장</button><button class="btn small" type="button" data-act="fwKeyCheck">상태 확인</button></div></div>`;
 }
 async function asLocal(text, t, act) {
+  if (/(탑승권|보딩패스|티켓|항공권|e티켓|이티켓)(보여|띄워|열어|꺼내|어디)/.test(t) || /^(탑승권|보딩패스)$/.test(t)) return await ticketShow(), true;
   // a flight number with a question about it → live flight information
   { const no = fwNo(text); if (no && (t.replace(/[^가-힣a-z0-9]/gi, '').toUpperCase() === no || /(알려|확인|어때|상태|게이트|탑승|지연|출발|언제|추적|몇시|봐줘|지켜|운항|체크인|카운터|어디|터미널)/.test(t))) { await fwAsk(no, dayOf(text) || ''); return true; } }
   if (await tmLocal(text, t)) return true;
@@ -8403,6 +8454,7 @@ function renderAssist() {
       <div class="aschips">${(tmOn() ? TM_CHIPS : [['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['Gemini 기록', '제미나이 기록'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']]).map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
+        <button class="asmic" type="button" data-act="asPhoto" title="사진 보내기 (탑승권·항공권)" aria-label="사진 보내기">📷</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
         <button class="btn primary" type="submit" aria-label="보내기">${ic('send')}</button>
       </form>
@@ -10094,6 +10146,8 @@ document.addEventListener('click', async ev0 => {
       case 'briefGo': briefAsk(false); AS.autoBrief = true; if (!AS.open && !el.closest('#qAs')) assistOpen(); asBrief('today'); return;
       case 'briefNo': briefAsk(false); return;
       case 'tmToggle': tmSet(!tmOn()); return;
+      case 'asPhoto': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => { if (inp.files && inp.files.length) ticketFromFiles(inp.files); }; inp.click(); return; }
+      case 'ticketShow': ticketShow(el.dataset.id); return;
       case 'fwAlertOn': { const w = { no: el.dataset.no, date: el.dataset.date, time: '' }, c = shGet(fwKey(w.no, w.date)); shSet('fwAlert:' + w.no + '|' + w.date, { ok: 1 }); el.disabled = true; el.textContent = '알림 일정을 만들었어요'; await fwAlertSync(w, c && c.f); asSay(`${w.no} 탑승 30분 전과 5분 전에 구글 캘린더 알림이 오도록 "✈ 탑승" 일정을 만들었어요. 게이트나 시간이 바뀌면 그 일정도 같이 고칠게요.`); return; }
       case 'fwKeySave': { const v = k => ((document.querySelector(`[data-fw-key="${k}"]`) || {}).value || '').trim(), icn = v('icn'), adb = v('adb'); if (!icn && !adb) return toast('넣을 키가 없습니다.');
         try { const r = await gasPost({ action: 'flightKey', icn, adb }); shSet('fwKeys', { icn: !!r.icn, adb: !!r.adb }); document.querySelectorAll('[data-fw-key]').forEach(x => { x.value = ''; }); toast(`항공편 키를 저장했습니다 (인천공항 ${r.icn ? '있음' : '없음'} · AeroDataBox ${r.adb ? '있음' : '없음'}).`); if (AS.open) renderAssist(); }
@@ -11107,7 +11161,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
