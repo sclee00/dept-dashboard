@@ -107,7 +107,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
-.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
 html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscroll-behavior:none}
@@ -125,6 +125,7 @@ html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscr
 .asorb.listen{animation:aspulse 1s ease-in-out infinite}
 .aslog,.qaslog,.aschips,.asin,.astoday,.briefchip{zoom:var(--asz,1)}.aszoom{display:inline-flex;gap:.15rem}.aszoom .btn{padding-left:.35rem;padding-right:.35rem;min-width:0}.aszoom sup{font-size:.6em}
 @media (max-width:560px){.astop{padding-right:2.4rem;flex-wrap:wrap;row-gap:.3rem}.astop .aszoom{margin-left:auto}}.tripmode .fcard.tmdim{opacity:.4}.tripmode .fcard.tmdim:hover{opacity:.85}.tmcard small{display:block;font-size:.75rem;opacity:.8}
+.lnview{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:max(.6rem,env(safe-area-inset-top)) .5rem 0}.lncard{background:var(--surface);color:var(--ink);width:min(40rem,100%);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:.9rem .9rem max(1rem,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.6rem}.lnhead{display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap}.lnhead b{font-size:1.1rem}.lnhead .count{flex:1 1 14rem}.lnin{width:100%;resize:vertical;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:.7rem;font:inherit;font-size:1rem}.lnwarn{background:rgba(255,170,0,.14);border-radius:10px;padding:.5rem .7rem;font-size:.9rem}.lnlist{display:flex;flex-direction:column;gap:.45rem}.lnitem{border:1px solid var(--line);border-radius:12px;padding:.5rem .7rem}.lnmeta{font-size:.8rem;opacity:.75;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.lnst{font-weight:700}.lnitem.done .lnst,.lnitem.answer .lnst{color:#2e9d5b}.lnitem.idea .lnst{color:#c98a00}.lntext{white-space:pre-wrap;margin-top:.2rem}.lnpend{display:flex;gap:.4rem;flex-wrap:wrap}.lnpend:empty{display:none}.lnpi{position:relative}.lnpi img{height:5.5rem;border-radius:8px;border:1px solid var(--line)}.lnpi button{position:absolute;top:-.4rem;right:-.4rem;border:0;border-radius:999px;width:1.4rem;height:1.4rem;background:#000c;color:#fff;cursor:pointer}.lnthumbs{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.3rem;font-size:.85rem;opacity:.85}.lnthumbs img{max-height:7rem;max-width:100%;border-radius:8px;border:1px solid var(--line)}.lnres{font-size:.85rem;opacity:.8;margin-top:.2rem}.aslearn{display:flex;justify-content:center;zoom:var(--asz,1)}.learnbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.35rem 1rem;font:inherit;font-size:.9rem;cursor:pointer;display:inline-flex;gap:.35rem;align-items:center}.learnbtn sup{background:var(--accent,#6b8cff);color:#fff;border-radius:999px;font-size:.7rem;padding:0 .35rem;line-height:1.4}
 .tkview{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;gap:.6rem;overflow:auto;padding:max(.8rem,env(safe-area-inset-top)) .6rem 1rem}.tkview img{max-width:100%;border-radius:.6rem;background:#fff}.tkhead{color:#fff;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:center;font-size:1.05rem}
 /* 정보창 */
 .infopane{display:none;flex-direction:column;gap:.7rem;font-size:.86rem;background:var(--surface);border:1px solid var(--line);border-radius:.9rem;padding:0 .8rem .7rem;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.infopane>*{zoom:var(--asz,1)}
@@ -1300,7 +1301,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
     <div class="status" id="pasteStatus"></div>
     </div>
     <div class="qpane qgem" data-qp="gem" id="qGem"><div class="qgbox" id="qGemBox"></div><div class="qgbar"><button class="btn small" type="button" data-act="gemNew">새 대화</button><button class="btn small" type="button" data-act="gemTall" id="gemTallBtn">크게</button><button class="btn small" type="button" data-act="gemZoom" data-d="-1" title="Gemini 글자 작게">글자 −</button><button class="btn small" type="button" data-act="gemZoom" data-d="1" title="Gemini 글자 크게">글자 +</button><a class="btn small" href="https://gemini.google.com/app" target="_blank" rel="noopener">따로 창</a><span class="st" id="gemDockSt"></span></div></div>
-    <div class="qpane qas" data-qp="as" id="qAs"><div class="iqslot" id="qIqBar"></div><button class="briefchip" type="button" data-act="briefGo" title="오늘 아침 브리핑을 다시 듣기">☀ 아침 브리핑</button><div class="aslog qaslog" id="qAsLog" aria-live="polite"></div><form class="asin" id="qAsForm" autocomplete="off"><textarea id="qAsIn" rows="1" placeholder="비서에게 말하기 · 예) 다음 일정 뭐야, 교수회의 5시로 옮겨, 메일 붙여넣기도 돼요" aria-label="비서에게 말하기"></textarea><button class="btn small" type="button" data-act="assistOpen" title="비서모드 크게 열기">크게</button><button class="btn primary small" type="submit" aria-label="보내기"><span data-ic="send"></span></button></form></div>
+    <div class="qpane qas" data-qp="as" id="qAs"><div class="iqslot" id="qIqBar"></div><button class="briefchip" type="button" data-act="briefGo" title="오늘 아침 브리핑을 다시 듣기">☀ 아침 브리핑</button><div class="aslog qaslog" id="qAsLog" aria-live="polite"></div><form class="asin" id="qAsForm" autocomplete="off"><textarea id="qAsIn" rows="1" placeholder="비서에게 말하기 · 예) 다음 일정 뭐야, 교수회의 5시로 옮겨, 메일 붙여넣기도 돼요" aria-label="비서에게 말하기"></textarea><button class="btn small" type="button" data-act="learnOpen" title="학습: Claude에게 직접 남기기 — 밤에 모아서 처리">학습<sup data-ln-n hidden></sup></button><button class="btn small" type="button" data-act="assistOpen" title="비서모드 크게 열기">크게</button><button class="btn primary small" type="submit" aria-label="보내기"><span data-ic="send"></span></button></form></div>
     <div class="qpane" data-qp="stat" id="qStat"></div>
     <div class="qpane" data-qp="hist" id="qHist"></div>
   </section>
@@ -1334,7 +1335,7 @@ const DEFAULTS = { semesterLabel: '2026학년도 2학기', semesterStart: '2026-
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const S = { tasks: [], events: [], emails: [], blocks: [], marks: [], settings: { ...DEFAULTS }, settingsU: 0, deleted: {}, lists: {} };
 // D-day, 상용구, 연락처: kept apart from the settings, each with its own time, merged by the newer one
-const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen', 'aiLog', 'asLog', 'asKV', 'learnMarks', 'reqDigested', 'tripExp', 'flightWatch', 'tickets'];
+const LISTS = ['ddayPins', 'snippets', 'contacts', 'tripItems', 'tripChecks', 'devNotes', 'aiRules', 'actLog', 'autoRules', 'routines', 'prefs', 'backlog', 'backlogSeen', 'aiLog', 'asLog', 'asKV', 'learnMarks', 'reqDigested', 'tripExp', 'flightWatch', 'tickets', 'learnNotes', 'learnSent'];
 function lst(k) { const x = S.lists && S.lists[k]; if (x && Array.isArray(x.v)) return x.v; const old = S.settings && S.settings[k]; return Array.isArray(old) ? old : []; }
 /* every list is shared between devices item by item, so the PC and the iPhone are one assistant:
    each device remembers which items it last had in common with the shared file,
@@ -7545,6 +7546,8 @@ async function asHandle(text) {
   // the same question as one I taught (until Claude's nightly fix makes it general)
   { const tq = teachFind(t); if (tq) return asSay(`지난번에 이렇게 알려 주셨어요. ${tq}`); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
+  { const m = text.match(/^\s*학습\s*(?:메모)?\s*[:：]\s*(.+)$/s); if (m && m[1].trim().length > 1) { lnAdd(m[1].trim()); lnBadge(); return asSay(S.settings.learnCal ? '학습 메모로 남겼어요. 오늘 밤 Claude가 직접 읽고 처리해요.' : '학습 메모로 모아 뒀어요. 비서 설정에서 학습 캘린더를 정하면 Claude에게 전달돼요.'); } }
+  if (/^(학습|학습메모|학습창|학습열어(줘)?|학습버튼)$/.test(t)) { lnOpen(); return asSay('학습 창을 열었어요. 여기 쓰시면 밤에 Claude가 직접 처리해요.'); }
   if (/^(요구사항|요청사항|요청|건의사항|건의)(목록|보기|보여(줘|주세요|줄래)?|몇개(야|있어|예요|나|지)?|뭐(있어|야|였지)?|있어|남은거|확인)?[?？.]?$/.test(t)) return reqShow();
   { const m = text.match(/^\s*(?:요구\s*사항|요청\s*사항|요청|건의|개선\s*(?:사항|요청)?|기능\s*요청)\s*(?:추가|등록)?\s*[:：,]\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay(pick('reqOk', ['요구사항으로 적어 뒀어요. 내일 새벽 점검 때 Claude가 모아서 반영할게요.', '알겠어요. 요구사항 목록에 넣었어요. 내일 새벽 점검 때 반영돼요.', '적어 뒀어요. Claude가 내일 새벽 점검에서 보고 고칠 거예요.']) + ` (쌓인 요구사항 ${lst('devNotes').filter(x => x.kind === 'request' && !x.sent).length}개)`); } }
   if (/^(보낼묶음|한계보고|클로드에게|claude에게|개선요청|못한것|못한거)/i.test(t)) return gapReport();
@@ -7572,7 +7575,7 @@ async function asHandle(text) {
   try { if (await asLocal(text, t, act)) return; } catch (e) { console.warn('asLocal', e); devNoteAdd(`${text} → ${e && e.message}`, 'error'); }
   if (/^(요구사항|요구사항목록|요구사항보기|요청목록)$/.test(t)) return reqShow();
   if (/^(개발메모|메모보기|메모목록|개발요청)$/.test(t)) return devNotesShow();
-  if (/^(배운규칙|규칙|학습|자동처리규칙|배운것)/.test(t)) return rulesShow();
+  if (/^(배운규칙|규칙|학습규칙|자동처리규칙|배운것)/.test(t)) return rulesShow();
   if (/(브리핑|보고)(방식|스타일)?(배워|학습|다시배워)|브리핑배우기|보고방식/.test(t)) return learnBriefStyle(true);
   { const m = text.match(/^\s*(?:요구\s*사항|요청\s*사항|요청|건의|개선\s*(?:사항|요청)?|기능\s*요청)\s*(?:추가|등록)?\s*[:：,]\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay(pick('reqOk', ['요구사항으로 적어 뒀어요. 내일 새벽 점검 때 Claude가 모아서 반영할게요.', '알겠어요. 요구사항 목록에 넣었어요. 내일 새벽 점검 때 반영돼요.', '적어 뒀어요. Claude가 내일 새벽 점검에서 보고 고칠 거예요.']) + ` (쌓인 요구사항 ${lst('devNotes').filter(x => x.kind === 'request' && !x.sent).length}개)`); } }
   { const m = text.match(/^\s*(?:메모|기억|개발\s*메모)\s*(?:해\s*(?:둬|줘|두세요|주세요)?)?\s*[:：,]?\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay('개발 메모에 적어 두었습니다. 다음에 프로그램을 고칠 때 반영하겠습니다.'); } }
@@ -8597,6 +8600,7 @@ function renderAssist() {
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
         <button class="btn primary" type="submit" aria-label="보내기">${ic('send')}</button>
       </form>
+      <div class="aslearn"><button class="learnbtn" type="button" data-act="learnOpen" title="Claude에게 직접 남기기 — 밤에 모아서 처리">🎓 학습<sup data-ln-n ${lnWaiting() ? '' : 'hidden'}>${lnWaiting() || ''}</sup></button></div>
     </div>`;
   asRenderLog();
 }
@@ -9828,6 +9832,111 @@ async function learnTick(force) {
   finally { learnTick.busy = false; }
 }
 setInterval(() => { try { learnTick(); } catch {} }, 10 * 60000);
+/* ---------- "학습" 버튼: 이장님이 Claude에게 직접 남기는 글 ----------
+   Anything written here is kept as it is (synced list learnNotes) and put in the learning calendar right away as
+   "비서 학습메모 · 12-16 · id" events, so it reaches Claude even if no device is on at night. The 3:23 daily check reads
+   them first and handles each one itself; what it did comes back in the public learn.json (id and status only). */
+const LN = { done: {}, at: 0 };
+const lnSent = () => new Set(lst('learnSent'));
+const lnStatus = x => LN.done[x.id] || (lnSent().has(x.id) ? { st: 'sent' } : { st: 'wait' });
+const LN_ST = { wait: ['보내는 중', '아직 학습 캘린더로 못 보냈어요'], sent: ['오늘 밤 처리', '새벽 3시 반쯤 Claude가 처리해요'], done: ['반영함', ''], idea: ['제안으로 남김', '결정이 필요해서 보고에 남겼어요'], answer: ['답함', ''], hold: ['보류', ''] };
+async function lnLoad() {
+  if (Date.now() - LN.at < 10 * 60000) return;
+  try { const j = await (await fetch('learn.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' })).json(); LN.done = {}; for (const r of (j && j.done) || []) LN.done[r.id] = r; LN.at = Date.now(); } catch {}
+}
+// a screenshot is made small enough to travel in calendar events (≈100 KB as JPEG, text still readable)
+async function lnShot(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let k = Math.min(1, 820 / img.width, 1800 / img.height), d = '';
+    for (let round = 0; round < 4; round++) {
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      for (let q = 0.7; q >= 0.35; q -= 0.1) { d = c.toDataURL('image/jpeg', q); if (d.length < 140000) return d; }
+      k *= 0.8;
+    }
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+function lnAdd(text, imgs) {
+  text = String(text || '').trim(); imgs = imgs || []; if (!text && !imgs.length) return null;
+  const x = { id: 'L' + uid(), t: text.slice(0, 4000), at: nowISO(), dev: devName(), ...(imgs.length ? { imgs: imgs.length } : {}) };
+  if (imgs.length) kvSet('lnImg:' + x.id, imgs);
+  lstSet('learnNotes', [...lst('learnNotes').slice(-299), x]);
+  setTimeout(() => lnSend(), 800);
+  return x;
+}
+// only the device that wrote it sends it (the other one joins in after 6 hours, in case that device stays off)
+async function lnSend() {
+  const cal = S.settings && S.settings.learnCal; if (!cal || !gasOn() || isOffline() || lnSend.busy) return;
+  const sent = lnSent(), todo = lst('learnNotes').filter(x => !sent.has(x.id) && (x.dev === devName() || Date.now() - Date.parse(x.at) > 6 * 3600000));
+  if (!todo.length) return; lnSend.busy = true;
+  try {
+    for (const x of todo) {
+      const chunks = []; for (let i = 0; i < x.t.length; i += 650) chunks.push(x.t.slice(i, i + 650)); if (!chunks.length) chunks.push('(글 없이 스크린샷만)');
+      const imgs = x.imgs ? (await kvGet('lnImg:' + x.id)) || [] : [];
+      if (x.imgs && !imgs.length && x.dev === devName()) continue;   // the picture is gone from this device: keep waiting rather than send half
+      const d = x.at.slice(0, 10), when = new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      for (let i = 0; i < chunks.length; i++)
+        await gas({ action: 'create', cal, title: `비서 학습메모 · ${d.slice(5)} · ${x.id}${chunks.length > 1 ? ` (${i + 1}/${chunks.length})` : ''}`, date: d, time: '', endTime: '', description: `[학습메모 ${x.id} · ${when} · ${x.dev}${chunks.length > 1 ? ` · ${i + 1}/${chunks.length}` : ''}${x.imgs ? ` · 스크린샷 ${x.imgs}장${imgs.length ? '' : ' (사진은 다른 기기에만 있어 못 보냄)'}` : ''}]\n${chunks[i]}` });
+      // each screenshot: JPEG as base64url in pieces of 6000 characters, one all-day event per piece (title says image k, piece i/n)
+      for (let k = 0; k < imgs.length; k++) {
+        const b = String(imgs[k]).replace(/^data:[^,]*,/, '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), n = Math.ceil(b.length / 6000);
+        for (let i = 0; i < n; i++)
+          await gas({ action: 'create', cal, title: `비서 학습메모 그림 · ${x.id} · ${k + 1}/${imgs.length} · ${i + 1}/${n}`, date: d, time: '', endTime: '', description: b.slice(i * 6000, (i + 1) * 6000) });
+      }
+      lstQuiet('learnSent', [...lst('learnSent'), x.id].slice(-500));
+    }
+    glog('학습 메모를 보냄'); lnRender();
+  } catch {} finally { lnSend.busy = false; }
+}
+setInterval(() => { try { lnSend(); } catch {} }, 10 * 60000);
+addEventListener('online', () => setTimeout(() => { try { lnSend(); } catch {} }, 4000));
+const lnWaiting = () => lst('learnNotes').filter(x => !LN.done[x.id]).length;
+function lnBadge() { const n = lnWaiting(); document.querySelectorAll('[data-ln-n]').forEach(e => { e.textContent = n ? String(n) : ''; e.hidden = !n; }); }
+function lnItemsHtml() {
+  const v = lst('learnNotes').slice().reverse().slice(0, 40);
+  if (!v.length) return '<div class="count">아직 남긴 글이 없어요.</div>';
+  return v.map(x => { const s = lnStatus(x), [lab, tip] = LN_ST[s.st] || [s.st, '']; return `<div class="lnitem ${s.st}"><div class="lnmeta"><span class="lnst">${esc(lab)}</span> ${esc(new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))} · ${esc(x.dev || '')}${s.st === 'wait' ? `<button class="btn small" type="button" data-ln-del="${esc(x.id)}">지우기</button>` : ''}</div>${x.t ? `<div class="lntext">${esc(x.t)}</div>` : ''}${x.imgs ? `<div class="lnthumbs" data-ln-th="${esc(x.id)}">🖼 스크린샷 ${x.imgs}장</div>` : ''}${s.r ? `<div class="lnres">↳ ${esc(s.r)}</div>` : tip ? `<div class="lnres">${esc(tip)}</div>` : ''}</div>`; }).join('');
+}
+function lnRender() {
+  const l = document.querySelector('.lnview .lnlist'); if (l) { l.innerHTML = lnItemsHtml(); l.querySelectorAll('[data-ln-th]').forEach(async e => { const v = await kvGet('lnImg:' + e.dataset.lnTh); if (v && v.length) e.innerHTML = v.map(s => `<img src="${s}" alt="스크린샷">`).join(''); }); }
+  lnBadge();
+}
+async function lnOpen(prefill) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  document.querySelector('.lnview') && document.querySelector('.lnview').remove();
+  const box = document.createElement('div'); box.className = 'lnview'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '학습');
+  const noCal = !(S.settings && S.settings.learnCal);
+  box.innerHTML = `<div class="lncard"><div class="lnhead"><b>🎓 학습</b><span class="count">여기 쓴 글은 그대로 모아 두었다가 밤에 Claude에게 전달돼요. 새벽 점검 때 Claude가 직접 읽고 고치거나 가르쳐요.</span><button class="btn small" type="button" data-ln-close>닫기</button></div>
+    ${noCal ? '<div class="lnwarn">학습 기록 캘린더가 정해지지 않아서 아직 전달할 곳이 없어요. 비서 설정에서 "대시보드 학습" 캘린더를 골라 주세요. 글은 이 기기에 모아 둡니다.</div>' : ''}
+    <textarea class="lnin" rows="5" placeholder="예) 아침 브리핑에서 날씨는 빼 줘 · 내가 '학교'라고 하면 송도캠퍼스야 · 출장모드 지도 버튼을 더 크게">${esc(prefill || '')}</textarea>
+    <div class="lnpend"></div>
+    <div class="row"><button class="btn primary" type="button" data-ln-save>남기기</button><button class="btn" type="button" data-ln-shot>🖼 스크린샷 넣기</button>${SR ? '<button class="btn" type="button" data-ln-mic>🎤 말로 쓰기</button>' : ''}</div>
+    <div class="count">스크린샷은 붙여넣기(Ctrl+V)나 끌어다 놓기도 돼요. 글자가 보일 정도로 줄여서 보내요.</div>
+    <div class="lnlist">${lnItemsHtml()}</div></div>`;
+  box.addEventListener('click', e => {
+    if (e.target.closest('[data-ln-close]') || e.target === box) return box.remove();
+    const rm = e.target.closest('[data-ln-rm]'); if (rm) { pend.splice(+rm.dataset.lnRm, 1); pendDraw(); return; }
+    if (e.target.closest('[data-ln-shot]')) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => addFiles(inp.files); inp.click(); return; }
+    if (e.target.closest('[data-ln-save]')) { if (pend.busy) return toast('스크린샷을 줄이는 중이에요. 잠깐만요.'); const ta = box.querySelector('.lnin'), x = lnAdd(ta.value, pend.slice()); if (!x) return toast('남길 글이나 스크린샷을 넣어 주세요.'); ta.value = ''; pend.length = 0; pendDraw(); lnRender(); toast(noCal ? '모아 뒀어요. 학습 캘린더를 정하면 전달돼요.' : '남겼어요. 오늘 밤 Claude가 처리해요.'); return; }
+    const del = e.target.closest('[data-ln-del]'); if (del) { lstSet('learnNotes', lst('learnNotes').filter(x => x.id !== del.dataset.lnDel)); lnRender(); return; }
+    if (e.target.closest('[data-ln-mic]')) { try { const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.onresult = ev => { const ta = box.querySelector('.lnin'); ta.value = (ta.value ? ta.value + ' ' : '') + ev.results[0][0].transcript; }; r.start(); toast('말씀하세요.'); } catch { toast('음성 인식을 쓸 수 없습니다.'); } }
+  });
+  const pend = [], pendDraw = () => { box.querySelector('.lnpend').innerHTML = pend.map((s, i) => `<span class="lnpi"><img src="${s}" alt="넣을 스크린샷"><button type="button" data-ln-rm="${i}" aria-label="빼기">✕</button></span>`).join(''); };
+  async function addFiles(files) {
+    const v = [...(files || [])].filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|heic)$/i.test(f.name || '')); if (!v.length) return;
+    pend.busy = true; toast('스크린샷을 넣는 중…');
+    for (const f of v.slice(0, 6 - pend.length)) { try { pend.push(await lnShot(f)); } catch { toast(/heic/i.test(f.name || f.type) ? 'HEIC 사진은 읽지 못했어요. 스크린샷(PNG)이나 JPG로 넣어 주세요.' : '그림을 읽지 못했어요.'); } }
+    pend.busy = false; pendDraw();
+  }
+  box.addEventListener('paste', e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])]; if (f.length) { e.preventDefault(); addFiles(f); } });
+  box.addEventListener('dragover', e => e.preventDefault());
+  box.addEventListener('drop', e => { e.preventDefault(); addFiles(e.dataTransfer && e.dataTransfer.files); });
+  document.body.appendChild(box); setTimeout(() => { const ta = box.querySelector('.lnin'); ta && ta.focus(); }, 50);
+  await lnLoad(); lnRender();
+}
 /* ---------- 비서가 묻고 배우기: 달력에 없는 루틴과 내 성향 ----------
    Now and then (at most once a day, only while 비서모드 is open) the assistant asks one thing, or suggests one thing
    from the calendar. Answers become routines (lists.routines: kept off the calendar but treated as busy time)
@@ -10382,6 +10491,7 @@ document.addEventListener('click', async ev0 => {
       case 'infoSec': { const k = el.dataset.k; LAY.infoHide = { ...(LAY.infoHide || {}), [k]: !infoHidden(k) }; saveLayout(); infoRender(); return; }
       case 'infoPos': { if (infoWide()) LAY.infoPosW = infoPos() === 'right' ? 'left' : 'right'; else LAY.infoPosN = infoPos() === 'bottom' ? 'top' : 'bottom'; saveLayout(); infoPosApply(); infoRender(); toast(`정보창을 ${infoPosName()}에 둡니다.`); return; }
       case 'infoPop': { const w = window.open(location.pathname + '#info', 'dashInfo', 'width=380,height=760'); if (!w) toast('새 창이 막혔습니다. 팝업을 허용해 주세요.'); return; }
+      case 'learnOpen': lnOpen(); return;
       case 'asPhoto': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => { if (inp.files && inp.files.length) ticketFromFiles(inp.files); }; inp.click(); return; }
       case 'ticketShow': ticketShow(el.dataset.id); return;
       case 'fwAlertOn': { const w = { no: el.dataset.no, date: el.dataset.date, time: '' }, c = shGet(fwKey(w.no, w.date)); shSet('fwAlert:' + w.no + '|' + w.date, { ok: 1 }); el.disabled = true; el.textContent = '알림 일정을 만들었어요'; await fwAlertSync(w, c && c.f); asSay(`${w.no} 탑승 30분 전과 5분 전에 구글 캘린더 알림이 오도록 "✈ 탑승" 일정을 만들었어요. 게이트나 시간이 바뀌면 그 일정도 같이 고칠게요.`); return; }
