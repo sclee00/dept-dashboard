@@ -8307,6 +8307,7 @@ async function asLocal(text, t, act) {
     if (r && /몇시|언제|시간/.test(t) && !act) return asSay(`${jo(r.t, '은', '는')} 보통 ${rtDays(r.days)} ${sayHM(r.s)}${r.e && r.e < 1440 ? `부터 ${sayHM(r.e)}까지` : ''}예요.${r.place ? ` 장소는 ${r.place}이고요.` : ''}`), true; }
   // weather: a day at home, or a place (the trip's or one named)
   if (/날씨|비와|비오|비올|우산|추워|추울|더워|더울|기온|눈와|눈오|미세먼지/.test(t) && !act) {
+    if (navigator.geolocation && !LAY.geoOn && !devIsPC()) { LAY.geoOn = true; saveLayout(); GEO.at = 0; }
     const tr = (() => { try { return tripsSoon(30, 0).filter(x => x.end >= today)[0]; } catch { return null; } })();
     const named = (text.match(/([가-힣A-Za-z]{2,10})\s*(날씨|은|는|에|쪽)/) || [])[1];
     const isTrip = tr && (named && (normT(tr.dest || '').includes(normT(named)) || normT(named).includes(normT(tr.dest || '').slice(0, 2))) || /출장|거기|현지/.test(t));
@@ -8380,6 +8381,11 @@ async function asLocal(text, t, act) {
       if (/귀국|돌아오|돌아와|복귀/.test(t)) { const no = back && (String(back.title).match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1]; return asSay(back ? `${sayDay(back.date)}${diff(back.date) >= 7 ? '' : `(${parse(back.date).getMonth() + 1}월 ${parse(back.date).getDate()}일)`} ${sayHM(toMin(back.time))} 비행편입니다.${no ? ` (${no})` : ''}` : `${sayDay(tr.end)}에 돌아오세요. 돌아오는 비행편은 달력에 아직 없어요.`), true; }
       if (/비행기|항공|출국/.test(t)) return asSay(out ? `가는 편은 ${back ? fS(out) + ', 오는 편은 ' + jo(fS(back), '이에요', '예요') : jo(fS(out), '이에요', '예요')}.` : '항공편이 달력에 아직 없어요.'), true;
       if (/숙소|호텔/.test(t)) return asSay(hotel ? `숙소는 ${jo(String(hotel).replace(/^stay at\s*/i, ''), '이에요', '예요')}.` : '숙소가 달력에 아직 없어요. 예약하셨으면 일정으로 넣어 두세요.'), true;
+      // "출장 준비물 뭐야?", "출장 갈 때 뭐 챙겨야 해?": the place's weather first (옷·우산), then my list (not yet checked)
+      if (/준비물|챙길|챙겨야|뭐챙|가져갈|가져가야|짐싸/.test(t)) { const done = new Set(tripChecked(tr.key)), wx = tripWxItems(p && p.w).map(x => x.replace(/^🌦 /, '')), mine = tripItems().filter(x => !done.has(x)), more = (a.prep || []).slice(0, 4).map(String);
+        const ws = p && p.w && p.w.length ? `${tr.dest || '현지'} 날씨가 ${(lo => lo <= 3 ? '추워요' : lo <= 10 ? '쌀쌀해요' : '괜찮아요')(Math.min(...p.w.map(x => x.min)))}. ${wx.map(x => x.replace(/\s*\((.*)\)$/, '')).join(', ')} 챙기세요.` : '현지 날씨는 아직 예보가 없어요.';
+        return asSay(`${ws}${mine.length ? ` 그 밖에 아직 안 챙긴 준비물이 ${mine.length}개예요. ${mine.slice(0, 5).join(', ')}${mine.length > 5 ? ' 등' : ''}.` : ''}`,
+          `<ul class="aslist">${[...wx.map(x => `<li><b>날씨</b><span>${esc(x)}</span></li>`), ...mine.map(x => `<li><span>${esc(x)}</span></li>`), ...more.map(x => `<li><b>★</b><span>${esc(x)}</span></li>`)].join('')}</ul>`), true; }
       if (/여권/.test(t)) { const pp = tripRule().passport; return asSay(pp ? `여권 만료일은 ${pp}예요.` : '여권 만료일을 출장 설정에 넣어 두시면 미리 확인해 드려요.'), true; }
       if (named && !/출장/.test(t)) return asSay(`${jo(named, '은', '는')} ${sayDay(tr.start)}에 가서 ${sayDay(tr.end)}에 돌아오세요. ${jo(name, '이에요', '예요')}.${out ? ` 가는 편은 ${jo(fS(out), '이에요', '예요')}.` : ''}`), true;
       return asSay(`${named ? named + ' ' : '다음 '}출장은 ${name}, ${sayDay(tr.start)}부터 ${sayDay(tr.end)}까지예요.${out ? ` 가는 편은 ${jo(fS(out), '이에요', '예요')}.` : ''}`), true; }
@@ -8934,6 +8940,16 @@ function tripWear(w) {
   out.push(rain >= 60 ? `비 올 확률이 최고 ${rain}%입니다. 우산을 꼭 챙기세요.` : rain >= 30 ? `비 올 확률이 최고 ${rain}%입니다. 접이식 우산을 넣어 가세요.` : '비 소식은 거의 없습니다.');
   return out;
 }
+// the trip's weather as things to pack (checklist lines), e.g. "우산 (비 70%)"
+function tripWxItems(w) {
+  if (!w || !w.length) return [];
+  const lo = Math.min(...w.map(x => x.min)), hi = Math.max(...w.map(x => x.max)), rain = Math.max(...w.map(x => x.rain)), snow = w.some(x => x.code >= 71 && x.code <= 77 || x.code === 85 || x.code === 86), out = [];
+  out.push(lo <= 3 ? `두꺼운 패딩·장갑·목도리 (최저 ${lo}°C)` : lo <= 10 ? `코트나 두꺼운 재킷·니트 (최저 ${lo}°C)` : lo <= 17 ? `가벼운 재킷·카디건 (최저 ${lo}°C)` : hi >= 28 ? `얇은 옷·냉방용 겉옷 (최고 ${hi}°C)` : `얇은 겉옷 (최저 ${lo}°C)`);
+  if (hi - lo >= 10) out.push(`겹쳐 입을 옷 (일교차 ${hi - lo}°C)`);
+  if (rain >= 30) out.push(`${rain >= 60 ? '우산' : '접이식 우산'} (비 ${rain}%)`);
+  if (snow) out.push('미끄럽지 않은 신발 (눈 예보)');
+  return out.map(x => '🌦 ' + x);
+}
 const tripChecked = k => ((lst('tripChecks').find(x => x && x.k === k) || {}).done) || [];
 async function tripPlan(tr, force) {
   const cache = tripJson('dashTripPlan'), c = cache[tr.key];
@@ -8980,7 +8996,7 @@ function tripHtml(tr, p) {
   const sec = (title, body) => body ? `<div class="trsec"><b>${title}</b>${body}</div>` : '';
   const ul = arr => arr && arr.length ? `<ul class="aslist sug">${arr.map(s => `<li><span>${esc(String(s))}</span></li>`).join('')}</ul>` : '';
   const wear = tripWear(p && p.w);
-  const items = [...tripItems(), ...((a.prep || []).slice(0, 6).map(s => '★ ' + String(s).slice(0, 80)))];
+  const items = [...tripWxItems(p && p.w), ...tripItems(), ...((a.prep || []).slice(0, 6).map(s => '★ ' + String(s).slice(0, 80)))];
   return `<div class="trip" data-trip="${esc(tr.key)}">
     <div class="trhead">${ic('plane')}<b>${esc(dest)} 출장</b><span class="count">${fmtShort(tr.start)}${tr.end > tr.start ? '–' + fmtShort(tr.end) : ''} · ${n === 0 ? '오늘' : n + '일 뒤'}</span></div>
     ${sec('일정', `<ul class="aslist">${tr.items.map(x => `<li><b>${esc(fmtShort(x.date))}</b><span>${x.time ? esc(x.time) + ' ' : ''}${esc(x.title)}${x.loc ? ` <span class="count">${esc(x.loc)}</span>` : ''}</span></li>`).join('')}</ul>`)}
@@ -9095,12 +9111,13 @@ async function tripPlanned(tr) {
 function tripWeek(tr, p) {
   const a = (p && p.ai) || {}, dest = a.city || tr.dest || '', intl = tripIntl(tr, p), items = ['발표 자료·포스터 마무리 (포스터는 인쇄·튜브)', '출장 중 마감·답장 미리 처리'];
   if (intl) items.push('환전 (카드 위주면 소액만)', '해외 결제 되는 카드 · 해외 결제 차단 해제', '로밍 또는 eSIM 신청');
+  const wx = tripWxItems(p && p.w).map(x => x.replace(/^🌦 /, '')); if (wx.length) items.push('현지 날씨에 맞춰 챙길 것: ' + wx.join(', '));
   const html = `<div class="trip"><div class="trsec"><b>1주일 전에 할 것</b><ul class="aslist sug">${items.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>${tripCopyBox('부재중 자동응답 문구', tripAwayText(tr, dest))}<div class="row"><button class="btn small" type="button" data-act="tripCard" data-k="${esc(tr.key)}">${ic('plane')}준비 카드 보기</button></div></div>`;
-  asNotify(`${dest ? dest + ' ' : ''}출장이 일주일 남았습니다. 발표 자료${intl ? ', 환전, 로밍' : ''}, 부재중 자동응답을 준비하세요.`, html, '출장 1주 전');
+  asNotify(`${dest ? dest + ' ' : ''}출장이 일주일 남았습니다. 발표 자료${intl ? ', 환전, 로밍' : ''}, 부재중 자동응답을 준비하세요.${wx.length ? ` 현지는 ${(w0 => jo(wx.some(x => /우산/.test(x)) ? jo(w0, '과', '와') + ' 우산' : w0, '이', '가'))(wx[0].replace(/\s*\(.*\)$/, ''))} 필요해요.` : ''}`, html, '출장 1주 전');
 }
 // stage 3: the day before
 function tripEve(tr, p) {
-  const done = new Set(tripChecked(tr.key)), left = [...tripItems()].filter(s => !done.has(s)), lv = p && p.leave;
+  const done = new Set(tripChecked(tr.key)), left = [...tripWxItems(p && p.w), ...tripItems()].filter(s => !done.has(s)), lv = p && p.leave;
   const say = ['내일 출장입니다.'];
   if (lv) say.push(`${lv.prev ? '오늘 밤 ' : '내일 '}${lv.at}에 집에서 출발하세요.`);
   if (p && p.leave && p.leave.flight && p.leave.flight.intl !== undefined) say.push('항공사 앱에서 온라인 체크인을 하세요. 보통 출발 24시간 전에 열립니다.');
@@ -10292,10 +10309,8 @@ async function infoRefresh(force) {
     if (list.length) { NEWS.at = now; NEWS.items = top || NEWS.items; INFO.news = newsImportant(list).slice(0, 10); }
   })()); }
   if (force || now - INFO.wxAt > 60 * 60000) { INFO.wxAt = now; jobs.push((async () => {
-    let tr = null; try { tr = tmOn() ? tmTrip() : null; } catch {}
-    const t = todayStr(), place = tr && tr.dest;
-    const a = place ? await placeWeather(place, t) : await dayWeather(t), b = place ? await placeWeather(place, addDays(t, 1)) : await dayWeather(addDays(t, 1));
-    INFO.wx = { place: place || (a && a.place) || '', today: a, tomorrow: b };
+    const t = todayStr(), a = await dayWeather(t), b = await dayWeather(addDays(t, 1));
+    INFO.wx = { place: (a && a.place) || '', today: a, tomorrow: b };
   })()); }
   if (!jobs.length) return;
   await Promise.all(jobs.map(p => p.catch(() => {})));
@@ -10342,15 +10357,32 @@ async function homeGeo() {
   WX.geo = { q: tripHome(), lat: g.lat, lon: g.lon, name: g.name || q }; try { localStorage.setItem('dashHomeGeo', JSON.stringify(WX.geo)); } catch {}
   return WX.geo;
 }
+// where I am (or will be) that day: today → this device's location (if allowed); a day inside a trip → the trip's place;
+// tomorrow → this device's location; otherwise home. "오사카에 있는데 인천 날씨가 나오면 안 돼"
+async function wxGeo(day) {
+  const t = todayStr(), p = day <= addDays(t, 1) ? await geoNow().catch(() => null) : null;
+  let tr = null; try { tr = tripsSoon(16, 3).find(x => x.start <= day && x.end >= day && x.dest) || null; } catch {}
+  const home = await homeGeo().catch(() => null);
+  if (p && (day === t || !tr)) {
+    const at = { lat: p.lat, lng: p.lng }, near = (g, km) => g && geoKm(at, { lat: g.lat, lng: g.lon }) < km;
+    let name = near(home, 40) ? home.name : '';
+    if (!name && tr) { const g = await tripGeo(tr.dest).catch(() => null); if (near(g, 120)) name = sayTitle(g.name || tr.dest); }
+    return { lat: +p.lat.toFixed(2), lon: +p.lng.toFixed(2), name: name || '계신 곳' };
+  }
+  if (tr && !(day === tr.start && devIsPC())) { const g = await tripGeo(tr.dest).catch(() => null); if (g) return { lat: g.lat, lon: g.lon, name: sayTitle(g.name || tr.dest) }; }
+  return home;
+}
 async function dayWeather(day) {
   try {
-    if (!WX.days || Date.now() - WX.at > 3600000) {
-      const g = await homeGeo(); if (!g) return null;
-      const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,apparent_temperature_min&timezone=Asia%2FSeoul&forecast_days=7`).then(r => r.json());
+    const g = await wxGeo(day); if (!g) return null;
+    const k = (+g.lat).toFixed(2) + ',' + (+g.lon).toFixed(2); WX.c = WX.c || {};
+    let c = WX.c[k];
+    if (!c || Date.now() - c.at > 3600000 || !c.days.some(x => x.day === day)) {
+      const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,apparent_temperature_min&timezone=auto&forecast_days=16`).then(r => r.json());
       const d = j && j.daily; if (!d || !d.time) return null;
-      WX.days = d.time.map((x, i) => ({ day: x, code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), feel: Math.round(d.apparent_temperature_min[i]), rain: d.precipitation_probability_max[i] ?? 0 })); WX.at = Date.now();
+      c = WX.c[k] = { at: Date.now(), days: d.time.map((x, i) => ({ day: x, code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), feel: Math.round((d.apparent_temperature_min || d.temperature_2m_min)[i]), rain: (d.precipitation_probability_max || [])[i] ?? 0 })) };
     }
-    const w = WX.days.find(x => x.day === day); return w ? { ...w, place: (WX.geo && WX.geo.name) || '' } : null;
+    const w = c.days.find(x => x.day === day); return w ? { ...w, place: g.name || '' } : null;
   } catch { return null; }
 }
 function weatherSay(w, lab) {
