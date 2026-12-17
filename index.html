@@ -189,11 +189,11 @@ html.infoonly body>*:not(#infoPane):not(#offPill):not(script){display:none!impor
 .aschips .chip:hover{border-color:var(--accent)}
 .aipill{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:49;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:.35rem}
 .aipb{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.35rem .75rem;font:inherit;font-size:.8rem;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-.aipb b{color:var(--accent)}.aipb .spin{width:.8rem;height:.8rem}
+.aipb{flex-wrap:wrap;max-width:min(20rem,86vw)}.aipb.slow{border-color:#d39a2a}.aipb.ok b{color:#2e9d5b}.aipb.bad{border-color:#d0564c}.aipb.bad b{color:#d0564c}.aist small{opacity:.6;margin-left:.15rem}.aibar{display:block;height:3px;border-radius:3px;background:var(--line);overflow:hidden;width:100%}.aibar i{display:block;height:100%;background:var(--accent);transition:width .5s linear}.aibar.slow i{background:#d39a2a}.aipb .aibar.inpill{flex-basis:100%;margin-top:.1rem}.aibusy{display:flex;flex-direction:column;gap:.2rem;margin-top:.35rem;width:min(16rem,60vw)}.aibusy:empty{display:none}.aibusyt{font-size:.78rem;opacity:.7}.aipb b{color:var(--accent)}.aipb .spin{width:.8rem;height:.8rem}
 .aipd{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.5rem .6rem;display:flex;flex-direction:column;gap:.45rem;max-width:min(22rem,80vw);box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .aipd>div{display:flex;flex-direction:column;gap:.2rem}.aipd .btn{align-self:flex-end}
 html.assist-on .aipill{bottom:calc(var(--asvb,0px) + 9.5rem)}
-.asbusy{display:flex;align-items:center;gap:.5rem;color:var(--muted)}
+.asbusy{display:flex;align-items:center;gap:.5rem;color:var(--muted);flex-wrap:wrap}.asbusy .aibusy{flex-basis:100%}
 .qas.on{display:flex;flex-direction:column;gap:.4rem;min-height:0}.qaslog{flex:none;height:clamp(12rem,36vh,24rem);min-height:0;overflow-y:auto!important;font-size:.9rem;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:.3rem}.qaslog::-webkit-scrollbar{width:8px}.qaslog::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}.quick.sized .qaslog{flex:1 1 0;height:auto}.quick.sized .qas.on{overflow:hidden}.qas .asin textarea{min-height:2.4rem;padding:.5rem .7rem;font-size:.92rem}.qas .asin .btn{height:2.4rem}.qas .asav{width:1.6rem;height:1.6rem}
 .asbub{position:relative}.asx{position:absolute;top:.25rem;right:.3rem;border:0;background:none;color:var(--muted);font-size:.85rem;line-height:1;padding:.3rem .4rem;border-radius:8px;cursor:pointer;opacity:.6}.asx:hover{opacity:1;background:var(--surface)}.asmsg.ai .asbub:has(.asx) .astx{padding-right:1.2rem}
 /* phones: chips in one sideways-scrolling row, smaller orb, so the conversation keeps its room */
@@ -3963,30 +3963,49 @@ function bridgeAsk(prompt, title, json, images) {
 }
 /* Gemini works in the background: no window over the screen, only a small "✦ Gemini 12초" pill in the corner
    (tap it to see what it is doing, ✕ to stop). The dashboard stays usable meanwhile; 비서모드 says it is asking. */
-const AIQ = { jobs: new Map(), open: false };
-function aiPillRender() {
-  let el = $('aiPill'); const jobs = [...AIQ.jobs.values()];
-  if (!jobs.length) { if (el) el.remove(); AIQ.open = false; return; }
-  if (!el) { el = document.createElement('div'); el.id = 'aiPill'; el.className = 'aipill'; document.body.appendChild(el); }
-  const j = jobs[jobs.length - 1], sec = Math.round((Date.now() - j.started) / 1000);
-  el.classList.toggle('open', AIQ.open);
-  el.innerHTML = `<button type="button" class="aipb" data-act="aiPill" title="Gemini에게 묻는 중 · 누르면 자세히"><span class="spin"></span><b>Gemini</b><span>${jobs.length > 1 ? jobs.length + '건 · ' : ''}${sec}초</span></button>${AIQ.open ? `<div class="aipd">${jobs.map(x => `<div><b>${esc(x.title || '질문')}</b><span class="count">${esc(x.state || '')} · ${Math.round((Date.now() - x.started) / 1000)}초</span><button class="btn small" type="button" data-act="aiJobStop" data-id="${x.id}">✕ 그만 묻기</button></div>`).join('')}</div>` : ''}`;
+const AIQ = { jobs: new Map(), open: false, last: null };
+// how long Gemini usually takes on this path (median of the last 20 answers), so the bar can say "평소보다 오래"
+function aiDurOf(who) { try { const v = (JSON.parse(localStorage.getItem('dashAiDur') || '{}')[who || ''] || []).slice().sort((a, b) => a - b); return v.length >= 3 ? Math.max(4, v[v.length >> 1]) : 15; } catch { return 15; } }
+function aiDurAdd(who, sec) { try { const o = JSON.parse(localStorage.getItem('dashAiDur') || '{}'); o[who || ''] = [...(o[who || ''] || []), Math.round(sec * 10) / 10].slice(-20); localStorage.setItem('dashAiDur', JSON.stringify(o)); } catch {} }
+// 0..1: reaches about 85% at the usual time, then creeps toward 97% (never pretends to be done)
+const aiPct = (t, exp) => t <= exp ? 0.85 * t / exp : 0.85 + 0.12 * (1 - Math.exp(-(t - exp) / exp));
+function aiJobView(j) {
+  const t = (Date.now() - j.started) / 1000, exp = j.exp || 15, slow = t > exp * 2;
+  const stage = j.state ? String(j.state).replace(/\s+/g, ' ').slice(0, 28) : t < 1.5 ? '보내는 중' : slow ? '평소보다 오래 걸려요' : 'Gemini가 답 쓰는 중';
+  return { t, exp, slow, stage, pct: Math.round(aiPct(t, exp) * 100) };
 }
-setInterval(() => { if (AIQ.jobs.size) aiPillRender(); }, 1000);
+const aiBarHtml = (v, cls) => `<span class="aibar ${cls || ''}${v.slow ? ' slow' : ''}"><i style="width:${v.pct}%"></i></span>`;
+function aiPillRender() {
+  let el = $('aiPill'); const jobs = [...AIQ.jobs.values()], last = AIQ.last && Date.now() - AIQ.last.at < (AIQ.last.ok ? 3000 : 7000) ? AIQ.last : null;
+  if (!jobs.length && !last) { if (el) el.remove(); AIQ.open = false; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'aiPill'; el.className = 'aipill'; document.body.appendChild(el); }
+  el.classList.toggle('open', AIQ.open && !!jobs.length);
+  if (!jobs.length) { el.innerHTML = `<div class="aipb ${last.ok ? 'ok' : 'bad'}" role="status"><b>Gemini</b><span>${last.ok ? `✓ ${last.sec.toFixed(1)}초` : '✕ ' + esc(String(last.msg || '실패').slice(0, 40))}</span></div>`; return; }
+  const j = jobs[jobs.length - 1], v = aiJobView(j);
+  el.innerHTML = `<button type="button" class="aipb${v.slow ? ' slow' : ''}" data-act="aiPill" title="Gemini에게 묻는 중 · 누르면 자세히" role="status"><span class="spin"></span><b>Gemini</b><span class="aist">${jobs.length > 1 ? jobs.length + '건 · ' : ''}${esc(v.stage)} · ${Math.round(v.t)}초<small>/평소 ${Math.round(v.exp)}초</small></span>${aiBarHtml(v, 'inpill')}</button>${AIQ.open ? `<div class="aipd">${jobs.map(x => { const w = aiJobView(x); return `<div><b>${esc(x.title || '질문')}</b><span class="count">${esc(x.who || '')} · ${esc(w.stage)} · ${Math.round(w.t)}초 (평소 ${Math.round(w.exp)}초)</span>${aiBarHtml(w)}<button class="btn small" type="button" data-act="aiJobStop" data-id="${x.id}">✕ 그만 묻기</button></div>`; }).join('')}</div>` : ''}`;
+}
+// the waiting bubble in 비서모드 has its own small bar; update it in place (no re-render of the chat)
+function aiBusyInner() {
+  const jobs = [...AIQ.jobs.values()]; if (!jobs.length) return '';
+  const v = aiJobView(jobs[jobs.length - 1]);
+  return `${aiBarHtml(v)}<span class="aibusyt">${esc(v.stage)} · ${Math.round(v.t)}초${v.slow ? ' · 오래 걸리면 오른쪽 아래 Gemini를 눌러 그만 물을 수 있어요' : ''}</span>`;
+}
+function aiBusyBars() { if (!AIQ.jobs.size) return; const h = aiBusyInner(); document.querySelectorAll('[data-aibusy]').forEach(e => { e.innerHTML = h; }); }
+setInterval(() => { if (AIQ.jobs.size || AIQ.last) { aiPillRender(); aiBusyBars(); if (AIQ.last && !AIQ.jobs.size && Date.now() - AIQ.last.at > 7500) AIQ.last = null; } }, 500);
 function aiProgress(title, run, json, who) {
   return new Promise((resolve, reject) => {
-    const id = uid(), job = { id, title: title || '', who, started: Date.now(), state: '' }; let done = false;
-    const close = () => { done = true; AIQ.jobs.delete(id); if (UI.gemCancel === job.cancel) UI.gemCancel = null; aiPillRender(); if (typeof AS !== 'undefined' && AS.open) asRenderLog(); };
-    job.cancel = () => { if (done) return; close(); reject({ code: 'cancelled', message: '취소했습니다.' }); };
+    const id = uid(), job = { id, title: title || '', who, started: Date.now(), state: '', exp: aiDurOf(who) }; let done = false;
+    const close = (ok, msg) => { done = true; AIQ.jobs.delete(id); if (UI.gemCancel === job.cancel) UI.gemCancel = null; const sec = (Date.now() - job.started) / 1000; if (ok) aiDurAdd(who, sec); AIQ.last = ok == null ? null : { ok, sec, msg, at: Date.now() }; aiPillRender(); if (typeof AS !== 'undefined' && AS.open) asRenderLog(); };
+    job.cancel = () => { if (done) return; close(null); reject({ code: 'cancelled', message: '취소했습니다.' }); };
     UI.gemCancel = job.cancel; AIQ.jobs.set(id, job); aiPillRender();
     if (typeof AS !== 'undefined' && asVisible()) asRenderLog();
-    run(t => { job.state = t || ''; })
-      .then(text => { if (done) return; close(); if (!json) return resolve(text); try { resolve(parseLoose(text)); } catch { reject({ code: 'badjson', message: '답에서 JSON을 찾지 못했습니다.', text }); } })
-      .catch(e => { if (done) return; close(); reject(e); });
+    run(t => { job.state = t || ''; aiPillRender(); aiBusyBars(); })
+      .then(text => { if (done) return; if (!json) { close(true); return resolve(text); } try { const o = parseLoose(text); close(true); resolve(o); } catch { close(false, '답을 읽지 못함'); reject({ code: 'badjson', message: '답에서 JSON을 찾지 못했습니다.', text }); } })
+      .catch(e => { if (done) return; close(false, (e && (e.message || e.code)) || '실패'); reject(e); });
   });
 }
 function geminiAsk(prompt, title, json, images, search) {
-  return aiProgress(title, () => gasPost({ action: 'ai', prompt, json: !!json, ...(search ? { search: true } : {}), model: S.settings.aiModel || 'gemini-2.5-flash', ...(images && images.length ? { images } : {}) }).then(j => j.text)
+  return aiProgress(title, setStatus => (setStatus('보내는 중'), setTimeout(() => setStatus(''), 1200), gasPost({ action: 'ai', prompt, json: !!json, ...(search ? { search: true } : {}), model: S.settings.aiModel || 'gemini-2.5-flash', ...(images && images.length ? { images } : {}) }).then(j => (setStatus('답 받음'), j.text)))
     .catch(e => { throw (e && e.code === 'action' ? { code: 'old', message: '스크립트를 버전 10으로 다시 배포해야 Gemini를 쓸 수 있습니다.' } : e); }), json, 'Gemini');
 }
 // automatic first; if it cannot (no key, limit reached, network), the copy-and-paste window opens instead
@@ -7333,7 +7352,7 @@ function asRenderLog() {
   { const other = AS.open ? $('qAsLog') : $('asLog'); if (other) other.innerHTML = ''; }
   const box = asLogBox(); if (!box) return;
   box.innerHTML = AS.log.map((m, i) => `<div class="asmsg ${m.who}" data-mi="${i}">${m.who === 'ai' ? `<span class="asav">${ic('spark')}</span>` : ''}<div class="asbub">${m.html && /data-act=/.test(m.html) ? `<button class="asx" type="button" data-act="asMsgX" data-i="${i}" title="버튼 닫기" aria-label="버튼 닫기">✕</button>` : ''}${m.text ? `<div class="astx">${esc(m.text)}</div>` : ''}${m.html ? `<div class="ashtml">${m.html}</div>` : ''}</div></div>`).join('')
-    + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asbusy"><span class="asdots"><i></i><i></i><i></i></span>${AIQ.jobs.size ? (['Gemini에게 잠깐 물어보고 있어요. 조금만 기다려 주세요.', '잠시만요, Gemini한테 확인하고 있어요.', '물어보는 중이에요. 그동안 다른 거 하셔도 돼요.', 'Gemini 답을 기다리고 있어요.'][Math.floor(Date.now() / 60000) % 4]) : ''}</span></div></div>` : '');
+    + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asbusy"><span class="asdots"><i></i><i></i><i></i></span>${AIQ.jobs.size ? (['Gemini에게 잠깐 물어보고 있어요. 조금만 기다려 주세요.', '잠시만요, Gemini한테 확인하고 있어요.', '물어보는 중이에요. 그동안 다른 거 하셔도 돼요.', 'Gemini 답을 기다리고 있어요.'][Math.floor(Date.now() / 60000) % 4]) + `<span class="aibusy" data-aibusy>${aiBusyInner()}</span>` : ''}</span></div></div>` : '');
   box.scrollTop = box.scrollHeight;
 }
 const DUE_RE = /마감|제출|기한|deadline|due\b/i;
