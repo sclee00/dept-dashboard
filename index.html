@@ -3826,7 +3826,8 @@ function relayApply() {
 function relayCancel() { const r = UI.relay; UI.relay = null; UI.dlg = null; $('dlgRoot').innerHTML = ''; if (r) r.reject({ code: 'cancelled' }); }
 /* ---------- Gemini: answers come back by themselves through the Apps Script (no copy and paste) ---------- */
 // in the Windows program there is no Chrome extension, so 'Gemini 웹 자동' goes through the API there
-const aiAuto = () => S.settings.aiMode === 'gemini' && gasOn();
+// 'web' is chosen on the PC (Chrome extension) but the setting is shared: on the phone/iPad (no extension) or when the web way fails, the API is used if a key is set
+const aiAuto = () => gasOn() && (S.settings.aiMode === 'gemini' || (!!S.settings.aiKeySet && S.settings.aiMode !== 'copy'));
 // in the Windows program there is no Chrome extension: Gemini web is asked through Chrome (a small page there takes the job from my Apps Script)
 // the Windows program shows Gemini itself in the bottom "Gemini" tab (its own Edge view placed over that tab)
 const hostGemOn = () => typeof window.hostGemAsk === 'function' && S.settings.aiMode !== 'gemini' && S.settings.aiMode !== 'copy';
@@ -4058,6 +4059,23 @@ async function aiLogAdd(prompt, ans, opts, x) {
 }
 // the part of a prompt that says what was asked (the fixed instructions around it are the same every time)
 function aiGist(p) { p = String(p || ''); const m = p.match(/(?:명령|질문|요청|문장|사용자|내가 한 말|메일 제목|제목)\s*[:：]\s*["“]?([^\n"”]{4,200})/); return (m ? m[1] : p.replace(/\s+/g, ' ')).slice(0, 300); }
+// "제미나이 왜 안 돼?": which way this device uses, and the reasons of the recent failures (from the shared Gemini log)
+function aiDiag() {
+  const v = lst('aiLog').slice(-60), mine = v.filter(r => r.dev === devName()), bad = v.filter(r => r.err && r.err !== 'cancelled');
+  const way = aiWeb() ? 'Gemini 웹(크롬 확장)' : hostGemOn() || hostWebOn() ? 'PC 프로그램의 Gemini 창' : aiAuto() ? `Gemini API(${S.settings.aiModel || 'gemini-2.5-flash'})` : !bridgeOn() && scriptableOn() && gasOn() ? 'Scriptable' : '복사해서 붙여넣기 창(자동 처리 방법이 없음)';
+  const out = [`이 기기(${devName()})는 지금 ${way}로 물어요.`];
+  if (!aiAuto() && !aiWeb() && !hostGemOn() && !hostWebOn()) out.push(S.settings.aiKeySet ? 'Apps Script 연결이 없어서 API를 못 써요.' : 'Gemini API 키가 아직 없어서 이 기기에선 자동으로 못 물어요. 설정 → AI에서 키를 넣으면 PC 없이도 돼요.');
+  const n = mine.length, nb = mine.filter(r => r.err).length, ms = mine.filter(r => r.ms && !r.err).map(r => r.ms).sort((a, b) => a - b);
+  if (n) out.push(`이 기기 최근 ${n}번 중 ${nb}번 실패${ms.length ? `, 성공은 보통 ${Math.round(ms[ms.length >> 1] / 1000)}초` : ''}.`);
+  const by = {}; for (const r of bad) { const k = String(r.err).replace(/\(.*$/, '').slice(0, 50); by[k] = (by[k] || 0) + 1; }
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (top.length) out.push('실패 이유: ' + top.map(([k, c]) => `${k} ${c}번`).join(', ') + '.');
+  const cancel = mine.filter(r => r.err === 'cancelled').length; if (cancel) out.push(`직접 닫거나 그만 물은 것 ${cancel}번.`);
+  if (top.some(([k]) => /한도|429/.test(k))) out.push('무료 사용 한도에 걸린 거라 잠시 뒤엔 다시 돼요. 자주 걸리면 모델을 flash로 두거나 결제를 연결하면 돼요.');
+  if (top.some(([k]) => /키가 아직|API 키/.test(k))) out.push('Apps Script에 Gemini 키가 없어요. 설정 → AI에서 키를 넣어 주세요.');
+  if (!bad.length && !cancel && n) out.push('최근엔 실패가 없어요.');
+  return out.join(' ');
+}
 function aiLogStats() {
   const v = lst('aiLog'), by = {};
   for (const r of v) { const b = (by[r.kind] ||= { kind: r.kind, n: 0, reuse: 0, err: 0, ms: 0, ex: [] }); b.n++; b.reuse += r.reuse || 0; if (r.err) b.err++; b.ms += r.ms || 0; if (b.ex.length < 4) b.ex.push(r); }
@@ -7568,6 +7586,7 @@ async function asHandle(text) {
   // the same question as one I taught (until Claude's nightly fix makes it general)
   { const tq = teachFind(t); if (tq) return asSay(`지난번에 이렇게 알려 주셨어요. ${tq}`); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
+  if (/^(제미나이|gemini|재미나이|AI)(가|는|이)?(왜|자꾸|계속)?(안돼|안되|안됨|실패|상태|이상해|문제)/i.test(t) || /^(제미나이|gemini|재미나이)상태/i.test(t)) return asSay(aiDiag());
   { const m = text.match(/^\s*학습\s*(?:메모)?\s*[:：]\s*(.+)$/s); if (m && m[1].trim().length > 1) { lnAdd(m[1].trim()); lnBadge(); return asSay(S.settings.learnCal ? '학습 메모로 남겼어요. 오늘 밤 Claude가 직접 읽고 처리해요.' : '학습 메모로 모아 뒀어요. 비서 설정에서 학습 캘린더를 정하면 Claude에게 전달돼요.'); } }
   if (/^(학습|학습메모)?(지금|바로)(반영|처리)(해|해줘|해주세요|시켜)?$|^학습(지금|바로)?(반영|처리)(해|해줘|해주세요)?$/.test(t)) { lnFireNow(); return asSay('학습 메모를 Claude에게 지금 처리해 달라고 할게요. 상태는 학습 창에서 보여요.'); }
   if (/^(학습|학습메모|학습창|학습열어(줘)?|학습버튼)$/.test(t)) { lnOpen(); return asSay('학습 창을 열었어요. 여기 쓰시면 밤에 Claude가 직접 처리해요.'); }
@@ -9910,7 +9929,7 @@ function learnDigest() {
   const uniq = [...new Set(mine)], gaps = lst('devNotes').filter(x => Date.parse(x.last || x.at) > since);
   const ai = lst('aiLog').filter(r => Date.parse(r.at) > since), byK = {}; for (const r of ai) byK[r.kind] = (byK[r.kind] || 0) + 1;
   // what I said that the assistant had to send to Gemini — the main thing to learn from
-  const gem = [...new Set(ai.filter(r => r.mine || /^비서모드/.test(r.title || '')).map(r => `${r.q.replace(/\s+/g, ' ').slice(0, 120)}${r.err ? ' (실패)' : ''}`))];
+  const gem = [...new Set(ai.filter(r => r.mine || /^비서모드/.test(r.title || '')).map(r => `${r.q.replace(/\s+/g, ' ').slice(0, 120)}${r.err ? ` (실패: ${String(r.err).slice(0, 60)})` : ''}`))];
   const sentReq = reqDigested();
   const reqs = lst('devNotes').filter(x => x.kind === 'request' && !sentReq.includes(x.at + x.t.slice(0, 20)));
   const teach = gaps.filter(x => x.kind === 'teach');
