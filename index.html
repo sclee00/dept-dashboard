@@ -7839,9 +7839,10 @@ function tmTodayLine() {
   return `✈ 출장모드 · ${name.replace(/\s*출장$/, '')} · ${tmClock(tr).short}`;
 }
 function tmApply() { try { document.documentElement.classList.toggle('tripmode', tmOn()); renderFocus(); } catch {} }
-function tmSet(on, quiet) {
-  const tr = on ? tmTrip() : null, old = tmState() || {};
-  shSet('tripMode', on ? { on: 1, key: tr ? tr.key : '', at: Date.now() } : { on: 0, at: Date.now(), offKey: old.key || '' });
+function tmSet(on, quiet, auto) {
+  const tr = on ? tmTrip() : null, old = tmState() || {}, t = todayStr();
+  const key = tr && tr.start <= addDays(t, 1) && tr.end >= t ? tr.key : tr && !auto ? tr.key : 'day:' + t;
+  shSet('tripMode', on ? { on: 1, key, at: Date.now(), ...(auto ? { auto: 1 } : {}) } : { on: 0, at: Date.now(), offKey: old.key || '' });
   tmApply(); try { if (AS.open) renderAssist(); } catch {}
   if (quiet) return;
   if (on) {
@@ -7852,19 +7853,25 @@ function tmSet(on, quiet) {
 const TM_CHIPS = [['공항→숙소', '숙소 가는 길'], ['다음 이동', '다음 이동'], ['비행기', '비행기 언제야'], ['시차', '현지 시간'], ['근처 식당', '근처 식당'], ['편의점', '근처 편의점'], ['카페', '근처 카페'], ['약국', '근처 약국'], ['환전·ATM', '근처 ATM'], ['환율', '환율'], ['잊지 말 것', '잊지 말 것'], ['경비', '경비'], ['한국 일', '한국 일'], ['평소 모드로', '출장모드 꺼']];
 const tmChipsHtml = () => `<div class="aschips inmsg">${TM_CHIPS.slice(0, 8).map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>`;
 // ask once: abroad, near an airport, or a trip day
+// 출장 중이라고 판단되면 출장모드가 기본: 스스로 켜고(한 번 알림), 내가 끈 출장에는 다시 켜지 않고, 스스로 켠 것은 출장이 끝나면 스스로 끔
 async function tmAutoAsk() {
-  const t = todayStr(), tr = tmTrip();
+  const t = todayStr(), tr = tmTrip(), st = tmState() || {};
   if (tmOn()) {
-    if (tr && t > tr.end && new Date().getHours() >= 9 && !asSeen('tmOffAsk:' + tr.key)) { asSeen('tmOffAsk:' + tr.key, true); asSay('출장이 끝난 것 같아요. 평소 모드로 돌아갈까요?', `<div class="row"><button class="btn primary" type="button" data-act="tmOff">평소 모드로</button><button class="btn" type="button" data-act="tmNo">조금 더 둘게요</button></div>`); }
+    const active = tr && tr.start <= t && tr.end >= t;
+    if (st.auto && !active && devOff() === 32400 && st.key !== 'day:' + t) { tmSet(false, true); asNotify('출장이 끝나서 평소 모드로 돌아왔어요. 루틴과 보관함 알림을 다시 챙길게요.', `<div class="row"><button class="btn" type="button" data-act="tmOn">출장모드 다시 켜기</button></div>`, '출장모드'); return; }
+    if (!st.auto && tr && t > tr.end && new Date().getHours() >= 9 && !asSeen('tmOffAsk:' + tr.key)) { asSeen('tmOffAsk:' + tr.key, true); asSay('출장이 끝난 것 같아요. 평소 모드로 돌아갈까요?', `<div class="row"><button class="btn primary" type="button" data-act="tmOff">평소 모드로</button><button class="btn" type="button" data-act="tmNo">조금 더 둘게요</button></div>`); }
     return;
   }
   let why = '';
-  if (devOff() !== 32400) why = '외국 시간대로 바뀌었어요.';
+  if (tr && tr.start <= t && tr.end >= t) why = '오늘은 출장 중이에요.';
+  if (!why && devOff() !== 32400) why = '외국 시간대로 바뀌었어요.';
   if (!why && LAY.geoOn) { const p = await geoNow().catch(() => null); const ap = p && AIRPORTS.find(([la, ln]) => geoKm(p, { lat: la, lng: ln }) < 4); if (ap) why = `${ap[2]}에 계신 것 같아요.`; }
-  if (!why && tr && tr.start <= t && tr.end >= t) why = '오늘은 출장 중이에요.';
   if (!why) return;
-  const k = 'tmAsk:' + (tr ? tr.key : t); if (asSeen(k) || (tmState() || {}).offKey === (tr && tr.key)) return; asSeen(k, true);
-  asNotify(`${why} 출장모드로 바꿀까요? 이동·시차·근처 가게 위주로 도와드리고 루틴은 가려 둘게요.`, `<div class="row"><button class="btn primary" type="button" data-act="tmOn">✈ 출장모드 켜기</button><button class="btn" type="button" data-act="tmNo">아니요</button></div>`, '출장모드');
+  const key = tr && tr.start <= addDays(t, 1) && tr.end >= t ? tr.key : 'day:' + t;
+  if (st.offKey === key || (st.offKey && st.offKey === (tr && tr.key))) return;   // I turned it off for this trip: leave it off
+  tmSet(true, true, true);
+  const c = tr ? tmClock(tr) : null;
+  asNotify(`${why} 출장모드로 바꿨어요. 이동·비행기·시차·근처 가게 위주로 도와드리고 루틴은 가려 둘게요.${c ? ' ' + c.say : ''}`, `<div class="row"><button class="btn" type="button" data-act="tmOff">평소 모드로</button></div>` + tmChipsHtml(), '출장모드');
 }
 // the next flight: when, terminal/gate if written anywhere, boarding and airport times, live status link
 function tmFlight(tr) {
