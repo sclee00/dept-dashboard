@@ -6547,6 +6547,64 @@ function closeSheet() { if (UI.draftCtl) UI.draftCtl.abort(); UI.openId = null; 
 
 /* ---------- Claude prompts ---------- */
 function ctxLine() { const d = new Date(); return `오늘 날짜: ${ymd(d)} (${WD[d.getDay()]}요일). 현재 학기: ${S.settings.semesterLabel}.`; }
+/* ---------- 예약 확인 메일(기차)은 Gemini 없이 대시보드가 직접 읽기 ----------
+   Machine-written reservation mails (JR West/East/Central, Shinkansen, Korail/SRT) always look the same: date, train, from→to,
+   departure/arrival times, car/seat. Read them here and return the same shape as Gemini's mail analysis; null when unsure. */
+const RAIL_KO = { osaka: '오사카', 'shin-osaka': '신오사카', shinosaka: '신오사카', 'kansai-airport': '간사이공항', 'kansai airport': '간사이공항', 'kansaiairport': '간사이공항', kyoto: '교토', tokyo: '도쿄', shinagawa: '시나가와', 'shin-yokohama': '신요코하마', nagoya: '나고야', hiroshima: '히로시마', hakata: '하카타', 'shin-kobe': '신고베', sannomiya: '산노미야', kobe: '고베', nara: '나라', 'narita airport': '나리타공항', 'narita airport terminal 1': '나리타공항 제1터미널', 'narita airport terminal 2·3': '나리타공항 제2·3터미널', ueno: '우에노', okayama: '오카야마', kanazawa: '가나자와', wakayama: '와카야마', tennoji: '덴노지', 'tsuruga': '쓰루가', 'himeji': '히메지', 'sendai': '센다이', 'kagoshima-chuo': '가고시마추오' };
+const TRAIN_KO = { haruka: '하루카', nozomi: '노조미', hikari: '히카리', kodama: '고다마', mizuho: '미즈호', sakura: '사쿠라', thunderbird: '선더버드', 'narita express': '나리타 익스프레스', kuroshio: '구로시오', hayabusa: '하야부사', komachi: '고마치', kagayaki: '가가야키', hakutaka: '하쿠타카', yakumo: '야쿠모', 'super hakuto': '슈퍼하쿠토' };
+const railKo = s => { const k = String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); return RAIL_KO[k] || RAIL_KO[k.replace(/\s/g, '-')] || RAIL_KO[k.replace(/-/g, ' ')] || String(s || '').trim().replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()); };
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function mailYearDate(m, d, ref) {
+  ref = ref || todayStr(); const y0 = +ref.slice(0, 4);
+  for (const y of [y0 - 1, y0, y0 + 1]) { const s = `${y}-${pad(m)}-${pad(d)}`; if (s >= addDays(ref, -2) && s <= addDays(ref, 330)) return s; }
+  return `${y0}-${pad(m)}-${pad(d)}`;
+}
+function railMailAnalysis(raw) {
+  const t = String(raw || '').replace(/\u3000/g, ' ');
+  if (!/(reservation|予約|예매|예약|승차권|乗車券|ticket)/i.test(t)) return null;
+  const dep = t.match(/(\d{1,2}):(\d{2})\s*(?:Departure|Dep\.?|発|출발)/i) || t.match(/(?:Departure|発|출발)\s*[:：]?\s*(\d{1,2}):(\d{2})/i);
+  const arr = t.match(/(\d{1,2}):(\d{2})\s*(?:Arrival|Arr\.?|着|도착)/i) || t.match(/(?:Arrival|着|도착)\s*[:：]?\s*(\d{1,2}):(\d{2})/i);
+  if (!dep) return null;
+  const trainM = t.match(new RegExp('\\b(' + Object.keys(TRAIN_KO).join('|').replace(/ /g, '\\s+') + ')\\s*(?:No\\.?\\s*)?(\\d{1,4})\\b', 'i')) || t.match(/\b(KTX(?:-산천|-이음)?|SRT|ITX-[가-힣]+|무궁화호?|새마을호?)\s*(\d{1,4})/i) || t.match(/([ぁ-んァ-ヶ一-龥]+)\s*(\d{1,4})\s*号/);
+  if (!trainM) return null;
+  let from = '', to = '';
+  const ft = t.match(/Departure\/Arrival\s*\n?\s*([^\n=→>]+?)\s*(?:=>|→|->|➡)\s*([^\n]+)/i) || t.match(/^\s*([A-Za-z가-힣ぁ-んァ-ヶ一-龥][^\n=→>]{0,30}?)\s*(?:=>|→|->|➡)\s*([^\n]{2,30})$/m);
+  if (ft) { from = ft[1].trim(); to = ft[2].trim(); }
+  else { const st = [...t.matchAll(/^\s*-\s*([A-Z][A-Z \-]{2,30})\s*$/gm)].map(x => x[1]); if (st.length >= 2) { from = st[0]; to = st[st.length - 1]; } }
+  // date: "Fri., 18 Dec." / "18 December" / "2026/12/18" / "12月18日" / "12월 18일"
+  let date = '';
+  const dm = t.match(/Travel Date\s*\n?\s*(?:[A-Za-z]{3}\.?,?\s*)?(\d{1,2})\s+([A-Za-z]{3})/i) || t.match(/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?/i);
+  if (dm) date = mailYearDate(MON[dm[2].slice(0, 3).toLowerCase()], +dm[1]);
+  if (!date) { const d2 = t.match(/(20\d{2})[\/.\-년]\s*(\d{1,2})[\/.\-월]\s*(\d{1,2})/); if (d2) date = `${d2[1]}-${pad(+d2[2])}-${pad(+d2[3])}`; }
+  if (!date) { const d3 = t.match(/(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일]/); if (d3) date = mailYearDate(+d3[1], +d3[2]); }
+  if (!date) return null;
+  const seatM = t.match(/CAR\.?\s*(\d+)\s*SEAT\.?\s*([0-9]+-?[A-Z]?)/i) || t.match(/(\d+)\s*号車\s*(\d+\s*[A-E]?)\s*番?/) || t.match(/(\d+)\s*호차\s*(\d+\s*[A-Z]?)\s*(?:석|번)?/);
+  const resv = (t.match(/Reservation No\.?\s*\n?\s*[:：]?\s*([A-Z0-9-]{3,})/i) || t.match(/예약\s*번호\s*[:：]?\s*([A-Z0-9-]{3,})/) || [])[1] || '';
+  const price = (t.match(/Sale Price\s*\n?\s*([\d,]+\s*YEN)/i) || t.match(/(?:결제|운임|금액)\s*[:：]?\s*([\d,]+\s*원)/) || [])[1] || '';
+  const tk = trainM[1].toLowerCase().replace(/\s+/g, ' '), train = (TRAIN_KO[tk] || trainM[1]) + ' ' + trainM[2] + '호';
+  const fromK = railKo(from), toK = railKo(to), seat = seatM ? `${seatM[1]}호차 ${seatM[2].replace(/\s/g, '')}` : '';
+  const hm = m => m ? `${pad(+m[1])}:${m[2]}` : '';
+  const dTime = hm(dep), aTime = hm(arr);
+  const pickup = /receive your ticket|pick up your ticket|受け取|발권|수령/i.test(t);
+  const pickSt = railKo((t.match(/Stations where Ticket Can Be Received\s*\n?\s*([^\n]+)/i) || [])[1] || from);
+  const needs = [/credit card/i.test(t) && '결제한 신용카드', /identification number \(four digits\)|four digits/i.test(t) && '비밀번호 4자리', /passport/i.test(t) && '여권'].filter(Boolean);
+  const outside = /outside the ticket gates/i.test(t);
+  const title = `${train} 열차 ${fromK && toK ? fromK + '→' + toK : ''}`.trim() + (seat ? ` (${seat})` : '');
+  const wd = '일월화수목금토'[parse(date).getDay()];
+  const hl = [dep[0], arr && arr[0], seatM && seatM[0], (t.match(/Be sure to receive your ticket before boarding the train\./) || [])[0], (t.match(/Tickets cannot be received from ticket machines inside the ticket gates\./) || [])[0]].filter(Boolean);
+  return {
+    subject: `${/JR-?WEST/i.test(t) ? 'JR서일본' : /JR-?EAST|えきねっと/i.test(t) ? 'JR동일본' : /smart ?EX|JR-?CENTRAL/i.test(t) ? 'JR도카이' : /코레일|KORAIL/i.test(t) ? '코레일' : /SRT/.test(t) ? 'SRT' : '열차'} 예약 · ${train} ${+date.slice(5, 7)}/${+date.slice(8)}`,
+    from: /JR-?WEST/i.test(t) ? 'JR서일본 온라인 예약' : '',
+    summary: `${+date.slice(5, 7)}월 ${+date.slice(8)}일(${wd}) ${dTime} ${fromK || '출발역'} 출발 ${train}${seat ? `(${seat})` : ''}${aTime ? `, ${aTime} ${toK || '도착역'} 도착` : ''}.${price ? ` ${price.replace(/\s*YEN/i, '엔')} 결제.` : ''}${pickup ? ` 타기 전에 ${pickSt}역 ${outside ? '매표소나 개찰구 밖 발권기' : '매표소·발권기'}에서 표를 받아야 해요${needs.length ? `(${needs.join('·')} 필요)` : ''}.` : ''}${resv ? ` 예약번호 ${resv}.` : ''}`,
+    priority: 'mid', needsReply: false, replyDeadline: null, replyMode: 'none', replyDraft: null, relevance: 'relevant', delegable: false,
+    events: [{ title, date, time: dTime, endTime: aTime || null, location: fromK ? fromK + '역' : null, kind: '개인', important: true, forHead: true }],
+    tasks: pickup ? [{ title: `${train} 표 받기 (${pickSt}역${outside ? ' 개찰구 밖' : ''}${needs.length ? ', ' + needs.join('·') : ''})`, due: date, priority: 'high', forHead: true }] : [],
+    myAction: pickup ? `${+date.slice(5, 7)}/${+date.slice(8)} ${dTime} 열차 타기 전에 ${pickSt}역에서 표 받기${needs.length ? ` — ${needs.join('·')} 챙기기` : ''}` : '확인만 하면 됨',
+    highlights: hl.map(x => ({ text: x, type: /SEAT|호차|号車/i.test(x) ? 'date' : /\d:\d/.test(x) ? 'date' : 'warning' })),
+    local: 'rail'
+  };
+}
+function localMailAnalysis(raw) { try { return railMailAnalysis(raw); } catch { return null; } }
 function analysisPrompt(raw, cat, atts) {
   return `받은 메일 하나 분석 좀 해 줘.${roleLine()}
 ${ctxLine()}
@@ -6969,8 +7027,9 @@ async function analyzeNew(mode) {
   const allAtts = [...((prev && prev.attachments) || []), ...atts];
   st.className = 'status'; st.textContent = prev ? '이전 메일과 합친 스레드 분석 프롬프트를 만들었습니다. AI 창에서 진행해 주세요.' : 'AI 창이 열렸습니다. 프롬프트를 복사해 Claude나 ChatGPT에 붙여넣고, 답을 다시 붙여넣어 주세요.';
   $('analyzeBtn').disabled = true; $('stopBtn').hidden = false;
-  let a = null, errMsg = '';
-  if (sample && mode === 'ai') {
+  let a = prev ? null : (() => { const x = localMailAnalysis(raw); return x ? cleanAnalysis(x) : null; })(), errMsg = '';
+  const localA = !!a; if (a) glog('예약 메일을 Gemini 없이 읽음: ' + a.subject);
+  if (!a && sample && mode === 'ai') {
     UI.analyzeCtl = new AbortController();
     try { a = cleanAnalysis(await sample.json(analysisPrompt(raw, prev ? prev.category : cat, allAtts), { title: '메일 분석 · ' + ((text.split('\n').find(l => l.trim()) || (atts[0] && atts[0].name) || '')).slice(0, 40) + (atts.length ? ` · 첨부 ${atts.length}` : '') })); }
     catch (e) { errMsg = sampleErr(e); if (e && e.code === 'cancelled') { done(); st.textContent = errMsg; return; } }
@@ -6994,7 +7053,7 @@ async function analyzeNew(mode) {
       saveAttFiles(id, atts).then(ok => { const mm = S.emails.find(x => x.id === id); if (!mm) return; const done = new Map(atts.filter(x => x.saved).map(x => [x.name, x.stored])); if (done.size) patch('emails', id, { attachments: (mm.attachments || []).map(x => done.has(x.name) ? { ...x, saved: true, stored: done.get(x.name) } : x) }); if (!ok) toast(fsReady() ? '첨부파일 일부를 저장 폴더에 보관하지 못했습니다.' : '첨부파일 내용은 저장했지만, 저장 폴더가 연결되지 않아 원본 파일은 보관하지 못했습니다.'); });
     }
     st.className = errMsg ? 'status err' : 'status';
-    st.textContent = errMsg || (!a ? '메일로 등록했습니다 (분석 전). AI 분석은 메일 화면의 "지금 분석"이나 "AI로 처리"로 할 수 있습니다.' : '') || `${a.relevance === 'irrelevant' ? '상관없는 메일로 보입니다. 무시할지 확인해 주세요' : `${prev ? '스레드를 갱신했습니다' : '등록했습니다'}. 일정 ${a.events.length}건, 할 일 ${a.tasks.length}건${a.replyOptions.length ? `, 답장 옵션 ${a.replyOptions.length}개` : a.replyDraft ? ', 답장 초안' : ''}${a.delegable ? ', 조교 지시 메일' : ''}`}.`;
+    st.textContent = localA ? `Gemini 없이 읽었어요. ${a.summary} 일정 ${a.events.length}건${a.tasks.length ? `, 할 일 ${a.tasks.length}건` : ''}을 메일 화면에서 넣을 수 있어요.` : errMsg || (!a ? '메일로 등록했습니다 (분석 전). AI 분석은 메일 화면의 "지금 분석"이나 "AI로 처리"로 할 수 있습니다.' : '') || `${a.relevance === 'irrelevant' ? '상관없는 메일로 보입니다. 무시할지 확인해 주세요' : `${prev ? '스레드를 갱신했습니다' : '등록했습니다'}. 일정 ${a.events.length}건, 할 일 ${a.tasks.length}건${a.replyOptions.length ? `, 답장 옵션 ${a.replyOptions.length}개` : a.replyDraft ? ', 답장 초안' : ''}${a.delegable ? ', 조교 지시 메일' : ''}`}.`;
     UI.mf = 'open'; UI.rail = 'mail'; syncTabs(); renderAll();
     openSheet(id);
   } catch (e) { dbErr(e); st.textContent = ''; }
@@ -7003,6 +7062,7 @@ async function analyzeNew(mode) {
 }
 
 async function reanalyze(m) {
+  { const x = localMailAnalysis(m.raw); if (x) { const fx = fieldsFrom(cleanAnalysis(x), m.id); fx.unanalyzed = false; await patch('emails', m.id, fx); if (UI.openId === m.id) renderSheet(true); else openSheet(m.id); toast('예약 메일이라 Gemini 없이 대시보드가 직접 읽었어요.'); return; } }
   if (!sample) { toast('이 화면에서는 Claude를 쓸 수 없습니다.'); return; }
   toast('분석 중…');
   try {
@@ -7607,6 +7667,9 @@ async function asHandle(text) {
   if (AS.pendingQ && Date.now() - (AS.pendingQ.at || Date.now()) > 15 * 60000) AS.pendingQ = null;
   if (AS.pendingQ && !act && !/[?？]$/.test(text) && ((AS.pendingQ.chips || []).some(c => normT(c) === t) || !/브리핑|일정|뉴스|속보|출장|날씨|환율|빈시간|제안|챙길|지금|오늘|내일|모레|이번|다음|메일|루틴|보관함|살것|몇시|언제|뭐|어디|도움말|업무모드|추가|넣어|취소|옮겨|지워|고마|안녕/.test(t))) return asAnswer(text);
   if (text.length > 280 || /^(from|보낸\s*사람|발신|제목|subject)\s*[:：]/im.test(text) || (text.split('\n').length > 6 && /@|드림|올림|안녕하십니까|감사합니다/.test(text))) {
+    { const la = localMailAnalysis(text); if (la) { const rm0 = $('rawMail'); if (rm0) { rm0.value = text; try { await analyzeNew('local'); } catch {} }
+      const acts = cleanActions([...la.events.map(e => ({ ...e, type: 'event', notes: la.summary })), ...la.tasks.map(k => ({ type: 'task', title: k.title, due: k.due, kind: '개인' }))]);
+      return asSay(`예약 메일이라 Gemini 없이 바로 읽었어요. ${la.summary} 일정과 할 일로 넣을까요?`, asCard(acts), true); } }
     const rm = $('rawMail'); if (rm) { rm.value = text; asSay(pick('asMail', ['메일로 보고 정리할게요. 요약과 일정·할 일·답장할 것은 메일 목록에 넣어 둘게요.', '메일이네요. 분석 맡겨 둘게요. 끝나면 메일 목록에서 보실 수 있어요.', '받았어요. 메일 내용 정리해서 일정과 할 일로 뽑아 둘게요.']), '', false); try { await analyzeNew('ai'); } catch {} const st = $('pasteStatus'); const msg = st && st.textContent.trim(); if (msg) asSay(msg.slice(0, 300)); return; }
   }
   // a question about the calendar: never answer "없어요" before the Google calendar is in
