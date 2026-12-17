@@ -8101,10 +8101,29 @@ const tmRouteKey = (tr, leg) => 'tmRoute:' + tr.key + '|' + leg.hotel + (leg.dir
 const ROUTE_PROMPT = (a, h, loc, leg) => `${leg && leg.dir === 'back' ? `출장 온 사람이 숙소 "${h}"${loc ? `(주소: ${loc})` : ''}에서 ${a}까지 대중교통으로 가는 가장 쉬운 방법을, 지금 기준 정보로 찾아 JSON 하나로만 답하세요. 비행기는 ${leg.date || ''} ${leg.dep || ''} 출발이니, 국제선이면 2시간 전(국내선 1시간 전)에 공항에 닿도록 숙소에서 나갈 시각(leave)을 정하고, 열차·지하철·버스는 그 시각에 맞는 실제 시간표의 출발 시각(dep)을 알면 넣으세요.` : `출장 가는 사람이 ${a}에 내려서 숙소 "${h}"${loc ? `(주소: ${loc})` : ''}까지 대중교통으로 가는 가장 쉬운 방법을, 지금 기준 정보로 찾아 JSON 하나로만 답하세요.${leg && leg.arr ? ` 비행기는 ${leg.arr}쯤 내립니다. 열차·지하철·버스는 내린 뒤 탈 만한 출발 시각(dep)을 시간표에서 알면 넣으세요.` : ''}`}
 {"summary":"한 줄 요약","leave":"숙소에서 나갈 시각 HH:MM(공항 가는 길일 때만, 아니면 빈칸)","total_min":숫자,"fare":"요금(현지 통화와 원화 대략)","steps":[{"mode":"열차|지하철|버스|도보|택시","text":"한국어로 구체적인 행동(어느 층·출구·표지판·승강장, 몇 번째 역에서 내리는지)","line":"노선명","from":"출발역/정류장","to":"내릴 곳","minutes":숫자,"dep":"이 단계 탈것의 출발 시각 HH:MM(시간표로 알 때만, 모르면 빈칸)","fare":"","photo":"이 단계 사진을 위키미디어 공용에서 찾을 영어 검색어(예: Kansai Airport Station platform)"}],"alt":[{"mode":"택시|리무진버스","text":"","minutes":숫자,"fare":""}],"tips":["교통카드·표 사는 곳, 짐이 많을 때, 늦은 밤 막차 등 짧게"]}`;
 const RT = {};
+// the same airport and hotel (another trip, or the other way) is the same road: keep the answer by place, not by trip
+const tmPlaceKey = (leg, dir) => 'tmRouteP:' + String(leg.air || '').replace(/\s+/g, '') + '|' + String(leg.hotel || '').replace(/\s+/g, '') + '|' + (dir || leg.dir);
+// hotel → airport worked out here, without Gemini: the way in (airport → hotel) turned around, and the time to leave from
+// the flight home ("출장지에서는 숙소에서 공항까지 가는 시간을 직접 계산해야 해. 비슷한 질문을 매번 gemini에게 물어보지마")
+function tmRouteCalc(tr, leg) {
+  if (!leg || leg.dir !== 'back') return null;
+  const lo = tmLeg(tr, 'out'), ko = lo && lo.hotel ? tmRouteKey(tr, lo) : '';
+  const o = (ko && (RT[ko] || shGet(ko))) || shGet(tmPlaceKey(leg, 'out'));
+  if (!o || !Array.isArray(o.steps) || !o.steps.length) return null;
+  const steps = o.steps.slice().reverse().map(s => ({ ...s, from: s.to || '', to: s.from || '', dep: '', text: s.to || s.from ? `${s.to || ''}에서 ${s.mode === '도보' ? '걸어서' : (s.line || s.mode || '') + ' 타고'} ${s.from || ''}까지${s.minutes ? ` 약 ${s.minutes}분` : ''}` : String(s.text || '') }));
+  const tot = +o.total_min || steps.reduce((n, s) => n + (+s.minutes || 0), 0) || 0; if (!tot) return null;
+  let leave = '';
+  if (/^\d{1,2}:\d{2}$/.test(leg.dep || '')) { let intl = true; try { intl = tripIntl(tr, null); } catch {} const m = toMin(leg.dep) - (intl ? 120 : 60) - tot - 15; leave = fromMin(Math.floor(((m % 1440) + 1440) % 1440 / 5) * 5); }
+  return { summary: `올 때 길을 거꾸로 가요 (${steps.map(s => s.line || s.mode).filter(Boolean).join(' → ')})`, leave, total_min: tot, fare: o.fare || '', steps, alt: o.alt || [], tips: ['열차 시각은 지도 앱으로 한 번 더 확인하세요.'], calc: true };
+}
 async function tmRouteGet(tr, force, dir) {
   const leg = tmLeg(tr, dir); if (!leg || !leg.hotel) return null;
   const k = tmRouteKey(tr, leg);
-  if (!force) { const c = RT[k] || shGet(k); if (c && c.steps) return (RT[k] = c); }
+  if (!force) {
+    const c = RT[k] || shGet(k) || shGet(tmPlaceKey(leg)); if (c && c.steps) return (RT[k] = c);
+    // the way back: work it out from the way in, and ask Gemini only on "새로 찾기"
+    const m = tmRouteCalc(tr, leg); if (m) { m.air = leg.air; m.hotel = leg.hotel; m.hotelLoc = leg.hotelLoc; m.at = Date.now(); m.dir = 'back'; RT[k] = m; shSet(k, m); return m; }
+  }
   let j = null; try { j = aiObj(await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc, leg), { title: leg.dir === 'back' ? '숙소→공항 길 찾기' : '공항→숙소 길 찾기', search: true }, true)); } catch { return null; }
   if (!j || !Array.isArray(j.steps) || !j.steps.length) return null;
   j.air = leg.air; j.hotel = leg.hotel; j.hotelLoc = leg.hotelLoc; j.at = Date.now();
@@ -8113,6 +8132,7 @@ async function tmRouteGet(tr, force, dir) {
   // a picture for each step (Wikimedia Commons), kept on this device so it shows without internet at the airport
   for (const s of j.steps) { try { s.img = await commonsPhoto(s.photo || [s.line, s.from].filter(Boolean).join(' ')); } catch {} }
   RT[k] = j; shSet(k, { ...j, steps: j.steps.map(s => ({ ...s, img: s.img ? { url: s.img.url, page: s.img.page, credit: s.img.credit } : null })) });
+  try { shSet(tmPlaceKey(leg), shGet(k)); } catch {}
   for (const s of j.steps) if (s.img && s.img.url) imgKeep(s.img.url).catch(() => {});
   return j;
 }
@@ -8127,14 +8147,14 @@ async function commonsPhoto(q) {
 async function imgKeep(url) { if (await kvGet('img:' + url)) return; const b = await (await fetch(url)).blob(); const d = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); await kvSet('img:' + url, d); }
 async function imgSrc(url) { try { return (await kvGet('img:' + url)) || url; } catch { return url; } }
 const RT_ICON = { 열차: '🚆', 지하철: '🚇', 버스: '🚌', 도보: '🚶', 택시: '🚕' };
-async function tmRouteSay(tr, lead, dir) {
+async function tmRouteSay(tr, lead, dir, force) {
   const leg = tmLeg(tr, dir);
   if (!leg) return asSay('이번 출장에 비행편이 없어서 공항을 모르겠어요.');
   if (!leg.hotel) return asSay('달력에 숙소(호텔) 일정이 없어요. "호텔 닛코 오사카 숙박"처럼 넣어 두시면 공항에서 가는 길을 찾아 드릴게요.');
   const back = leg.dir === 'back', A = back ? leg.hotel : leg.air, B = back ? leg.air : leg.hotel;
-  const cached = RT[tmRouteKey(tr, leg)] || shGet(tmRouteKey(tr, leg));
+  const cached = !force && (RT[tmRouteKey(tr, leg)] || shGet(tmRouteKey(tr, leg)) || shGet(tmPlaceKey(leg)) || tmRouteCalc(tr, leg));
   if (!cached) asSay(`${A}에서 ${B}까지 가는 길을 찾아볼게요.`);
-  const j = await tmRouteGet(tr, false, leg.dir);
+  const j = await tmRouteGet(tr, !!force, leg.dir);
   const map = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(back ? (leg.hotelLoc || leg.hotel) : leg.air)}&destination=${encodeURIComponent(back ? leg.air : (leg.hotelLoc || leg.hotel))}&travelmode=transit`;
   if (!j) return asSay(`길을 정리하지 못했어요. 지도에서 바로 보세요.`, `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${map}">🗺 ${esc(A)} → ${esc(B)} 길찾기</a></div>`);
   const imgs = await Promise.all(j.steps.map(s => s.img && s.img.url ? imgSrc(s.img.url) : ''));
@@ -8555,7 +8575,7 @@ async function asLocal(text, t, act) {
       // already there: leaving means the hotel → the airport for the flight home ("내일 몇 시에 나가야 해?")
       const dW = dayOf(text), home = fls.find(x => x !== out && x.date >= todayStr() && (!dW || x.date === dW)) || fls.find(x => x !== out && x.date >= todayStr());
       if (/공항|나가|출발/.test(t) && !/도착/.test(t) && out && out.date < todayStr() && home) {
-        const back = home, lg = tmLeg(tr, 'back'), r = lg && (RT[tmRouteKey(tr, lg)] || shGet(tmRouteKey(tr, lg))), intl = tripIntl(tr, p);
+        const back = home, lg = tmLeg(tr, 'back'), r = lg && (RT[tmRouteKey(tr, lg)] || shGet(tmRouteKey(tr, lg)) || shGet(tmPlaceKey(lg)) || tmRouteCalc(tr, lg)), intl = tripIntl(tr, p);
         const lv = r && r.leave ? toMin(r.leave) : toMin(back.time) - (intl ? 120 : 60) - ((r && +r.total_min) || 90);
         asCtxSet({ trip: tr.dest || '', day: back.date, title: '' });
         return asSay(`${sayDay(back.date)} 비행기가 ${sayHM(toMin(back.time))}이라 숙소에서 ${sayHM(Math.max(0, lv))}${r && r.leave ? '쯤' : ' 전에는'} 나가셔야 해요.${r && r.leave ? '' : ` ${intl ? '국제선이라 두 시간 전 도착, ' : ''}공항까지 한 시간 반쯤 잡은 거예요. "공항 가는 길"이라고 하시면 정확히 찾아 드릴게요.`}`), true;
@@ -10766,7 +10786,7 @@ document.addEventListener('click', async ev0 => {
       case 'briefGo': briefAsk(false); AS.autoBrief = true; if (!AS.open && !el.closest('#qAs')) assistOpen(); asBrief('today'); return;
       case 'briefNo': briefAsk(false); return;
       case 'tmToggle': tmSet(!tmOn()); return;
-      case 'tmRouteNew': { const tr = tmTrip(); if (tr) { const leg = tmLeg(tr); if (leg) { delete RT[tmRouteKey(tr, leg)]; shSet(tmRouteKey(tr, leg), null); } await tmRouteSay(tr); } return; }
+      case 'tmRouteNew': { const tr = tmTrip(); if (tr) { const leg = tmLeg(tr); if (leg) { delete RT[tmRouteKey(tr, leg)]; shSet(tmRouteKey(tr, leg), null); shSet(tmPlaceKey(leg), null); } await tmRouteSay(tr, '', '', true); } return; }
       case 'infoToggle': { const narrow = window.innerWidth < 1100; if (narrow) document.documentElement.classList.toggle('infoopen'); else { LAY.infoOff = !LAY.infoOff; saveLayout(); document.documentElement.classList.toggle('infooff', !!LAY.infoOff); } if (AS.open) renderAssist(); return; }
       case 'showOff': LAY.showOff = !LAY.showOff; saveLayout(); renderAll(); return;
       case 'infoRefresh': infoRefresh(true); return;
@@ -11791,7 +11811,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
