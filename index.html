@@ -4524,7 +4524,9 @@ const LIBS = {
   pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
   pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
   jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
-  qr: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
+  qr: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+  zxing: 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js',
+  tess: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'
 };
 const _libs = {};
 function loadLib(k) {
@@ -8396,14 +8398,103 @@ function anyDate(v) {
   return y ? mk(y) : (mk(Y) >= addDays(t, -2) ? mk(Y) : mk(Y + 1));
 }
 const anyTime = v => { const m = String(v || '').match(/(\d{1,2})\s*[:시h]\s*(\d{2})?/); if (!m) return ''; let h = +m[1]; if (/오후|PM/i.test(String(v)) && h < 12) h += 12; return h <= 23 ? `${String(h).padStart(2, '0')}:${String(+(m[2] || 0)).padStart(2, '0')}` : ''; };
+/* ── 탑승권 사진을 Gemini 없이 읽기 ──
+   1) 바코드: 탑승권 바코드(PDF417·Aztec·QR)에는 국제 표준(BCBP)으로 이름·예약번호·출발/도착 공항·편명·날짜·좌석이 들어 있음 → 그대로 풀어 읽음
+   2) 글자(OCR, 기기 안에서): 바코드에 없는 탑승 시각·게이트·출발 시각, 바코드를 못 찾으면 편명·날짜·좌석까지
+   둘 다 이 기기 안에서만 처리 (사진은 어디로도 안 보냄). 안 되면 그때만 예전처럼 Gemini. */
+async function tkImage(file) {
+  const url = URL.createObjectURL(file);
+  try { const img = new Image(); await new Promise((r, j) => { img.onload = r; img.onerror = j; img.src = url; }); return img; } finally { setTimeout(() => URL.revokeObjectURL(url), 30000); }
+}
+function tkCanvas(img, maxSide, rot) {
+  const k = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)), w = Math.round((img.naturalWidth || img.width) * k), h = Math.round((img.naturalHeight || img.height) * k);
+  const c = document.createElement('canvas'); c.width = rot ? h : w; c.height = rot ? w : h; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); if (rot) { g.translate(h, 0); g.rotate(Math.PI / 2); } g.drawImage(img, 0, 0, w, h); return c;
+}
+async function barcodeRead(img) {
+  if ('BarcodeDetector' in window) { try { const d = new BarcodeDetector({ formats: ['pdf417', 'aztec', 'qr_code', 'data_matrix'] }); const r = await d.detect(img); const v = r.map(x => x.rawValue).filter(Boolean); if (v.length) return v; } catch {} }
+  try { await loadLib('zxing'); } catch { return []; }
+  const Z = window.ZXing; if (!Z) return [];
+  const hints = new Map(); hints.set(Z.DecodeHintType.TRY_HARDER, true); hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.PDF_417, Z.BarcodeFormat.AZTEC, Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.DATA_MATRIX]);
+  for (const [side, rot] of [[1600, false], [2400, false], [1000, false], [1600, true]]) {
+    try { const c = tkCanvas(img, side, rot), rd = new Z.MultiFormatReader(); rd.setHints(hints); const t = rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText(); if (t) return [t]; } catch {}
+  }
+  return [];
+}
+// IATA BCBP (Resolution 792): fixed columns; julian day → the date nearest to today
+function bcbpDate(jul) { const t = parse(todayStr()); let best = ''; for (const y of [t.getFullYear() - 1, t.getFullYear(), t.getFullYear() + 1]) { const d = new Date(y, 0, jul), s = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; if (s >= addDays(todayStr(), -40) && s <= addDays(todayStr(), 330)) best = best || s; } return best; }
+function bcbpParse(s) {
+  s = String(s || ''); if (!/^M[1-4]/.test(s) || s.length < 58) return null;
+  const legs = +s[1], name = s.slice(2, 22).trim(), out = [];
+  let pos = 23;
+  for (let i = 0; i < legs && pos + 35 <= s.length; i++) {
+    const L = s.slice(pos, pos + 37), car = L.slice(13, 16).trim(), num = L.slice(16, 21).trim().replace(/^0+(?=\d)/, ''), jul = +L.slice(21, 24), seat = L.slice(25, 29).trim().replace(/^0+(?=\d)/, '');
+    if (car && /^\d+[A-Z]?$/.test(num) && jul > 0) out.push({ pnr: L.slice(0, 7).trim(), from: L.slice(7, 10), to: L.slice(10, 13), no: car + num, date: bcbpDate(jul), cls: L[24] || '', seat: /^\d+[A-Z]$/.test(seat) ? seat : '', seq: L.slice(29, 34).trim().replace(/^0+(?=\d)/, '') });
+    const size = parseInt(L.slice(35, 37), 16) || 0; pos += 37 + size; if (i === 0) pos -= 0;
+  }
+  return out.length ? { name, flights: out } : null;
+}
+let _tessWorker = null;
+async function ocrText(img) {
+  await loadLib('tess'); const T = window.Tesseract; if (!T) throw new Error('ocr');
+  if (!_tessWorker) _tessWorker = await T.createWorker('eng', 1, { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' });
+  const r = await _tessWorker.recognize(tkCanvas(img, 2000, false)); return (r && r.data && r.data.text) || '';
+}
+const MON3 = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+function ticketTextParse(t) {
+  t = String(t || '').replace(/[|]/g, ' ');
+  const hm = m => m ? `${pad(+m[1])}:${m[2]}` : '';
+  const after = re => { const m = t.match(re); return m ? hm([0, m[m.length - 2], m[m.length - 1]]) : ''; };
+  const boarding = after(/(?:BOARDING\s*(?:TIME)?|BOARD\s*TIME|탑승\s*(?:시각|시간)?)\s*[:\-]?\s*([0-2]?\d)\s*[:.h]\s*([0-5]\d)/i);
+  const dep = after(/(?:DEPARTURE\s*(?:TIME)?|DEP\.?\s*TIME|DEPART|출발\s*(?:시각|시간)?)\s*[:\-]?\s*([0-2]?\d)\s*[:.h]\s*([0-5]\d)/i);
+  const gate = (t.match(/(?:GATE|게이트|탑승구)\s*[:\-]?\s*([A-Z]?\d{1,3}[A-Z]?)\b/i) || [])[1] || '';
+  const seat = (t.match(/(?:SEAT|좌석)\s*(?:NO\.?)?\s*[:\-]?\s*(\d{1,2}[A-K])\b/i) || [])[1] || '';
+  const zone = (t.match(/(?:ZONE|GROUP|탑승\s*그룹)\s*[:\-]?\s*([A-Z0-9]{1,2})\b/i) || [])[1] || '';
+  // OCR mixes O/0 and I/1 in airline codes ("0Z113"): try the letters when the code is not known
+  let no = fwNo(t.replace(/FLIGHT\s*/i, ' '));
+  if (!no) for (const m of t.matchAll(/(?:^|[^A-Z0-9])([A-Z0-9]{2})\s?(\d{2,4})(?![\d:])/g)) { const c = m[1].replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B'); if (AIRLINE_CODES.has(c)) { no = c + m[2]; break; } }
+  let date = ''; const dm = t.match(/\b(\d{1,2})\s?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s?(20\d{2})?\b/i);
+  if (dm) date = dm[3] ? `${dm[3]}-${pad(MON3[dm[2].toUpperCase()])}-${pad(+dm[1])}` : mailYearDate(MON3[dm[2].toUpperCase()], +dm[1]);
+  if (!date) { const d2 = t.match(/(20\d{2})[\/.\-년]\s*(\d{1,2})[\/.\-월]\s*(\d{1,2})/); if (d2) date = `${d2[1]}-${pad(+d2[2])}-${pad(+d2[3])}`; }
+  let ap = (t.match(/\b([A-Z]{3})\s*(?:-+>|→|➝|TO|-)\s*([A-Z]{3})\b/) || []);
+  if (!ap[1] || !AIRPORT_KO[ap[1]]) { const k = [...new Set([...t.matchAll(/\b([A-Z]{3})\b/g)].map(m => m[1]).filter(c => AIRPORT_KO[c]))]; ap = k.length >= 2 ? [0, k[0], k[1]] : []; }
+  return { no, date, dep, boarding, gate, seat, zone, from: ap[1] || '', to: ap[2] || '' };
+}
+// → { kind, pnr, flights: [...] } in the shape the Gemini answer has, or null
+async function ticketLocal(files) {
+  let best = null, text = '';
+  for (const f of files) {
+    let img; try { img = await tkImage(f); } catch { continue; }
+    const codes = await barcodeRead(img).catch(() => []);
+    for (const c of codes) { const b = bcbpParse(c); if (b) { best = best || { kind: 'boarding', pnr: b.flights[0].pnr, name: b.name, flights: [] }; best.flights.push(...b.flights.filter(x => !best.flights.some(y => y.no === x.no && y.date === x.date))); } }
+    // the printed numbers (boarding time, gate, departure) are not in the barcode: read the text too
+    try { toast('탑승권 글자를 읽는 중… (처음엔 10초쯤 걸려요)'); text += '\n' + await Promise.race([ocrText(img), new Promise((_, j) => setTimeout(() => j(new Error('ocr timeout')), 45000))]); } catch {}
+  }
+  const p = ticketTextParse(text);
+  if (best) {
+    const f0 = best.flights[0];
+    if (best.flights.length === 1 || (p.no && p.no === f0.no)) Object.assign(f0, { dep: p.dep || '', boarding: p.boarding || '', gate: p.gate || '', zone: p.zone || '', seat: f0.seat || p.seat });
+    best.src = '바코드';
+  } else if (p.no && p.date) best = { kind: 'boarding', pnr: '', flights: [{ no: p.no, date: p.date, dep: p.dep, boarding: p.boarding, gate: p.gate, seat: p.seat, zone: p.zone, from: p.from, to: p.to }], src: '글자' };
+  if (!best) return null;
+  // the departure time when the ticket does not print it: from my calendar / the watched flight
+  for (const f of best.flights) if (!f.dep) { const w = fwList().find(x => x.no === f.no && x.date === f.date); if (w && w.time) f.dep = w.time; }
+  return best;
+}
 async function ticketFromFiles(files) {
   const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || '')).slice(0, 4); if (!imgs.length) return false;
   asSay('사진을 받았어요. 항공권인지 읽어 볼게요.');
   const images = await imagesFrom(imgs.map(f => ({ file: f, name: f.name })));
   if (!images.length) return asSay(/heic|heif/i.test(imgs.map(f => f.type + f.name).join(' ')) ? '아이폰 사진 형식(HEIC)이라 이 기기에서 열지 못했어요. 아이폰에서 바로 올리거나, 스크린숏(PNG)으로 보내 주세요.' : '사진을 열지 못했어요. JPG나 PNG로 다시 보내 주세요.'), true;
-  let j = null;
-  let raw = null; try { raw = await aiRun(TICKET_PROMPT.replace("${'TODAY'}", todayStr()), { title: '탑승권 읽기', images, ask: '[사진]', noMemo: true }, true); } catch (e) { return asSay('사진을 읽지 못했어요. ' + ((e && e.message) || '')), true; }
-  j = aiObj(raw);
+  let j = null, raw = null;
+  try { j = await ticketLocal(imgs); } catch {}
+  if (j) glog(`탑승권을 Gemini 없이 읽음(${j.src})`);
+  if (!j) {
+    const canAi = aiWeb() || hostGemOn() || hostWebOn() || aiAuto();
+    if (!canAi) return asSay('탑승권 바코드를 찾지 못했어요. 항공사 앱의 모바일 탑승권 화면을 캡처하거나, 종이 탑승권이면 바코드가 크고 또렷하게 나오게 찍어서 다시 보내 주세요.'), true;
+    try { raw = await aiRun(TICKET_PROMPT.replace("${'TODAY'}", todayStr()), { title: '탑승권 읽기', images, ask: '[사진]', noMemo: true }, true); } catch (e) { return asSay('사진을 읽지 못했어요. ' + ((e && e.message) || '')), true; }
+    j = aiObj(raw);
+  }
   if (j && !Array.isArray(j.flights)) j.flights = Array.isArray(j.flight) ? j.flight : j.flight ? [j.flight] : (j.no || j.flightNo) ? [j] : [];
   if (!j || !j.flights.length || (j.kind === 'other' && !j.flights.length)) { try { devNoteAdd(`탑승권 사진을 못 읽음 — Gemini 답: ${String(typeof raw === 'string' ? raw : JSON.stringify(raw)).slice(0, 400)}`, 'fail'); } catch {} return asSay(j && j.summary ? `항공권은 아닌 것 같아요. ${j.summary}` : '항공권 정보를 찾지 못했어요. 편명과 날짜가 보이게 다시 찍어 주세요. (Gemini 답을 개발 메모에 남겨 두었어요)'), true; }
   const id = 'tk' + Date.now().toString(36);
