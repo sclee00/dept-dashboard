@@ -3826,8 +3826,8 @@ function relayApply() {
 function relayCancel() { const r = UI.relay; UI.relay = null; UI.dlg = null; $('dlgRoot').innerHTML = ''; if (r) r.reject({ code: 'cancelled' }); }
 /* ---------- Gemini: answers come back by themselves through the Apps Script (no copy and paste) ---------- */
 // in the Windows program there is no Chrome extension, so 'Gemini 웹 자동' goes through the API there
-// 'web' is chosen on the PC (Chrome extension) but the setting is shared: on the phone/iPad (no extension) or when the web way fails, the API is used if a key is set
-const aiAuto = () => gasOn() && (S.settings.aiMode === 'gemini' || (!!S.settings.aiKeySet && S.settings.aiMode !== 'copy'));
+// the API is paid: only when I chose it myself (never as a fallback)
+const aiAuto = () => S.settings.aiMode === 'gemini' && gasOn();
 // in the Windows program there is no Chrome extension: Gemini web is asked through Chrome (a small page there takes the job from my Apps Script)
 // the Windows program shows Gemini itself in the bottom "Gemini" tab (its own Edge view placed over that tab)
 const hostGemOn = () => typeof window.hostGemAsk === 'function' && S.settings.aiMode !== 'gemini' && S.settings.aiMode !== 'copy';
@@ -4064,7 +4064,7 @@ function aiDiag() {
   const v = lst('aiLog').slice(-60), mine = v.filter(r => r.dev === devName()), bad = v.filter(r => r.err && r.err !== 'cancelled');
   const way = aiWeb() ? 'Gemini 웹(크롬 확장)' : hostGemOn() || hostWebOn() ? 'PC 프로그램의 Gemini 창' : aiAuto() ? `Gemini API(${S.settings.aiModel || 'gemini-2.5-flash'})` : !bridgeOn() && scriptableOn() && gasOn() ? 'Scriptable' : '복사해서 붙여넣기 창(자동 처리 방법이 없음)';
   const out = [`이 기기(${devName()})는 지금 ${way}로 물어요.`];
-  if (!aiAuto() && !aiWeb() && !hostGemOn() && !hostWebOn()) out.push(S.settings.aiKeySet ? 'Apps Script 연결이 없어서 API를 못 써요.' : 'Gemini API 키가 아직 없어서 이 기기에선 자동으로 못 물어요. 설정 → AI에서 키를 넣으면 PC 없이도 돼요.');
+  if (!aiAuto() && !aiWeb() && !hostGemOn() && !hostWebOn()) out.push(isIOS() ? 'PC의 Gemini 웹이 이 기기엔 없어요. 아이폰·아이패드에선 설정 → AI의 "아이폰에서 Gemini 쓰기(Scriptable)"를 켜면 PC 없이 내 Gemini 계정으로 무료로 물을 수 있어요.' : '이 기기엔 Gemini 연결 확장이 없어요. 크롬에 확장을 설치하면 자동으로 물어요.');
   const n = mine.length, nb = mine.filter(r => r.err).length, ms = mine.filter(r => r.ms && !r.err).map(r => r.ms).sort((a, b) => a - b);
   if (n) out.push(`이 기기 최근 ${n}번 중 ${nb}번 실패${ms.length ? `, 성공은 보통 ${Math.round(ms[ms.length >> 1] / 1000)}초` : ''}.`);
   const by = {}; for (const r of bad) { const k = String(r.err).replace(/\(.*$/, '').slice(0, 50); by[k] = (by[k] || 0) + 1; }
