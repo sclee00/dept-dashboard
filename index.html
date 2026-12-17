@@ -108,6 +108,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
 .assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.keybar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:.35rem;padding:.35rem 2.6rem .35rem .6rem;padding-top:max(.35rem,env(safe-area-inset-top,0px));background:var(--surface);border-bottom:2px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.12)}.askeybar{display:flex;flex-wrap:wrap;gap:.35rem;margin:.1rem 0 .35rem;zoom:var(--asz,1)}.askeybar[hidden]{display:none}.kbitem{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .55rem;border:1px solid var(--accent);background:var(--bg);color:var(--ink);border-radius:12px;padding:.3rem .6rem;font:inherit;font-size:.95rem;cursor:pointer;text-align:left}.kbitem b{font-size:1rem}.kbp{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem}.kbp small{font-weight:400;font-size:.7rem;opacity:.65;margin-right:.15rem}.kbp.warn{color:#d0564c}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
 html.assist-on,html.assist-on body{overflow:hidden!important;height:100%;overscroll-behavior:none}
@@ -4285,7 +4286,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -7483,6 +7484,7 @@ async function asBrief(range) {
   const all = asDayList(day, day === t), rows = all, label = day === t ? '오늘' : day === addDays(t, 1) ? '내일' : fmtShort(day);
   const moves = all.filter(x => ['out', 'back'].includes(travelKind(x.title))), moveSay = (x, lab) => travelKind(x.title) === 'back' ? `${lab} 출장에서 돌아오시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.` : `${lab} 출장 떠나시는 날이에요. ${x.s >= 0 ? sayHM(x.s) + ' ' : ''}${sayTitle(x.title)}입니다.`;
   if (day === t) { const ds = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`, h = d.getHours(); out.push(phrase(h < 11 ? 'dayMorning' : h < 18 ? 'dayNoon' : 'dayEve', { ds })); const q = d.getDay() === 5 ? quip('friday') : d.getDay() === 1 && h < 12 ? quip('monday') : ''; if (q) out.push(q); }
+  if (day === t) { const ks = await keyBriefSay(t).catch(() => ''); if (ks) out.push(ks); }
   for (const x of moves) out.push(moveSay(x, label === '오늘' ? '오늘은' : label + '은'));
   // weather: the day being told (after 6 p.m. "today" also tells tomorrow's)
   { const wDay = day === t && d.getHours() >= 18 ? addDays(t, 1) : day, wl = wDay === t ? '오늘' : wDay === addDays(t, 1) ? '내일' : fmtShort(wDay) + '에';
@@ -8052,7 +8054,7 @@ async function tmBrief(tr) {
   const offK = c.say.includes('한국과 시간이 같아요') ? '' : ' ' + c.say;
   out.push(`${h < 11 ? '좋은 아침이에요.' : h < 18 ? '안녕하세요.' : '오늘 하루 수고 많으셨어요.'}${name ? ` ${name} 출장` : ' 출장'}${nth ? ` ${nth}일째예요.` : ' 중이에요.'}${homeF && homeF.date === t ? ' 오늘 돌아가시는 날이에요.' : homeF && homeF.date === tm ? ' 내일 돌아가세요.' : ''}${offK}`);
   try { const w = await Promise.race([dayWeather(t), new Promise(r => setTimeout(() => r(null), 3000))]); const ws = weatherSay(w, '오늘'); if (ws) out.push(ws.split(/(?<=\.)\s+/).filter((x, i) => i < 3 || /우산|비 올|눈이/.test(x)).slice(0, 5).join(' ')); else { const p = await tripPlan(tr); const w2 = p && p.w && p.w.find(x => x.day === t); if (w2) out.push(`${tr.dest || '현지'} 날씨는 ${WMO(w2.code)}, ${w2.min}~${w2.max}도${w2.rain >= 40 ? `, 비 올 확률 ${w2.rain}%라 우산 챙기세요` : ''}.`); } } catch {}
-  if (homeF && homeF.date === t) { const lv = tmLeaveSay(tr, homeF); out.push(`${sayHM(toMin(homeF.time))} 비행기예요.${lv}`); }
+  { const ks = await keyBriefSay(t).catch(() => ''); if (ks) out.push(ks + (homeF && homeF.date === t ? tmLeaveSay(tr, homeF) : '')); else if (homeF && homeF.date === t) { const lv = tmLeaveSay(tr, homeF); out.push(`${sayHM(toMin(homeF.time))} 비행기예요.${lv}`); } }
   const goHome = homeF && homeF.date === t;
   out.push(timed.length ? `${goHome && timed[0].s > toMin(homeF.time) ? '도착하시면 ' : ''}오늘 일정은 ${jo(timed.slice(0, 4).map(x => `${sayHM(x.s)} ${sayTitle(x.title)}`).join(', '), '이에요', '예요')}.` : homeF && homeF.date === t ? '' : '오늘은 따로 잡힌 약속이 없어요.');
   if (dues.length) out.push(`오늘 챙기실 일은 ${jo(dues.slice(0, 3).map(x => sayTitle(x.title)).join(', '), '이에요', '예요')}.`);
@@ -8237,7 +8239,7 @@ const hmOf = ms => { const d = new Date(ms); return sayHM(d.getHours() * 60 + d.
 // where to check in: Incheon counters are rows by letter on the 3rd floor (departures) of each terminal
 function fwDesk(f) {
   const c = String(f.checkin || '').replace(/\s+/g, ''), zones = [...new Set((c.match(/[A-Z]/g) || []))];
-  if (f.from === 'ICN' || /^T[12]$/.test(f.term || '')) return `체크인은 ${f.term === 'T2' ? '제2' : '제1'}터미널 3층 출국장 ${zones.length ? zones.join('·') + ' 구역' : ''} 카운터(${c})예요`;
+  if (f.from === 'ICN' || (!f.from && /^T[12]$/.test(f.term || ''))) return `체크인은 ${f.term === 'T2' ? '제2' : '제1'}터미널 3층 출국장 ${zones.length ? zones.join('·') + ' 구역' : ''} 카운터(${c})예요`;
   return `체크인 카운터는 ${c}예요`;
 }
 function fwLine(w, f) {
@@ -8275,6 +8277,70 @@ async function fwAlertSync(w, f) {
   } catch (e) { console.warn('fw alert', e); }
 }
 // every tick on the device in use: look again (a day before: every 3 h, last 6 h: 20 min, last 2 h: 7 min), tell what changed
+/* ── 오늘의 중요한 숫자: 비행기·기차 타는 날에는 편명·출발·탑승·게이트·체크인 카운터·좌석을 화면 맨 위에 늘 띄우고,
+   아침 브리핑 맨 앞에서 말함. 실시간 운항정보(있으면)가 달력·탑승권보다 우선. */
+function keyItems(day) {
+  day = day || todayStr(); const out = [], now = Date.now();
+  for (const w of fwList().filter(x => x.date === day)) {
+    const f = (shGet(fwKey(w.no, w.date)) || {}).f || null, dep = fwDep(w, f), b = fwBoard(w, f);
+    if (!dep || now > dep + 30 * 60000) continue;
+    const sched = (f && f.sched) || w.time, est = f && f.est && f.est !== f.sched ? f.est : '';
+    const gate = (f && f.gate) || w.tgate || '', desk = f && f.checkin ? String(f.checkin).replace(/\s+/g, '') : '';
+    out.push({ kind: 'flight', no: w.no, at: dep, title: `${w.no}${f && f.from && f.to ? ` ${f.from}→${f.to}` : ''}`,
+      parts: [['출발', est ? `${est}` : sched, !!est], ['탑승', b ? fromMin(new Date(b).getHours() * 60 + new Date(b).getMinutes()) : ''], ['카운터', desk], ['터미널', (f && f.term) || ''], ['게이트', gate, !!(f && f.gate && w.tgate && f.gate !== w.tgate)], ['좌석', w.seat || '']].filter(x => x[1]),
+      status: (f && f.statusKo) || '', w, f, b });
+  }
+  const trainRe = /열차|기차|KTX|SRT|ITX|신칸센|新幹線|하루카|노조미|히카리|고다마|미즈호|사쿠라|선더버드|나리타 익스프레스/;
+  for (const e of [...expandEvents().filter(e => e.date === day && e.time && !offE(e)).map(e => ({ title: stripSt(e.title), time: e.time, end: e.endTime || '' })), ...G.events.filter(g => g.date === day && !g.allDay && !offG(g)).map(g => ({ title: stripSt(g.title), time: fromMin(g.s), end: g.e != null ? fromMin(g.e) : '' }))]) {
+    if (!trainRe.test(e.title) || out.some(x => x.kind === 'train' && x.title === e.title)) continue;
+    const at = parse(day).getTime() + toMin(e.time) * 60000, endAt = e.end ? parse(day).getTime() + toMin(e.end) * 60000 : at + 60 * 60000;
+    if (now > endAt) continue;
+    const seat = (e.title.match(/(\d+\s*호차\s*[\w-]+)/) || [])[1] || '', name = e.title.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s*열차\s*/, ' ').replace(/\s+/g, ' ').trim();
+    out.push({ kind: 'train', at, title: name, parts: [['출발', e.time], ['도착', e.end], ['좌석', seat]].filter(x => x[1]) });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+function keyBarHtml() {
+  const v = keyItems(); if (!v.length) return '';
+  return v.map(x => `<button type="button" class="kbitem ${x.kind}" data-act="keyItem" data-no="${esc(x.no || '')}" title="누르면 자세히">${x.kind === 'flight' ? '✈' : '🚆'} <b>${esc(x.title)}</b>${x.parts.map(([k, val, warn]) => ` <span class="kbp${warn ? ' warn' : ''}"><small>${k}</small>${esc(val)}</span>`).join('')}${x.status && /지연|결항|탑승|마감|변경/.test(x.status) ? ` <span class="kbp warn">${esc(x.status)}</span>` : ''}</button>`).join('');
+}
+function keyBarRender() {
+  const h = keyBarHtml();
+  let el = $('keyBar');
+  if (!h) { if (el) el.remove(); document.documentElement.classList.remove('haskb'); } else {
+    if (!el) { el = document.createElement('div'); el.id = 'keyBar'; el.className = 'keybar'; el.setAttribute('role', 'status'); document.body.prepend(el); }
+    if (el.innerHTML !== h) el.innerHTML = h; document.documentElement.classList.add('haskb');
+  }
+  const a = $('asKeyBar'); if (a && a.innerHTML !== h) { a.innerHTML = h; a.hidden = !h; }
+}
+setInterval(() => { try { keyBarRender(); } catch {} }, 30000); setTimeout(() => { try { keyBarRender(); } catch {} }, 2500);
+// the morning brief: today's flight, said with its numbers (fresh from the live data when it can)
+async function keyBriefSay(day) {
+  day = day || todayStr();
+  const fl = fwList().filter(x => x.date === day);
+  if (fl.length && gasOn() && !isOffline()) await Promise.race([Promise.all(fl.map(w => { const c = shGet(fwKey(w.no, w.date)); return c && Date.now() - c.at < 20 * 60000 ? null : fwFetch(w.no, w.date).catch(() => null); })), new Promise(r => setTimeout(r, 5000))]);
+  const out = [];
+  for (const x of keyItems(day)) {
+    const P = Object.fromEntries(x.parts.map(p => [p[0], p[1]])), say = [];
+    if (x.kind === 'flight') {
+      const f = x.f || {};
+      say.push(`오늘 ${x.no}${f.from && f.to ? ` ${airportKo(f.from)}에서 ${airportKo(f.to)} 가는` : ''} 비행기예요. ${sayHM(toMin(P['출발']))} 출발${f.est && f.sched && f.est !== f.sched ? `(원래 ${sayHM(toMin(f.sched))}에서 바뀜)` : ''}${P['탑승'] ? `, 탑승은 ${sayHM(toMin(P['탑승']))}부터` : ''}예요.`);
+      const nums = [];
+      if (P['카운터']) nums.push(f.from === 'ICN' ? fwDesk(f).replace(/예요$/, '') : `체크인 카운터 ${P['카운터']}`);
+      else nums.push('체크인 카운터는 아직 정보가 없어요. 공항 안내판에서 편명을 찾으세요');
+      if (P['터미널'] && !nums[0].includes('터미널')) nums.push(`터미널 ${P['터미널'].replace(/^T/, '')}`);
+      nums.push(P['게이트'] ? `게이트 ${P['게이트']}번` : '게이트는 아직 안 나왔어요(나오면 바로 알려 드릴게요)');
+      if (P['좌석']) nums.push(`좌석 ${P['좌석']}`);
+      say.push(nums.join(', ') + '.');
+      if (x.status && /지연|결항|회항/.test(x.status)) say.push(`지금 상태는 ${x.status}예요.`);
+    } else say.push(`${sayHM(toMin(P['출발']))} ${x.title} 열차${P['좌석'] ? `, ${P['좌석']}` : ''}예요.`);
+    out.push(say.join(' '));
+  }
+  if (out.length) out.push('중요한 숫자는 화면 맨 위에 계속 띄워 둘게요.');
+  return out.join(' ');
+}
+const AIRPORT_KO = { ICN: '인천', GMP: '김포', KIX: '간사이', ITM: '이타미', NRT: '나리타', HND: '하네다', NGO: '나고야', FUK: '후쿠오카', CTS: '삿포로', OKA: '오키나와', PUS: '김해', CJU: '제주', TPE: '타이베이', HKG: '홍콩', PVG: '상하이 푸둥', PEK: '베이징', SIN: '싱가포르', BKK: '방콕', LAX: '로스앤젤레스', SFO: '샌프란시스코', JFK: '뉴욕', CDG: '파리', LHR: '런던', FRA: '프랑크푸르트' };
+const airportKo = c => AIRPORT_KO[c] || c;
 async function fwTick() {
   if (fwTick.busy) return; fwTick.busy = true;
   try {
@@ -8295,6 +8361,7 @@ async function fwTick() {
         } else if (f && !f0 && mins <= 180) asNotify(fwLine(w, f), '', '항공편');
         if (f) await fwAlertSync(w, f);
       }
+      try { keyBarRender(); } catch {}
       // boarding: 30 minutes before, and 5 minutes before — move now
       const f = (shGet(fwKey(w.no, w.date)) || {}).f, b = fwBoard(w, f); if (!b) continue;
       const toB = (b - Date.now()) / 60000, g = f && f.gate ? `${f.gate}번 게이트` : '탑승구';
@@ -8800,6 +8867,7 @@ function renderAssist() {
       <span class="aszoom" role="group" aria-label="글자 크기"><button class="btn small" type="button" data-act="asZoom" data-d="-1" title="글자 작게" aria-label="글자 작게">가<sup>−</sup></button><button class="btn small" type="button" data-act="asZoom" data-d="1" title="글자 크게" aria-label="글자 크게">가<sup>+</sup></button></span></div>
     ${AS.setOpen ? asSettingsHtml() : ''}
     <div class="asmain">
+      <div class="askeybar" id="asKeyBar" ${keyBarHtml() ? '' : 'hidden'}>${keyBarHtml()}</div>
       <div class="asorb ${AS.listening ? 'listen' : ''}" id="asOrb" aria-hidden="true"><i></i></div>
       <div class="astoday" id="asToday">${esc(asTodayLine())}</div><button class="briefchip" type="button" data-act="briefGo" title="오늘 아침 브리핑을 다시 듣기">☀ 아침 브리핑</button><div class="iqslot" id="iqBar">${iqCompact(iqNow())}</div><div class="count aswaketip" id="asWakeTip" ${AS.wake ? '' : 'hidden'}>"${esc(wakeList()[0] || '비서야')}" 하고 부르세요</div>
       <div class="aslog" id="asLog" aria-live="polite"></div>
@@ -10791,6 +10859,7 @@ document.addEventListener('click', async ev0 => {
       case 'showOff': LAY.showOff = !LAY.showOff; saveLayout(); renderAll(); return;
       case 'infoRefresh': infoRefresh(true); return;
       case 'newsSrc': newsSrcOpen(); return;
+      case 'keyItem': { const no = el.dataset.no; if (no) fwAsk(no, todayStr()); else asHandle('오늘 일정'); return; }
       case 'infoSec': { const k = el.dataset.k; LAY.infoHide = { ...(LAY.infoHide || {}), [k]: !infoHidden(k) }; saveLayout(); infoRender(); return; }
       case 'infoPos': { if (infoWide()) LAY.infoPosW = infoPos() === 'right' ? 'left' : 'right'; else LAY.infoPosN = infoPos() === 'bottom' ? 'top' : 'bottom'; saveLayout(); infoPosApply(); infoRender(); toast(`정보창을 ${infoPosName()}에 둡니다.`); return; }
       case 'infoPop': { const w = window.open(location.pathname + '#info', 'dashInfo', 'width=380,height=760'); if (!w) toast('새 창이 막혔습니다. 팝업을 허용해 주세요.'); return; }
