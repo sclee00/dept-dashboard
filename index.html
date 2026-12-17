@@ -10680,7 +10680,8 @@ document.addEventListener('click', async ev0 => {
       case 'asOnline': { if (el.dataset.kind === 'g') setMark(el.dataset.id, { online: true }); else await patch('events', el.dataset.id, { online: true }); el.textContent = '온라인 참석으로 표시함'; el.disabled = true; return; }
       case 'gasSelfUpdate': {
         // a new Code.gs (from Claude) → the Apps Script replaces its own code, keeps its key, and redeploys at the same address
-        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.gs,.js,.txt,text/plain';
+        const inp = document.createElement('input'); inp.type = 'file'; // iPhone/iPad grey out .gs files when a type is set (they have no known type there), so any file can be picked; the contents are checked below
+        if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) inp.accept = '.gs,.js,.txt,text/plain';
         inp.onchange = async () => {
           const f = inp.files && inp.files[0]; if (!f) return;
           const code = await f.text();
