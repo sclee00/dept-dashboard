@@ -1531,6 +1531,22 @@ const ICON_RULES = [
   [/행사|축제|전시|개막|기념식/, '행사'],
   [/마감|deadline|기한/i, '마감']
 ];
+// "물곰호 @ 제주항", "스모키호 5": a title with a boat's name is most likely a fishing trip (이장님이 알려 준 것).
+// Not a boat: 번호·간호 같은 낱말, 909호·3호관, 무궁화호(기차), and a three-letter person's name ("김준호 면담")
+const BOAT_NOT = /(번호|기호|신호|간호|보호|변호|선호|상호|구호|암호|옹호|수호|칭호|괄호|문호|조호|무궁화호|새마을호|누리호|다누리호|태풍)/;
+const BOAT_WORK = /면담|회의|미팅|결혼|생일|생신|장례|학생|교수|박사|선생|발표|심사|논문|강의|수업|세미나|상담|지도|면접|학위|졸업|통화|전화|식사|점심|저녁|과제|호관|호실|강의실/;
+const SURNAME = /^[김이박최정강조윤장임한오서신권황안송류유전홍고문손양배백허남심노하곽성차주우구민나진지엄채원천방공현함변염여추도석선설길연위표명기반왕금옥육인맹제모탁국은편용]/;
+function boatOf(title) {
+  const t = String(title || '').replace(/^\s*(\((완료|취소|불참)\)|[✓✔☑✅✕✖❌⊘⦸])\s*/, '');
+  if (BOAT_WORK.test(t)) return '';
+  for (const m of t.matchAll(/(?:^|[\s(\[·,])([가-힣]{1,8}\s?\d{0,2}호)(?=$|[\s\d@()\[\]·,])/g)) {
+    const w = m[1]; if (BOAT_NOT.test(w) || w.length < 3) continue;
+    if (/^[가-힣]{3}$/.test(w) && SURNAME.test(w) && !/항|낚시|출조|@|예약\s*오픈|호\s*\d/.test(t) && !/^대양호$/.test(w)) continue;
+    return w;
+  }
+  return '';
+}
+const isFishing = title => !!boatOf(title) || /낚시|출조/.test(String(title || ''));
 const ICON_GROUP = {
   개인: 'kc-개인',
   interview: 'kc-회의', hire: 'kc-회의', users: 'kc-회의', chat: 'kc-회의', 회의: 'kc-회의', video: 'kc-회의', phone: 'kc-회의',
@@ -1544,6 +1560,7 @@ const GENERIC_ICONS = new Set(['학사', '회의', '행사', '마감', 'gcal', '
 function iconFor(text, fallback) {
   const t = String(text || '');
   for (const r of (S.settings && S.settings.iconRules) || []) if (r && r.w && t.includes(r.w) && IP[r.icon]) return r.icon;
+  if (boatOf(t)) return 'fish';
   for (const [re, k] of ICON_RULES) if (re.test(t)) return k;
   return fallback;
 }
@@ -7509,6 +7526,7 @@ async function asBrief(range) {
     if (dd.length) out.push(`다가오는 디데이: ${dd.slice(0, 3).map(x => `${x.title} D-${x.n || 'day'}`).join(', ')}.`);
     const urg = focusItems().filter(f => !/^오늘|^내일|^중요 ·/.test(f.why) && !dd.slice(0, 3).some(x => same(x.title, f.title))).slice(0, 3);
     if (urg.length) out.push(`챙길 것: ${urg.map(f => `${f.title} (${f.why})`).join(', ')}.`);
+    try { const fb = fishBrief(); if (fb) out.push(fb); } catch {}
     const bn = blNudge(); if (bn) { out.push(bn.say); html.push(bn.html); asSeen('bl:' + t + (d.getHours() < 12 ? 'am' : 'pm'), true); }
   }
   // the morning (today's) briefing carries the news in a line or two: only what many outlets carry, or 속보
@@ -7675,7 +7693,7 @@ async function asHandle(text) {
   { const b = blParse(text); if (b && (!act || /보관함|사야|예약해야|예매해야|언젠가/.test(t)) && !/(일정|회의|미팅|약속)(을|를)?(추가|넣어|잡아|등록)/.test(t)) { const o = blAdd(b, 'me'); if (o) AS.lastAdd = { id: o.id, t: o.t, at: Date.now() }; return asSay(blSayAdded(o)); } }
   { const m = text.match(/^\s*루틴\s*(추가)?\s*[:：]?\s*(.+)$/) || (() => { const m2 = text.match(/^(.+?)\s*(을|를)?\s*루틴\s*(으로)?\s*(추가|등록|넣어|만들어|잡아)[가-힣]*\s*[.!~]*$/); return m2 ? [m2[0], '', m2[1]] : null; })(); if (m && /\d/.test(m[2])) { const r = rtFromText(m[2]); if (r && routineAdd(r, 'me')) return asSay(`${rtDays(r.days)} ${rtTime(r)} ${r.t}${r.place ? ` (${r.place})` : ''}, 루틴으로 기억해 둘게요.${r.remind ? (r.travel.school || r.travel.home ? ' 출발할 때 알려 드릴게요.' : ' 가는 데 얼마나 걸리는지 알려 주시면 출발 시각에 맞춰 말씀드릴게요. 루틴 목록에서 고칠 수 있어요.') : ''}`); } }
   if (AS.pendingQ && Date.now() - (AS.pendingQ.at || Date.now()) > 15 * 60000) AS.pendingQ = null;
-  if (AS.pendingQ && !act && !/[?？]$/.test(text) && ((AS.pendingQ.chips || []).some(c => normT(c) === t) || !/브리핑|일정|뉴스|속보|출장|날씨|환율|빈시간|제안|챙길|지금|오늘|내일|모레|이번|다음|메일|루틴|보관함|살것|몇시|언제|뭐|어디|도움말|업무모드|추가|넣어|취소|옮겨|지워|고마|안녕/.test(t))) return asAnswer(text);
+  if (AS.pendingQ && !act && !/[?？]$/.test(text) && ((AS.pendingQ.chips || []).some(c => normT(c) === t) || !/브리핑|일정|뉴스|속보|출장|낚시|출조|준비물|날씨|환율|빈시간|제안|챙길|지금|오늘|내일|모레|이번|다음|메일|루틴|보관함|살것|몇시|언제|뭐|어디|도움말|업무모드|추가|넣어|취소|옮겨|지워|고마|안녕/.test(t))) return asAnswer(text);
   if (text.length > 280 || /^(from|보낸\s*사람|발신|제목|subject)\s*[:：]/im.test(text) || (text.split('\n').length > 6 && /@|드림|올림|안녕하십니까|감사합니다/.test(text))) {
     { const la = localMailAnalysis(text); if (la) { const rm0 = $('rawMail'); if (rm0) { rm0.value = text; try { await analyzeNew('local'); } catch {} }
       const acts = cleanActions([...la.events.map(e => ({ ...e, type: 'event', notes: la.summary })), ...la.tasks.map(k => ({ type: 'task', title: k.title, due: k.due, kind: '개인' }))]);
@@ -8085,7 +8103,7 @@ async function tmBrief(tr) {
   const absent = x => /^\s*\(?불참\)?|^\s*⊘/.test(x.title), around = [addDays(t, -1), addDays(t, 1)].map(dd => asDayList(dd, false).filter(y => y.s < 0).map(y => y.title)).flat(),
     ambient = x => x.s < 0 && !x.due && (isStay(x) || /^stay at/i.test(x.title) || around.includes(x.title));
   const rows = asDayList(t, true), plain = rows.filter(x => !absent(x) && !ambient(x) && !(fl.some(f => f.date === t && stripSt(f.title) === x.title)));
-  const timed = plain.filter(x => x.s >= 0), dues = plain.filter(x => x.s < 0);
+  const timed = plain.filter(x => x.s >= 0), dues = plain.filter(x => x.s < 0 && !isFishing(x.title)), fishing = plain.some(x => isFishing(x.title) && x.s < 0);
   const offK = c.say.includes('한국과 시간이 같아요') ? '' : ' ' + c.say;
   out.push(`${h < 11 ? '좋은 아침이에요.' : h < 18 ? '안녕하세요.' : '오늘 하루 수고 많으셨어요.'}${name ? ` ${name} 출장` : ' 출장'}${nth ? ` ${nth}일째예요.` : ' 중이에요.'}${homeF && homeF.date === t ? ' 오늘 돌아가시는 날이에요.' : homeF && homeF.date === tm ? ' 내일 돌아가세요.' : ''}${offK}`);
   // (the day home: the weather at home is told after the flight, below)
@@ -8094,7 +8112,7 @@ async function tmBrief(tr) {
   // the day home: the weather that matters is the one at home, after landing
   if (homeF && homeF.date === t) { try { const g = await homeGeo(), w = g && await Promise.race([tripWeather(g.lat, g.lon, t, t), new Promise(r => setTimeout(() => r(null), 3000))]); const x = w && w[0]; if (x) out.push(`돌아오시면 ${jo(g.name || '집 쪽', '은', '는')} ${WMO(x.code)}, ${x.min}~${x.max}도${x.rain >= 40 ? `, 비 올 확률 ${x.rain}%라 우산은 손에 들기 쉬운 데 두세요` : ''}.`); } catch {} }
   const goHome = homeF && homeF.date === t;
-  out.push(timed.length ? `${goHome && timed[0].s > toMin(homeF.time) ? '도착하시면 ' : ''}오늘 일정은 ${jo(timed.slice(0, 4).map(x => `${sayHM(x.s)} ${sayTitle(x.title)}`).join(', '), '이에요', '예요')}.` : homeF && homeF.date === t ? '' : '오늘은 따로 잡힌 약속이 없어요.');
+  out.push(timed.length ? `${goHome && timed[0].s > toMin(homeF.time) ? '도착하시면 ' : ''}오늘 일정은 ${jo(timed.slice(0, 4).map(x => `${sayHM(x.s)} ${sayTitle(x.title)}`).join(', '), '이에요', '예요')}.` : (homeF && homeF.date === t) || fishing ? '' : '오늘은 따로 잡힌 약속이 없어요.');
   if (dues.length) out.push(`오늘 챙기실 일은 ${jo(dues.slice(0, 3).map(x => sayTitle(x.title)).join(', '), '이에요', '예요')}.`);
   if (homeF && homeF.date === tm) {
     const after = asDayList(tm, false).filter(x => !absent(x) && !ambient(x) && x.s > toMin(homeF.time) && stripSt(homeF.title) !== x.title);
@@ -8102,6 +8120,7 @@ async function tmBrief(tr) {
   } else { const nf = fl.find(x => x.date === tm && x !== outF); if (nf) out.push(`내일 ${sayHM(toMin(nf.time))} 비행기가 있어요.`); }
   const f = tmForget(tr), concrete = goHome && f.stage === 'during' ? ['여권·탑승권', '방에 충전기·어댑터 두고 오지 않기', '체크아웃'] : f.list.filter(x => !/^영수증·탑승권은|^발표 자료 백업$/.test(x) || f.stage === 'last');
   if (concrete.length && (f.stage !== 'during' || (homeF && homeF.date <= tm))) out.push(`잊지 마세요: ${concrete.slice(0, 3).join(', ')}.`);
+  try { const fb = fishBrief(); if (fb) out.push(fb); } catch {}
   if (f.home.length) out.push(`한국 쪽 기한 ${f.home.length}개는 "한국 일"이라고 하시면 보여 드려요.`);
   asSay(out.filter(Boolean).join(' '), asListHtml(rows) + tmChipsHtml());
 }
@@ -8119,6 +8138,7 @@ async function tmBriefOut(tr) {
   if (timed.length) out.push(`오늘 다른 일정은 ${jo(timed.slice(0, 3).map(x => `${sayHM(x.s)} ${sayTitle(x.title)}`).join(', '), '이에요', '예요')}.`);
   if (p && p.w && p.w.length) { const a = p.w[0], wear = tripWear(p.w); out.push(`${jo(dest, '은', '는')} ${a.day === t ? '오늘' : fmtShort(a.day)} ${WMO(a.code)}, ${a.min}~${a.max}도예요.${Math.max(...p.w.map(x => x.rain)) >= 40 ? ' 머무시는 동안 비 소식이 있으니 우산 챙기세요.' : ''}`); if (!gone && wear[0] && Math.min(...p.w.map(x => x.min)) <= 3) out.push('두꺼운 겉옷이 필요해요.'); }
   if (!gone) { const done = new Set(tripChecked(tr.key)), left = tripItems().filter(x => !done.has(x)); if (left.length) out.push(`${done.size ? '아직 안 챙긴 것' : '나가기 전에 챙길 것'}: ${left.slice(0, 4).join(', ')}${left.length > 4 ? ` 외 ${left.length - 4}개` : ''}.`); }
+  try { const fb = fishBrief(); if (fb && !gone) out.push(fb); } catch {}
   try { const lg = tmLeg(tr, 'out'), rt = lg && lg.hotel && (RT[tmRouteKey(tr, lg)] || shGet(tmRouteKey(tr, lg)) || shGet(tmPlaceKey(lg))); if (rt && +rt.total_min) out.push(`내리시면 숙소까지 약 ${rt.total_min}분 걸려요. 길은 도착하시면 보여 드릴게요.`); } catch {}
   asSay(out.filter(Boolean).join(' '), asListHtml(asDayList(t, true)) + tmChipsHtml());
 }
@@ -8644,6 +8664,7 @@ async function asLocal(text, t, act) {
     const st = UNDO.stack[UNDO.stack.length - 1]; if (!st) return asSay('되돌릴 게 없어요.'), true;
     await doUndo(false); return asSay(`방금 한 "${st.label}"을(를) 되돌렸어요. 다시 하려면 업무모드에서 다시 하기를 누르세요.`), true;
   }
+  if (fishLocal(text, t)) return true;
   // "출장 준비물에 전원 어댑터도 넣어", "우산도 준비물에 추가해", "준비물에서 우산 빼"
   { const m = text.match(/^\s*(?:출장\s*)?준비물(?:\s*목록)?\s*(?:에|에다|에다가)\s*(.+?)\s*(?:도|을|를|이랑|하고)?\s*(?:넣어|추가|더해|적어|올려)[가-힣]*\s*[.!~]*$/) || text.match(/^\s*(.+?)\s*(?:도|을|를)?\s*(?:출장\s*)?준비물(?:\s*목록)?\s*(?:에|으로|로)\s*(?:넣어|추가|더해|적어|올려)[가-힣]*\s*[.!~]*$/);
     if (m && m[1].trim().length >= 1 && m[1].trim().length <= 30) { const it = m[1].trim().replace(/(도|을|를)$/, ''), cur = tripItems(); if (cur.some(x => normT(x) === normT(it))) return asSay(`${jo(it, '은', '는')} 이미 준비물에 있어요.`), true; lstSet('tripItems', [...cur, it]); return asSay(`준비물에 ${jo(it, '을', '를')} 넣었어요. 이제 준비물이 ${cur.length + 1}개예요.`), true; }
@@ -9221,6 +9242,7 @@ function asTick() {
     for (const x of asDayList(d, false).filter(x => x.imp)) { const k = 'imp' + n + ':' + d + ':' + x.title; if (asSeen(k)) continue; asSeen(k, true); asNotify(`${lab} ${x.s >= 0 ? sayHM(x.s) + '에 ' : ''}중요 일정 ${jo(sayTitle(x.title), '이', '가')} 있어요.${n === 2 ? ' 미리 준비해 두세요.' : ' 내일 아침에 한 번 더 말씀드릴게요.'}`, '', '중요 일정'); }
   }
   if (ready) dawnPrep().catch(() => {});
+  if (ready) try { fishTick(); } catch (e) { console.warn('fish', e); }
   if (ready) newsBreakTick();
   if (ready && new Date().getHours() >= 5) tmAutoAsk().catch(() => {});
   if (ready && gasOn()) fwTick().catch(() => {});
@@ -9645,6 +9667,80 @@ document.addEventListener('change', e => {
   const done = [...document.querySelectorAll(`[data-trip-chk="${CSS.escape(k)}"]`)].filter(x => x.checked).map(x => x.value);
   lstSet('tripChecks', [...list, { k, done }]);
 });
+/* ---------- 낚시 출조 준비물 ----------
+   A fishing day ("물곰호 @ 제주항") gets its gear list ahead: two days and one day before it — or before the trip it falls in,
+   since the bag is packed at home. The list = 공통 + the kind of fishing; every list can be edited (낚시 준비물 고치기). */
+const FISH_KITS = {
+  common: ['공통', ['신분증 (승선명부)', '멀미약 (출항 30분~1시간 전)', '구명조끼 (선사 대여 여부 확인)', '바람막이·방수 겉옷', '미끄럼 방지 신발·장화 (스파이크 금지)', '장갑', '모자·편광안경', '선크림', '플라이어·가위(합사용)', '쿨러 (24L 이하 규정인 배가 있음)·얼음', '수건·물티슈', '비닐봉투·지퍼백', '물·간식', '보조배터리']],
+  jig: ['방어·부시리·삼치 (지깅·파핑)', ['지깅대 (메탈지그 150~200g용)', '파핑대', '대형 릴 (지깅용·파핑용)', '합사 감은 여분 스풀', '쇼크리더', '메탈지그 150~200g 여러 색', '파핑용 펜슬·포퍼', '어시스트훅·트레블훅 여분', '스플릿링·솔리드링·스위벨', '스플릿링 플라이어', '파이팅 벨트', '삼치 이빨 대비 여분 채비']],
+  flat: ['광어·우럭 (다운샷·외수질)', ['광어 전용대', '소형 베이트릴', '다운샷 채비', '외수질 채비', '봉돌 40호·50호', '쉐드웜·테일웜', '미끼 (냉동 오징어·주꾸미)', '쇼크리더']],
+  squid: ['주꾸미·갑오징어', ['주꾸미·갑오징어 전용대', '소형 베이트릴', '에기 여러 색', '봉돌', '채비·도래 여분', '먹물 닦을 수건']],
+  air: ['비행기로 갈 때', ['로드 케이스 (항공사 수하물 규격 확인)', '바늘·지그·플라이어·가위·칼은 부치는 짐에', '보조배터리·전동릴 배터리는 기내로 (용량 제한 확인)', '잡은 고기 포장·택배 방법']] };
+const fishKit = k => { const v = shGet('fishKit:' + k); return Array.isArray(v) ? v : FISH_KITS[k][1]; };
+// which fishing: what the event says, else what I said about that boat, else the place and the season
+function fishKind(x) {
+  const t = `${x.title} ${x.loc || ''} ${x.memo || ''}`, b = boatOf(x.title), m = +x.date.slice(5, 7);
+  if (/방어|부시리|삼치|지깅|파핑|히라스/.test(t)) return { k: 'jig' };
+  if (/쭈꾸미|주꾸미|갑오징어|문어/.test(t)) return { k: 'squid' };
+  if (/광어|우럭|다운샷|외수질/.test(t)) return { k: 'flat' };
+  const said = b && shGet('fishBoat:' + b); if (said && FISH_KITS[said]) return { k: said };
+  if (b === '물곰호' && (m === 12 || m <= 2)) return { k: 'jig' };   // 선사 예약표: 관탈도 방어·부시리·삼치 지깅/파핑
+  if (/제주|모슬포|서귀포|성산/.test(t) && (m >= 11 || m <= 2)) return { k: 'jig', guess: 1 };
+  return { k: m >= 9 && m <= 11 ? 'squid' : 'flat', guess: 1 };
+}
+// fishing days from today: each with its list and the day to pack by (the trip's first day when it is inside a trip)
+function fishDays(days = 30) {
+  const t = todayStr(), to = addDays(t, days), out = [], seen = new Set();
+  let trips = []; try { trips = tripsSoon(days, 5); } catch {}
+  const add = x => { if (!isFishing(x.title) || /예약|오픈|취소|정산|입금|구입|구매|준비/.test(x.title) || x.date < t || x.date > to || seen.has(x.date + x.title)) return; seen.add(x.date + x.title);
+    const tr = trips.find(r => r.start <= x.date && r.end >= x.date) || null, kd = fishKind(x), pack = tr && tr.start < x.date ? tr.start : x.date, air = !!(tr && tripFlights(tr).length);
+    out.push({ ...x, boat: boatOf(x.title) || '낚시', ...kd, pack, tr, air, key: `${x.date}|fish|${normT(x.title).slice(0, 30)}`, items: [...fishKit('common'), ...fishKit(kd.k), ...(air ? fishKit('air') : [])] }); };
+  for (const e of expandEvents()) if (!offE(e)) add({ title: stripSt(e.title), date: e.date, time: e.time || '', loc: e.location || '', memo: (e.memo && e.memo.text) || '' });
+  for (const g of G.events || []) if (!offG(g)) add({ title: stripSt(g.title), date: g.date, time: g.allDay ? '' : g.time || '', loc: g.loc || '', memo: String(g.desc || '').slice(0, 300) });
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+const fishLeft = f => { const done = new Set(tripChecked(f.key)); return f.items.filter(x => !done.has(x)); };
+function fishHtml(f) {
+  const done = new Set(tripChecked(f.key)), sec = k => `<div class="trsec"><b>${esc(FISH_KITS[k][0])}</b><div class="trchk">${fishKit(k).map(s => `<label class="chk"><input type="checkbox" data-trip-chk="${esc(f.key)}" value="${esc(s)}" ${done.has(s) ? 'checked' : ''}> ${esc(s)}</label>`).join('')}</div></div>`;
+  return `<div class="trip"><div class="trhead">${ic('fish')}<b>${esc(f.boat)}</b><span class="count">${fmtShort(f.date)}${f.time ? ' ' + esc(f.time) : ''}${f.loc ? ' · ' + esc(f.loc) : ''}</span></div>${sec(f.k)}${sec('common')}${f.air ? sec('air') : ''}
+    ${f.guess ? '<div class="count">어종은 장소와 계절로 어림했어요. 다르면 "' + esc(f.boat) + '는 광어야"처럼 말씀해 주세요.</div>' : ''}<div class="row"><button class="btn small" type="button" data-act="fishEdit">${ic('pen')}준비물 고치기</button></div></div>`;
+}
+function fishSay(f, lead) {
+  const left = fishLeft(f), gear = left.filter(x => fishKit(f.k).includes(x));
+  return `${lead || ''}${sayDay(f.date)} ${f.boat} 출조${f.pack < f.date ? `는 ${sayDay(f.pack)} 출장 짐에 같이 챙기셔야 해요.` : '가 있어요.'} ${FISH_KITS[f.k][0].replace(/\s*\(.*\)/, '')} ${f.guess ? '낚시로 보고 ' : '준비로 '}${left.length ? `챙길 것은 ${left.length}가지예요.${gear.length ? ` ${gear.slice(0, 4).map(x => x.replace(/\s*\(.*?\)/g, '')).join(', ')} 등이에요.` : ''}` : '준비물은 다 챙기셨어요.'}`;
+}
+// a line for the morning briefing, from two days before packing until the day itself
+function fishBrief() {
+  const t = todayStr(), f = fishDays(10).find(x => x.date === t || (diff(x.pack) <= 2)); if (!f) return '';
+  const n = fishLeft(f).length; if (f.date > t && f.pack < t && !n) return '';
+  return f.date === t ? `오늘은 ${f.boat} 출조 날이에요. 신분증과 멀미약 챙기세요.` : f.pack < t ? '' : `${sayDay(f.date)} ${f.boat} 출조 준비물이 ${n}가지 남았어요. "낚시 준비물"이라고 하시면 보여 드려요.`;
+}
+function fishTick() {
+  const t = todayStr(), h = new Date().getHours(); if (h < 9) return;
+  for (const f of fishDays(10)) { const n = diff(f.pack); if (n !== 2 && n !== 1) continue; const k = 'fish' + n + ':' + f.key; if (asSeen(k)) continue; asSeen(k, true); if (fishLeft(f).length) asNotify(fishSay(f), fishHtml(f), '출조 준비물'); }
+}
+function fishDlg() {
+  $('dlgRoot').innerHTML = `<div class="scrim" data-act="closeDlg"></div><div class="dlg"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h3 id="dlgT">${ic('fish')}낚시 준비물</h3><span class="count">한 줄에 하나씩. 고치면 모든 기기에 같이 적용됩니다.</span>
+    ${Object.keys(FISH_KITS).map(k => `<label style="display:block;margin-top:.6rem"><b>${esc(FISH_KITS[k][0])}</b><textarea data-fish-kit="${k}" rows="${Math.min(12, fishKit(k).length + 1)}" style="width:100%">${esc(fishKit(k).join('\n'))}</textarea></label>`).join('')}
+    <div class="row" style="justify-content:flex-end;gap:.4rem"><button class="btn" type="button" data-act="closeDlg">닫기</button><button class="btn primary" type="button" data-act="fishSave">저장</button></div></div></div>`;
+  UI.dlg = 'fishKit';
+}
+// "낚시 준비물", "물곰호 준비물 뭐야", "낚시 준비물에 핫팩 넣어", "물곰호는 방어야", "다음 낚시 언제야"
+function fishLocal(text, t) {
+  const bm = text.match(/([가-힣]{1,8}\s?\d{0,2}호)(?=$|[\s은는이가의에로])/), boat = bm ? boatOf(bm[1]) || boatOf(bm[1] + ' @항') : '';
+  if (!boat && !/낚시|출조/.test(t)) return false;
+  if (BOAT_WORK.test(text)) return false;
+  if (/준비물.*(고치|수정|편집|바꾸|바꿔)/.test(t)) { fishDlg(); asSay('낚시 준비물 목록을 열었어요. 고치고 저장을 누르세요.'); return true; }
+  const all = fishDays(90), f = all.find(x => boat && x.boat === boat) || (boat ? null : all[0]);
+  const add = text.match(/준비물(?:\s*목록)?\s*(?:에|에다|에다가)\s*(.+?)\s*(?:도|을|를)?\s*(?:넣어|추가|더해|적어|올려)[가-힣]*\s*[.!~]*$/), del = text.match(/준비물(?:\s*목록)?\s*에서\s*(.+?)\s*(?:은|는|을|를)?\s*(?:빼|지워|삭제)[가-힣]*\s*[.!~]*$/);
+  if (add) { const it = add[1].trim(), k = f ? f.k : 'common'; if ([...fishKit('common'), ...fishKit(k)].some(x => normT(x) === normT(it))) { asSay(`${jo(it, '은', '는')} 이미 낚시 준비물에 있어요.`); return true; } shSet('fishKit:common', [...fishKit('common'), it]); asSay(`낚시 준비물(공통)에 ${jo(it, '을', '를')} 넣었어요.`); return true; }
+  if (del) { const it = normT(del[1]); let hit = []; for (const k of Object.keys(FISH_KITS)) { const v = fishKit(k), left = v.filter(x => !normT(x).includes(it)); if (left.length < v.length) { hit.push(...v.filter(x => !left.includes(x))); shSet('fishKit:' + k, left); } } asSay(hit.length ? `낚시 준비물에서 ${jo([...new Set(hit)].join(', '), '을', '를')} 뺐어요.` : `낚시 준비물에 ${jo(del[1].trim(), '이', '가')} 없어요.`); return true; }
+  const kd = /방어|부시리|삼치|지깅|파핑/.test(t) ? 'jig' : /쭈꾸미|주꾸미|갑오징어/.test(t) ? 'squid' : /광어|우럭/.test(t) ? 'flat' : '';
+  if (boat && kd && /(야|이야|예요|이에요|낚시|배야|배)[.!]*$/.test(t) && !/[?？]/.test(text)) { shSet('fishBoat:' + boat, kd); asSay(`알겠어요. ${jo(boat, '은', '는')} ${jo(FISH_KITS[kd][0], '으로', '로')} 준비물을 챙길게요.`); return true; }
+  if (/준비물|챙길|챙겨|뭐가져|가져갈|장비|채비/.test(t)) { if (f) { asCtxSet({ day: f.date, title: f.title }); asSay(fishSay(f), fishHtml(f)); } else asSay(boat ? `석 달 안에는 ${boat} 일정이 없어요.` : '석 달 안에는 낚시 일정이 없어요. "낚시 준비물 고치기"로 목록은 보실 수 있어요.'); return true; }
+  if (!boat && /언제|다음|일정|며칠/.test(t) && !/넣어|추가|잡아|등록|취소|옮겨/.test(t)) { asSay(all.length ? `다음 낚시는 ${sayDay(f.date)} ${f.time ? sayHM(toMin(f.time)) + ' ' : ''}${jo(f.boat, '이에요', '예요')}.${all.length > 1 ? ` 석 달 안에 모두 ${all.length}번 있어요.` : ''}` : '석 달 안에는 낚시 일정이 없어요.', all.length ? `<ul class="aslist">${all.slice(0, 8).map(x => `<li><b>${esc(fmtShort(x.date))}</b><span>${esc(x.title)}</span></li>`).join('')}</ul>` : ''); return true; }
+  return false;
+}
 function tripItemsDlg() {
   $('dlgRoot').innerHTML = `<div class="scrim" data-act="closeDlg"></div><div class="dlg"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT">
     <h3 id="dlgT">${ic('plane')}출장 설정</h3>
@@ -11078,6 +11174,8 @@ document.addEventListener('click', async ev0 => {
       case 'asChip': asHandle(el.dataset.q); return;
       case 'tripRefresh': { const tr = tripsSoon(30).find(x => x.key === el.dataset.k); if (tr) tripShow(tr, true); else toast('그 출장 일정을 찾지 못했습니다.'); return; }
       case 'tripItemsEdit': tripItemsDlg(); return;
+      case 'fishEdit': fishDlg(); return;
+      case 'fishSave': { for (const x of document.querySelectorAll('[data-fish-kit]')) { const v = x.value.split('\n').map(y => y.trim()).filter(Boolean), k = x.dataset.fishKit; if (JSON.stringify(v) !== JSON.stringify(fishKit(k))) shSet('fishKit:' + k, v); } $('dlgRoot').innerHTML = ''; UI.dlg = null; toast('낚시 준비물을 저장했습니다.'); return; }
       case 'asPostpone': { const ret = el.dataset.ret; asHandle(`${fmtShort(el.dataset.d)} "${el.dataset.t}" 일정을 ${fmtShort(addDays(ret, 1))} 이후 비슷한 시간으로 옮겨 줘`); return; }
       case 'asOnline': { if (el.dataset.kind === 'g') setMark(el.dataset.id, { online: true }); else await patch('events', el.dataset.id, { online: true }); el.textContent = '온라인 참석으로 표시함'; el.disabled = true; return; }
       case 'gasSelfUpdate': {
@@ -12077,7 +12175,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
