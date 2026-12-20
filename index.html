@@ -952,7 +952,7 @@ label.inl{display:inline-flex;align-items:center;gap:.3rem;font-size:.85rem} lab
 .ipcell.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
 .rulelist{display:flex;flex-wrap:wrap;gap:.35rem}
 .rule{display:inline-flex;align-items:center;gap:.3rem;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:.1rem .2rem .1rem .55rem;font-size:.82rem}
-.gasbox{display:flex;flex-direction:column;gap:.4rem;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:.65rem .75rem}
+.gasbox,.gasbox *,.toast{overflow-wrap:anywhere}.gasbox{min-width:0}.gspaste{width:100%;border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem;font-size:.9rem}.gspaste ol{margin:.4rem 0 0;padding-left:1.3rem;display:flex;flex-direction:column;gap:.55rem}.gasbox{display:flex;flex-direction:column;gap:.4rem;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:.65rem .75rem}
 .gsrow.tpl{grid-template-columns:1.2rem 7rem minmax(0,1fr) auto;cursor:default}
 
 .mail{display:grid;grid-template-columns:4px minmax(0,1fr);gap:.75rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:.65rem .8rem .7rem 0;overflow:hidden;cursor:default}
@@ -4306,7 +4306,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phReopen', 'phMenu', 'gasUpNow', 'phTicket', 'phTicketGem', 'phAnalyze', 'phPick', 'phForget', 'tmStill', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phReopen', 'phMenu', 'gasUpNow', 'gsCopy', 'gsRecheck', 'phTicket', 'phTicketGem', 'phAnalyze', 'phPick', 'phForget', 'tmStill', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -11813,7 +11813,9 @@ document.addEventListener('click', async ev0 => {
       case 'fishSave': { for (const x of document.querySelectorAll('[data-fish-kit]')) { const v = x.value.split('\n').map(y => y.trim()).filter(Boolean), k = x.dataset.fishKit; if (JSON.stringify(v) !== JSON.stringify(fishKit(k))) shSet('fishKit:' + k, v); } $('dlgRoot').innerHTML = ''; UI.dlg = null; toast('낚시 준비물을 저장했습니다.'); return; }
       case 'asPostpone': { const ret = el.dataset.ret; asHandle(`${fmtShort(el.dataset.d)} "${el.dataset.t}" 일정을 ${fmtShort(addDays(ret, 1))} 이후 비슷한 시간으로 옮겨 줘`); return; }
       case 'asOnline': { if (el.dataset.kind === 'g') setMark(el.dataset.id, { online: true }); else await patch('events', el.dataset.id, { online: true }); el.textContent = '온라인 참석으로 표시함'; el.disabled = true; return; }
-      case 'gasUpNow': await gsUpdate(); return;
+      case 'gasUpNow': if (GS.paste) { if (UI.dlg !== 'settings') { UI.dlg = 'settings'; openSettings(); toast('설정 → 저장·구글의 Apps Script 상자에 순서가 있어요.', { ms: 6000 }); } return; } await gsUpdate(); return;
+      case 'gsCopy': await gsCopy(); return;
+      case 'gsRecheck': await gsRecheck(); return;
       case 'gasSelfUpdate': {
         // a new Code.gs (from Claude) → the Apps Script replaces its own code, keeps its key, and redeploys at the same address
         phClose(); document.querySelectorAll('.phmenu').forEach(e => e.remove());
@@ -12732,7 +12734,7 @@ async function pushAllG() {
 /* ---------- Apps Script 한 번에 업데이트 ----------
    The newest Code.gs sits next to this page (no key in it: KEY is CHANGE_ME, and the script keeps its own). The dashboard compares
    versions and, at one press, sends it to my Apps Script, which replaces and redeploys itself, then checks the new version answers. */
-const GS = { v: 0, code: '', busy: false };
+const GS = { v: 0, code: '', busy: false, paste: false }; try { GS.paste = localStorage.getItem('dashGsPaste') === '1'; } catch {}
 // the fingerprint of the Code.gs this page was published with: a file that was changed on its own is never sent to my Apps Script
 const GS_SHA = '4af2e0f57666de9692a4981b6257ad9aabecc07fe57e6d2d8907f093b14559d6';
 const gsHas = () => +((UI.ping && UI.ping.ok !== false && UI.ping.version) || 0);
@@ -12746,13 +12748,24 @@ async function gsLoad() {
   GS.code = c; GS.v = v; return v;
 }
 const gsBtn = () => `<button class="btn small primary" type="button" data-act="gasUpNow" ${GS.busy ? 'disabled' : ''}>${ic('refresh')}${GS.busy ? '업데이트하는 중…' : GS.v ? `버전 ${GS.v}로 업데이트` : 'Apps Script 업데이트'}</button>`;
-function gsBoxHtml() { return `${gsNew() || GS.busy ? gsBtn() : ''}<span class="count" role="status">${GS.msg ? esc(GS.msg) : gsNew() ? `지금 버전 ${gsHas()} · 새 버전이 있어요. 비밀 키와 주소는 그대로예요.` : gsHas() && GS.v ? `버전 ${gsHas()} · 최신이에요.` : '버전을 확인하는 중…'}</span>`; }
+function gsBoxHtml() { return `${(gsNew() && !GS.paste) || GS.busy ? gsBtn() : ''}<span class="count" role="status">${GS.msg ? esc(GS.msg) : GS.paste && gsNew() ? `지금 버전 ${gsHas()} · 구글이 자동 업데이트를 막고 있어서 한 번 붙여 넣어야 해요.` : gsNew() ? `지금 버전 ${gsHas()} · 새 버전이 있어요. 비밀 키와 주소는 그대로예요.` : gsHas() && GS.v ? `버전 ${gsHas()} · 최신이에요.` : '버전을 확인하는 중…'}</span>${GS.paste && gsNew() ? gsPaste() : ''}`; }
+// the way that always works: the new code with my own key already in it (put in on this device, from my settings) → paste, deploy
+const gsPaste = () => `<div class="gspaste"><b>직접 붙여 넣기 (PC가 편해요)</b><ol><li><button class="btn small primary" type="button" data-act="gsCopy">${ic('copy')}새 코드 복사</button> <span class="count">내 비밀 키까지 들어 있어요. 다른 데 붙여 넣지 마세요.</span></li><li><a class="btn small" target="_blank" rel="noopener" href="https://script.google.com/home">Apps Script 열기</a> <span class="count">대시보드 스크립트의 Code.gs를 엽니다.</span></li><li>안의 내용을 모두 지우고 붙여 넣은 뒤 저장(Ctrl+S)</li><li>오른쪽 위 <b>배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포</b><br><span class="count">"새 배포"가 아니라 "배포 관리"예요. 그래야 주소가 그대로예요.</span></li><li><button class="btn small" type="button" data-act="gsRecheck">${ic('refresh')}다 했어요, 확인</button></li></ol></div>`;
+async function gsCopy() {
+  try {
+    if (!GS.code) await gsLoad(); const key = String(S.settings.gasKey || ''); if (!key || /['\\\n]/.test(key)) return toast('비밀 키를 넣을 수 없어요. 설정의 비밀 키를 확인해 주세요.');
+    const code = GS.code.replace(/const KEY = 'CHANGE_ME';/, () => `const KEY = '${key}';`);
+    if (!code.includes(`const KEY = '${key}';`)) return toast('코드를 준비하지 못했어요.');
+    await navigator.clipboard.writeText(code); toast('새 코드를 복사했어요. Apps Script의 Code.gs에 붙여 넣으세요.', { ms: 6000 });
+  } catch (e) { toast('복사하지 못했어요. 단추를 한 번 더 눌러 주세요.' + (e && e.message ? ' (' + e.message + ')' : ''), { ms: 7000 }); }
+}
+async function gsRecheck() { GS.msg = '확인하는 중…'; gsDraw(); try { UI.ping = await gas({ action: 'ping' }); } catch {} GS.msg = ''; if (gsHas() >= GS.v && GS.v) { GS.paste = false; toast(`버전 ${gsHas()}로 바뀌었어요. 다 됐습니다.`, { ms: 6000 }); } else toast(`아직 버전 ${gsHas() || '?'}이에요. "배포 관리"에서 새 버전으로 배포했는지 봐 주세요.`, { ms: 8000 }); gsDraw(); try { renderStat(); } catch {} }
 function gsDraw() { document.querySelectorAll('[data-gsbox]').forEach(e => { e.innerHTML = gsBoxHtml(); }); }
 async function gsCheck(force) {
   if (!gasOn() || isOffline() || GS.busy) return;
   try { await gsLoad(); if (force || !gsHas()) UI.ping = await gas({ action: 'ping' }); } catch (e) { GS.msg = (e && e.message) || ''; }
   gsDraw(); if (!gsNew()) return;
-  if (!asSeen('gsNew:' + GS.v)) { asSeen('gsNew:' + GS.v, true); asNotify(`Apps Script 새 버전 ${GS.v}이 있어요. 단추를 한 번 누르시면 업데이트돼요.`, `<div class="row">${gsBtn()}</div>`, 'Apps Script'); }
+  if (!asSeen('gsNew:' + GS.v)) { asSeen('gsNew:' + GS.v, true); asNotify(`Apps Script 새 버전 ${GS.v}이 있어요. ${GS.paste ? '설정에서 순서대로 붙여 넣으시면 돼요.' : '단추를 한 번 누르시면 업데이트돼요.'}`, `<div class="row">${gsBtn()}</div>`, 'Apps Script'); }
 }
 async function gsUpdate() {
   if (GS.busy) return; if (!gasOn()) return toast('먼저 Apps Script를 연결해 주세요.'); GS.busy = true; GS.msg = '업데이트하는 중이에요. 1분쯤 걸려요…'; gsDraw(); toast(GS.msg, { ms: 6000 });
@@ -12762,7 +12775,10 @@ async function gsUpdate() {
     const r = await gasPost({ action: 'selfUpdate', code: GS.code }); if (r.deployed === false) return end(r.message || '코드는 바꿨지만 배포하지 못했어요. Apps Script의 배포 관리에서 새 버전으로 배포해 주세요.', false);
     for (let i = 0; i < 8; i++) { await new Promise(x => setTimeout(x, 2500)); try { UI.ping = await gas({ action: 'ping' }); } catch {} if (gsHas() >= GS.v) return end(`Apps Script를 버전 ${GS.v}로 업데이트했어요.`, true); }
     return end('보냈지만 아직 새 버전이 답하지 않아요. 1분 뒤 "연결 확인"을 눌러 주세요.', false);
-  } catch (e) { return end(e && e.code === 'action' ? '지금 Apps Script는 스스로 업데이트를 못 하는 버전이에요. 이번 한 번은 PC에서 직접 바꿔야 해요(버전 17부터 됩니다).' : '업데이트하지 못했어요. ' + ((e && e.message) || ''), false); }
+  } catch (e) {
+    // Google does not let the script's own (default) Cloud project use the Apps Script API: pasting is the way, not a wall of English
+    if (/Apps Script API|accessNotConfigured|has not been used|is disabled|usersettings/i.test((e && e.message) || '') || (e && e.code === 'action')) { GS.paste = true; try { localStorage.setItem('dashGsPaste', '1'); } catch {} GS.busy = false; GS.msg = ''; gsDraw(); toast('구글이 자동 업데이트를 막고 있어요. 화면의 순서대로 한 번 붙여 넣어 주세요.', { ms: 7000 }); return false; }
+    return end(e && e.code === 'action' ? '지금 Apps Script는 스스로 업데이트를 못 하는 버전이에요. 이번 한 번은 PC에서 직접 바꿔야 해요(버전 17부터 됩니다).' : '업데이트하지 못했어요. ' + ((e && e.message) || ''), false); }
 }
 setTimeout(() => gsCheck().catch(() => {}), 20000); setInterval(() => gsCheck(true).catch(() => {}), 12 * 3600000);
 function renderStat() {
