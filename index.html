@@ -7576,7 +7576,7 @@ AS.ctx = AS.ctx || {};
 const REF_RE = /그거|그걸|그것|그건|그날|그때|거기|그곳|아까|방금|위에서?|앞에서|그\s*(일정|회의|미팅|약속|출장|행사|건|일)|그리고|그럼|대신|말고|다시|이것|이거|저거/;
 function asCtxSet(o) { AS.ctx = { ...AS.ctx, ...o, at: Date.now() }; }
 function asHistory(n = 10) {
-  const v = AS.log.slice(0, -1).filter(m => m.text).slice(-n);
+  const v = AS.log.slice(0, -1).filter(m => m.text && !m.p).slice(-n);
   return v.map(m => `${m.who === 'me' ? '나' : '비서'}: ${String(m.text).replace(/\s+/g, ' ').slice(0, m.who === 'me' ? 200 : 320)}`).join('\n');
 }
 function asCtxLine() {
@@ -7620,6 +7620,84 @@ async function asCommand(text) {
     if (!acts.length) { if (!note) devNoteAdd(raw, 'unclear'); return asSay(note || '무엇을 해야 할지 알아듣지 못했습니다. 조금 다르게 말씀해 주세요. (이 말은 개발 메모에도 적어 두었습니다)'); }
     asSay((note ? note + ' ' : '') + (acts.length > 1 ? `${acts.length}건을 처리할까요?` : '이렇게 처리할까요?') + ' 확인하고 실행을 눌러 주세요.', asCard(acts, note));
   } catch (e) { AS.busy = false; if (!(e && e.code === 'cancelled')) devNoteAdd(`${raw} → ${(e && (e.code || e.message)) || '실패'}`, 'fail'); asSay(e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e)); }
+}
+/* ---------- 이장님이 알려 준 사실 기억하기 ----------
+   "내 차는 ○○야", "조교 이름은 ○○야", "나는 아침에 커피 마셔. 기억해" → kept one by one in the data file (asKV 'fact:…',
+   so both devices have them) and answered from there without Gemini. Passwords, 주민·카드·계좌·여권 번호 are never kept.
+   What was said about a fact is marked (p) and left out of what goes to Gemini and of the nightly learning record. */
+const FACT_NO = /비밀\s*번호|비번|패스워드|암호|주민\s*(등록)?\s*번호|외국인\s*등록|여권\s*번호|면허\s*번호|카드\s*번호|계좌|cvc|인증\s*번호|\bpin\b|핀\s*번호|(?<!\d)\d{6}\s*-\s*\d{7}(?!\d)|(?<!\d)\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{3,4}(?!\d)/i;
+const FACT_NOUN = /(학교|직장|회사|집|차|차\s*번호|생일|기념일|이름|성함|번호|전화|연락처|주소|이메일|메일\s*주소|조교|비서|조수|학과장|학장|총장|담당자|연구실|사무실|강의실|취미|별명|키|혈액형|단골|자리)$/;
+const factList = () => lst('asKV').filter(x => /^fact:/.test(x.k) && x.v).map(x => ({ k: x.k, ...x.v })).sort((a, b) => (a.at || 0) - (b.at || 0));
+const factSubj = s => normT(String(s || '').replace(/^(내|제|우리|저희|나의|저의)\s+/, '').replace(/\s*(이름|성함)$/, ''));
+function factPrivate() { for (let i = AS.log.length - 1; i >= 0; i--) if (AS.log[i].who === 'me') { AS.log[i].p = 1; break; } }
+function factSay(text, html) { factPrivate(); AS.log.push({ who: 'ai', text, html: html || '', at: Date.now(), p: 1 }); asRenderLog(); asLogSave(); asSpeakText(text); return true; }
+function factAdd(f) {
+  const old = factList().find(x => f.s ? x.s && factSubj(x.s) === factSubj(f.s) : normT(x.full) === normT(f.full));
+  shSet(old ? old.k : 'fact:' + Date.now().toString(36), { s: f.s || '', v: f.v || '', full: f.full, at: Date.now() }); return old;
+}
+function factDrop(k) {
+  // gone from the talk above as well, not only from the list
+  const f = factList().find(x => x.k === k), h = f && normT(f.v || f.full); if (h) { for (const m of AS.log) if (m.p && normT(m.text + m.html).includes(h)) { m.text = '(지운 기억)'; m.html = ''; } asRenderLog(); asLogSave(); }
+  lstQuiet('asKV', lst('asKV').filter(x => x.k !== k));
+}
+const factTell = f => f.s ? `${jo(f.s.replace(/^(내|제|나의|저의|우리|저희)\s+/, ''), '은', '는')} ${jo(f.v, '이에요', '예요')}.` : `"${f.full}"라고 하셨어요.`;
+// a sentence that tells something lasting about me; null when it is an event, a wish, a mood, a question …
+function factParse(text) {
+  let x = String(text).replace(/\s+/g, ' ').trim().replace(/[.!~]+$/, ''); let ex = false;
+  const cue = /\s*[.,!]?\s*(꼭\s*)?(기억해\s*(줘|둬|주세요|두세요)?|외워\s*(줘|둬)?|잊지\s*마(세요)?)$/, pre = /^(기억해\s*(줘|둬)?|외워\s*(줘|둬)?)\s*[:：,.]?\s+/;
+  if (cue.test(x)) { x = x.replace(cue, ''); ex = true; } else if (pre.test(x)) { x = x.replace(pre, ''); ex = true; }
+  x = x.replace(/[.!~,]+$/, '').trim();
+  if (!x) return ex ? { empty: 1 } : null;
+  if (/[?？]|(뭐|무엇|언제|어디|누구|얼마|어때|몇|무슨|어느|왜)(?![가-힣]*\s*(든|나\s))/.test(x) || /(지|니|냐|까|나요)$/.test(x)) return null;
+  if (/(사야|예약해야|예매해야|해야)\s*(해|돼|겠|하는데)?/.test(x)) return null;                          // a thing to do → 보관함
+  const dated = DAYWORD.test(x) && !/(생일|기념일)/.test(x) && !/마다|매주|매일|매달/.test(x);
+  if (dated) return null;
+  const m = x.match(/^((?:(내|제|우리|저희)\s+)?(.{1,24}?))(?:은|는)\s+(.{1,60}?)\s*(이야|야|이에요|예요|입니다|이다|임)?$/);
+  if (m && !/^(나|난|저|전|오늘|내일|모레|지금|이번|다음|그거|이거|저거|그건|여기|거기|그날|날씨)$/.test(m[3].trim())) {
+    const own = !!m[2] || /^내가\s/.test(m[3]), noun = FACT_NOUN.test(m[3].trim()), v = m[4].replace(/(이|라)?고$/, '').trim(), cop = !!m[5];
+    if (v && !/^(안|못)\s/.test(v) && !/(취소|연기|변경|휴강|완료|끝|아니)$/.test(v) && (ex || ((own || noun) && (cop || /\d/.test(v)))) && (cop || /\d/.test(v) || !/[다요어아해]$/.test(v))) {
+      // "학과회의는 3시야" is about the calendar, not about me
+      if (!ex && (/\d\s*시/.test(v) || (!own && !noun)) || (!own && evFind(m[3], todayStr(), addDays(todayStr(), 90)).length && !ex)) return null;
+      return { s: m[1].trim().replace(/^내가\s+/, ''), v, full: x };
+    }
+  }
+  if (ex) return { full: x };
+  // "나는 점심 먹고 산책해", "나 금요일마다 테니스 쳐": a habit or a liking — not a plan, a mood, or something that just happened
+  if (/^(나는|난|나|저는|전)\s+\S+\s*\S*/.test(x) && x.split(' ').length >= 3 && !/(지금|이제|방금|아까|오늘|곧|이따|오후에|오전에|좀)(\s|$)/.test(x) && !/(싶어|싶다|할게|갈게|올게|볼게|잘게|할래|갈래|[았었했왔갔됐]어|[았었했왔갔됐]다|중이야|피곤해|아파|배고파|졸려|바빠|힘들어|심심해|줘|주세요|모르겠어|같아|못\s*해|겠어|야\s*해|야\s*돼)$/.test(x) && /(좋아|싫어|좋아해|싫어해|즐겨|해|가|먹어|마셔|쳐|타|자|일어나|안\s*[가-힣]+)$/.test(x) && (/(좋아|싫어|즐겨)/.test(x) || /마다|매일|매주|항상|늘|보통|주로|아침|점심|저녁|고\s/.test(x))) return { full: x };
+  return null;
+}
+// words of a question that can be looked for in the facts
+function factToks(text) {
+  return String(text).replace(/[?？!.,~]/g, ' ').replace(/\S*(?:다|라|냐)고\s*(?:했|그랬|말했)[가-힣]*/g, w => ' ' + (/라고/.test(w) ? w.replace(/(?:이)?라고.*$/, '') : '') + ' ')
+    .split(/\s+/).map(w => w.replace(/(이었지|였지|이었더라|였더라|이더라|이야|이지|이에요|예요)$/, '')).map(w => w.length > 1 ? w.replace(/(에서|에는|으로|은|는|이|가|을|를|에|의)$/, '') : w)
+    .filter(w => w && !/^(내|나|제|저|우리|저희|내가|제가|뭐|뭐야|뭐지|뭐였|뭐더라|무엇|무슨|언제|언제야|어디|어디야|어디지|어느|누구|누구야|누구지|몇|얼마|알려줘|알려|말해줘|말해|줘|이름|성함|했지|그랬지|지|좀|기억|기억해|기억나|가|야)$/.test(w));
+}
+function factFind(text) {
+  const ts = factToks(text); if (!ts.length) return null;
+  const raw = normT(text), hits = factList().map(f => { const h = normT(f.full); return { f, ok: ts.every(w => h.includes(normT(w))), n: f.s ? ts.filter(w => normT(f.s).includes(normT(w))).length : 0, rest: f.s ? Math.max(0, factSubj(f.s).length - normT(ts.join('')).length) : 5, like: /좋|싫/.test(raw) && /좋|싫/.test(h) ? 1 : 0 }; }).filter(x => x.ok);
+  return hits.length ? hits.sort((a, b) => b.like - a.like || b.n - a.n || a.rest - b.rest || (b.f.at || 0) - (a.f.at || 0))[0].f : null;
+}
+function factHandle(text, t) {
+  if (/^(기억한거|기억하는거|기억하고있는거|기억목록|기억보여|내가(말한|알려준)거|나에대해|지금까지나에대해|나에관해)/.test(t) && !/(지워|잊어)/.test(t)) { factPrivate(); aboutMe(); return true; }
+  // "내 차 잊어줘", "조교 이름 기억 지워" — one at a time
+  if (/(잊어(줘|버려|도돼)?|기억(에서)?(지워|삭제)(줘|해줘|해)?)$/.test(t.replace(/[.!~]+$/, ''))) {
+    const q = text.replace(/\s*(은|는|을|를)?\s*(잊어|기억)[\s\S]*$/, '').trim(), f = q && !/^(다|전부|모두|싹|그거|이거)$/.test(q) ? factFind(q) : null;
+    if (f) { factDrop(f.k); return factSay(`알겠어요. ${f.s || '그'} 기억은 지웠어요.`); }
+    if (!factList().length) return false;
+    factPrivate(); aboutMe(); return true;
+  }
+  const said = !/[?？]\s*$/.test(text), f = said && !(AS.pendingQ && !/기억해|외워/.test(t)) ? factParse(text) : null;
+  if (f && f.empty) return asSay('무엇을 기억해 둘까요? "내 차는 ○○야, 기억해"처럼 말씀해 주세요.'), true;
+  if (f) {
+    if (FACT_NO.test(f.full)) { const me = [...AS.log].reverse().find(m => m.who === 'me'); if (me) me.text = '(번호는 가렸어요)'; }
+    if (FACT_NO.test(f.full)) return factSay('비밀번호나 주민·카드·계좌·여권 번호 같은 건 안전을 위해 적어 두지 않을게요.');
+    const old = factAdd(f);
+    return factSay(old && f.s && normT(old.v) !== normT(f.v) ? `알겠어요. ${f.s} 기억을 "${old.v}"에서 "${f.v}"로 바꿨어요.` : `${pick('factOk', ['네, 기억해 둘게요.', '알겠어요, 기억할게요.', '기억했어요.'])} ${factTell(f)}`);
+  }
+  if (/(했지|그랬지|였지|였더라|이더라|뭐지|뭐야|뭐더라|누구야|누구지|누구였지|언제야|언제지|어디야|어디지|몇번|알려줘|말해줘|기억해\?|기억나\?)[?？.]*$/.test(t)) {
+    const h = factFind(text); if (h && (h.s || /(했지|그랬지|기억)/.test(t)) && !(!/(내|우리|제)\s|고\s*했지|였지/.test(text) && evFind(kwOf(text), todayStr(), addDays(todayStr(), 90)).length)) return factSay(factTell(h));
+  }
+  return false;
 }
 const TEACH_RE = /^\s*틀렸/;
 function teachAdd(q, ai, ans) {
@@ -7675,6 +7753,7 @@ async function asHandle(text) {
   if (AS.pendingQ && AS.pendingQ.teach && Date.now() - AS.pendingQ.at < 15 * 60000) { const q = AS.pendingQ; AS.pendingQ = null; if (!/[?？]\s*$|(몇|뭐|언제|어디|어떻게|누구|왜)[가-힣]{0,6}$|(알려|보여|찾아|해)\s*(줘|줄래|주세요)\s*[.!]*$/.test(text.trim())) return teachAdd(q.q, q.ai, text); }
   // the same question as one I taught (until Claude's nightly fix makes it general)
   { const tq = teachFind(t); if (tq) return asSay(`지난번에 이렇게 알려 주셨어요. ${tq}`); }
+  try { if (factHandle(text, t)) return; } catch (e) { console.warn('fact', e); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
   if (/^(제미나이|gemini|재미나이|AI)(가|는|이)?(왜|자꾸|계속)?(안돼|안되|안됨|실패|상태|이상해|문제)/i.test(t) || /^(제미나이|gemini|재미나이)상태/i.test(t)) return asSay(aiDiag());
   if (/^(뉴스|속보)(언론사|사이트|출처|소스)/.test(t) || /^(언론사|뉴스사이트)(목록|보여|고르|선택|설정)/.test(t)) { newsSrcOpen(); return asSay('뉴스·속보를 가져오는 언론사 목록을 열었어요. 빼고 싶은 곳의 체크를 끄세요.'); }
@@ -7685,15 +7764,15 @@ async function asHandle(text) {
   { const m = text.match(/^\s*(?:요구\s*사항|요청\s*사항|요청|건의|개선\s*(?:사항|요청)?|기능\s*요청)\s*(?:추가|등록)?\s*[:：,]\s*(.+)$/s); if (m && m[1].trim().length > 3) { devNoteAdd(m[1].trim(), 'request'); return asSay(pick('reqOk', ['요구사항으로 적어 뒀어요. 내일 새벽 점검 때 Claude가 모아서 반영할게요.', '알겠어요. 요구사항 목록에 넣었어요. 내일 새벽 점검 때 반영돼요.', '적어 뒀어요. Claude가 내일 새벽 점검에서 보고 고칠 거예요.']) + ` (쌓인 요구사항 ${lst('devNotes').filter(x => x.kind === 'request' && !x.sent).length}개)`); } }
   if (/^(보낼묶음|한계보고|클로드에게|claude에게|개선요청|못한것|못한거)/i.test(t)) return gapReport();
   if (/^(제미나이|gemini|재미나이)(기록|로그|질문)|^(ai|AI)기록/i.test(t)) return aiLogShow();
-  if (/^(루틴|내루틴|루틴보기|루틴관리|루틴목록)$/.test(t)) return rtShow();
+  if (/^(내)?루틴(보기|관리|목록)?(좀)?(뭐야|뭐지|뭐있어|뭐있지|보여줘|알려줘)?[?？.]*$/.test(t)) return rtShow();
   if (/^(여기|여긴|이곳|지금여기)(가|는|이)?(우리)?집/.test(t)) return placeHere('home');
   if (/^(여기|여긴|이곳|지금여기)(가|는|이)?(학교|연구실|학과)/.test(t)) return placeHere('school');
   if (/^(나에대해|내정보|아는것|성향)/.test(t)) return aboutMe();
   if (alarmLocal(text, t)) return;
   if (AS.lastBl && /^(했어|했어요|했습니다|샀어|샀어요|예약했어|예매했어|끝냈어|다했어)/.test(t)) { const id = AS.lastBl; AS.lastBl = null; if (id.startsWith('t:')) patch('tasks', id.slice(2), { done: true }); else blSet(id, { done: nowISO() }); return asSay(pick('blDoneSay2', ['잘하셨어요! 보관함에서 지웠어요.', '하나 끝! 지워 둘게요.', '수고하셨어요. 정리했어요.', '좋아요, 완료로 표시했어요.', '역시요. 지웠습니다.'])); }
   if (/^(보관함|언젠가할|할일보관|미룬일|해야할것)/.test(t)) return blShow();
-  if (/^(살것|사야할것|장보기|구입목록|쇼핑목록)/.test(t)) return blShow('buy');
-  if (/^(예약할것|예약목록|예매할것)/.test(t)) return blShow('book');
+  if (/^(살것|살거(?=뭐|있|알려|보여|$)|사야할것|사야할거|장보기|구입목록|쇼핑목록)/.test(t)) return blShow('buy');
+  if (/^(예약할것|예약할거|예매할거|예약목록|예매할것)/.test(t)) return blShow('book');
   { const b = blParse(text); if (b && (!act || /보관함|사야|예약해야|예매해야|언젠가/.test(t)) && !/(일정|회의|미팅|약속)(을|를)?(추가|넣어|잡아|등록)/.test(t)) { const o = blAdd(b, 'me'); if (o) AS.lastAdd = { id: o.id, t: o.t, at: Date.now() }; return asSay(blSayAdded(o)); } }
   { const m = text.match(/^\s*루틴\s*(추가)?\s*[:：]?\s*(.+)$/) || (() => { const m2 = text.match(/^(.+?)\s*(을|를)?\s*루틴\s*(으로)?\s*(추가|등록|넣어|만들어|잡아)[가-힣]*\s*[.!~]*$/); return m2 ? [m2[0], '', m2[1]] : null; })(); if (m && /\d/.test(m[2])) { const r = rtFromText(m[2]); if (r && routineAdd(r, 'me')) return asSay(`${rtDays(r.days)} ${rtTime(r)} ${r.t}${r.place ? ` (${r.place})` : ''}, 루틴으로 기억해 둘게요.${r.remind ? (r.travel.school || r.travel.home ? ' 출발할 때 알려 드릴게요.' : ' 가는 데 얼마나 걸리는지 알려 주시면 출발 시각에 맞춰 말씀드릴게요. 루틴 목록에서 고칠 수 있어요.') : ''}`); } }
   if (AS.pendingQ && Date.now() - (AS.pendingQ.at || Date.now()) > 15 * 60000) AS.pendingQ = null;
@@ -7710,6 +7789,8 @@ async function asHandle(text) {
     if (g) { const k = 'gnote:' + g; if (!asGNote.k || asGNote.k !== k || Date.now() - asGNote.at > 600000) { asGNote.k = k; asGNote.at = Date.now(); asSay(g); } }
   }
   try { if (await asLocal(text, t, act)) return; } catch (e) { console.warn('asLocal', e); devNoteAdd(`${text} → ${e && e.message}`, 'error'); }
+  // asked about something I was never told: say so, instead of a guess from Gemini
+  if (!act && /^(내|제|우리|저희)\s|(라|다)고\s*했지/.test(text) && !/루틴|일정|스케줄|할일|보관함|메일|약속|회의|비행|숙소|출장/.test(t) && !routines().some(x => t.includes(normT(x.t))) && /(했지|였지|였더라|뭐지|뭐야|뭐더라|누구지|누구야|언제야|어디지|어디야)[?？.]*$/.test(t)) return factSay('그건 아직 알려 주신 적이 없어요. "내 ○○는 ○○야"처럼 말씀해 주시면 기억해 둘게요.');
   if (/^(요구사항|요구사항목록|요구사항보기|요청목록)$/.test(t)) return reqShow();
   if (/^(개발메모|메모보기|메모목록|개발요청)$/.test(t)) return devNotesShow();
   if (/^(배운규칙|규칙|학습규칙|자동처리규칙|배운것)/.test(t)) return rulesShow();
@@ -10518,7 +10599,7 @@ function rtFromText(txt) {
    I pick a calendar for it — each device leaves one all-day event a week ("비서 학습기록 · PC") whose description
    holds the week in short: what I said to 비서모드, what it could not handle, what went to Gemini. */
 function learnDigest() {
-  const since = Math.max(Date.now() - 7 * 86400000, learnLastAt()), mine = AS.log.filter(m => m.who === 'me' && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 60));
+  const since = Math.max(Date.now() - 7 * 86400000, learnLastAt()), mine = AS.log.filter(m => m.who === 'me' && !m.p && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 60));
   const uniq = [...new Set(mine)], gaps = lst('devNotes').filter(x => Date.parse(x.last || x.at) > since);
   const ai = lst('aiLog').filter(r => Date.parse(r.at) > since), byK = {}; for (const r of ai) byK[r.kind] = (byK[r.kind] || 0) + 1;
   // what I said that the assistant had to send to Gemini — the main thing to learn from
@@ -10797,9 +10878,9 @@ async function asAnswer(v) {
   asSay(note || phrase('askOk'));
 }
 function aboutMe() {
-  const r = routines(), p = lst('prefs').filter(x => !/^(sug|free):/.test(x.k));
-  if (!r.length && !p.length) { asSay('아직 여쭤본 게 많지 않아요. 하나 여쭤볼게요.'); return setTimeout(() => asMaybeAsk(true), 400); }
-  asSay(`제가 알고 있는 건 루틴 ${r.length}개, 성향 ${p.length}가지예요. 틀린 건 지워 주세요.`, `<div class="trip">${r.length ? `<div class="trsec"><b>루틴 (달력에는 없지만 그 시간은 비워 둠)</b><ul class="aslist">${r.map(x => `<li><b>${esc(x.days.length === 7 ? '매일' : x.days.map(d => DAYS_KO[d]).join('·'))}</b><span>${fromMin(x.s)}${x.e < 1440 ? '~' + fromMin(x.e) : ' 이후'} ${esc(x.t)} <button class="btn small" type="button" data-act="routineDel" data-id="${x.id}">지우기</button></span></li>`).join('')}</ul></div>` : ''}${p.length ? `<div class="trsec"><b>성향</b><ul class="aslist">${p.map(x => `<li><span>${esc(x.q.replace(/\?.*$/, '?'))} → <b>${esc(x.a)}</b> <button class="btn small" type="button" data-act="prefDel" data-k="${esc(x.k)}">지우기</button></span></li>`).join('')}</ul></div>` : ''}<div class="count">"루틴 추가: 화·목 저녁 7시 운동"처럼 말씀하시면 바로 기억해요.</div></div>`, false);
+  const r = routines(), p = lst('prefs').filter(x => !/^(sug|free):/.test(x.k)), fs = factList();
+  if (!r.length && !p.length && !fs.length) { asSay('아직 여쭤본 게 많지 않아요. 하나 여쭤볼게요.'); return setTimeout(() => asMaybeAsk(true), 400); }
+  factSay(`제가 알고 있는 건 ${fs.length ? `알려 주신 것 ${fs.length}개, ` : ''}루틴 ${r.length}개, 성향 ${p.length}가지예요. 틀린 건 지워 주세요.`, `<div class="trip">${fs.length ? `<div class="trsec"><b>알려 주신 것</b><ul class="aslist">${fs.map(x => `<li><span>${esc(x.full)} <button class="btn small" type="button" data-act="factDel" data-k="${esc(x.k)}">지우기</button></span></li>`).join('')}</ul></div>` : ''}${r.length ? `<div class="trsec"><b>루틴 (달력에는 없지만 그 시간은 비워 둠)</b><ul class="aslist">${r.map(x => `<li><b>${esc(x.days.length === 7 ? '매일' : x.days.map(d => DAYS_KO[d]).join('·'))}</b><span>${fromMin(x.s)}${x.e < 1440 ? '~' + fromMin(x.e) : ' 이후'} ${esc(x.t)} <button class="btn small" type="button" data-act="routineDel" data-id="${x.id}">지우기</button></span></li>`).join('')}</ul></div>` : ''}${p.length ? `<div class="trsec"><b>성향</b><ul class="aslist">${p.map(x => `<li><span>${esc(x.q.replace(/\?.*$/, '?'))} → <b>${esc(x.a)}</b> <button class="btn small" type="button" data-act="prefDel" data-k="${esc(x.k)}">지우기</button></span></li>`).join('')}</ul></div>` : ''}<div class="count">"루틴 추가: 화·목 저녁 7시 운동"처럼 말씀하시면 바로 기억해요.</div></div>`, false);
 }
 // routines as busy time (so free-time and suggestions leave them alone)
 function routinesOn(day) { const dow = parse(day).getDay(); return routines().filter(r => (r.days || []).includes(dow) && !(r.off || []).includes(day)).map(r => ({ s: r.s, e: Math.min(r.e, 1440), label: r.t, src: 'routine' })); }
@@ -11386,6 +11467,7 @@ document.addEventListener('click', async ev0 => {
       case 'devNoteClear': { lstSet('devNotes', []); const box = el.closest('.trip'); if (box) box.innerHTML = '<div class="count">개발 메모를 모두 지웠습니다.</div>'; return; }
       case 'asAnswer': { const box = el.closest('.row'); if (box) box.remove(); AS.log.forEach(m => { if (m.html && m.html.includes('data-act="asAnswer"')) m.html = ''; }); if (el.dataset.v) { AS.log.push({ who: 'me', text: el.dataset.v, at: Date.now() }); asRenderLog(); } await asAnswer(el.dataset.v); return; }
       case 'routineDel': lstSet('routines', routines().filter(x => x.id !== el.dataset.id)); { const li = el.closest('li'); if (li) li.remove(); } return;
+      case 'factDel': factDrop(el.dataset.k); { const li = el.closest('li'); if (li) li.remove(); } return;
       case 'prefDel': lstSet('prefs', lst('prefs').filter(x => x.k !== el.dataset.k)); { const li = el.closest('li'); if (li) li.remove(); } return;
       case 'tripCard': { const tr = tripsSoon(60, 14).find(x => x.key === el.dataset.k); if (tr) tripShow(tr); return; }
       case 'asCopy': { const tx = el.parentElement && el.parentElement.querySelector('textarea'); if (!tx) return; try { await navigator.clipboard.writeText(tx.value); toast('복사했습니다.'); } catch { tx.select(); document.execCommand('copy'); toast('복사했습니다.'); } return; }
