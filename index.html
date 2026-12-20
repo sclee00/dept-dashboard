@@ -4306,7 +4306,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phReopen', 'phMenu', 'gasUpNow', 'gsCopy', 'gsRecheck', 'phTicket', 'phTicketGem', 'phAnalyze', 'phPick', 'phForget', 'tmStill', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phReopen', 'phMenu', 'phPaste', 'gasUpNow', 'gsCopy', 'gsRecheck', 'phTicket', 'phTicketGem', 'phAnalyze', 'phPick', 'phPaste', 'phForget', 'tmStill', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -7838,7 +7838,7 @@ function phOffer(files) {
   phClose(); const pd = PHM.pend = { files, at: Date.now(), ask: true, guess: '' };
   if (PHM.name) return phSave(PHM.name);
   factSay('사진을 받았어요. 어떻게 할까요? 무슨 사진인지 적어서 저장하시거나(암호화, Gemini에 안 보냄) 다른 처리를 고르세요. 고르시기 전에는 어디에도 보내지 않아요.', '<div class="row"><button class="btn" type="button" data-act="phReopen">사진 창 열기</button></div>');
-  phGuess(files).catch(() => '').then(g => { pd.guess = g; pd.looked = true; phGuessShow(pd); });
+  phGuess(files).catch(() => '').then(g => { pd.guess = g || (pd.paste || files.every(f => /^화면캡처 /.test(f.name)) ? '화면 캡처' : ''); pd.looked = true; phGuessShow(pd); });
   phNew(); return true;
 }
 function phGuessShow(pd) {
@@ -7850,7 +7850,7 @@ function phNew(note) {
   const box = document.createElement('div'); box.className = 'lnview phnew'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '받은 사진'); box._urls = pd.files.map(f => URL.createObjectURL(f));
   box.innerHTML = `<div class="lncard"><div class="lnhead"><b>📷 받은 사진${pd.files.length > 1 ? ` ${pd.files.length}장` : ''}</b><span class="count"></span><button class="btn small" type="button" data-ph-x>닫기</button></div>
     <div class="phprev">${box._urls.map(u => `<img src="${u}" alt="받은 사진">`).join('')}</div>
-    <div class="phguess count" aria-live="polite"></div>
+    <div class="phguess count" aria-live="polite"></div>${pd.files.length < 4 ? '<div class="count">Ctrl+V로 화면 캡처를 더 붙여 넣을 수 있어요.</div>' : ''}
     <label class="count" for="phName">무슨 사진인지 적어 주세요. 나중에 이 글로 찾아요.</label>
     <textarea class="lnin" id="phName" rows="2" maxlength="200" placeholder="예) 연구실 복합기 설정 화면">${esc(pd.text || '')}</textarea><div class="phlock"></div><div class="count warnline" id="phNewMsg" role="status">${esc(typeof note === 'string' ? note : '')}</div>
     <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-ph-save>${ic('lock')}저장 (Gemini에 안 보냄)</button><button class="btn" type="button" data-act="phTicket">🎫 탑승권 읽기 (기기 안에서)</button><button class="btn" type="button" data-act="phAnalyze">분석 (Gemini로 보냄)</button><button class="btn" type="button" data-act="phDropPend">그만두기</button></div></div>`;
@@ -7946,7 +7946,7 @@ function phMenu() {
   document.querySelectorAll('.phmenu').forEach(e => e.remove());
   const box = document.createElement('div'); box.className = 'lnview phmenu'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '사진 관리');
   box.innerHTML = `<div class="lncard"><div class="lnhead"><b>🖼 사진 관리</b><span class="count">암호화해서 구글 드라이브에 넣어 둔 사진이에요. Gemini에는 보내지 않아요.</span><button class="btn small" type="button" data-pm-x>닫기</button></div>
-    <div class="phwait"></div><div class="row"><input class="field" type="search" id="phFind" placeholder="적은 글이나 날짜(12/20)로 찾기" aria-label="사진 찾기" style="flex:1;min-width:9rem"><button class="btn primary" type="button" data-act="phPick">📷 사진 넣기</button></div><div class="phitems"></div></div>`;
+    <div class="phwait"></div><div class="row"><input class="field" type="search" id="phFind" placeholder="적은 글이나 날짜(12/20)로 찾기" aria-label="사진 찾기" style="flex:1;min-width:9rem"><button class="btn primary" type="button" data-act="phPick">📷 사진 넣기</button><button class="btn" type="button" data-act="phPaste">📋 캡처 붙여넣기</button></div><div class="count">화면 캡처는 이 창에서 Ctrl+V로 붙여 넣어도 저장할 수 있어요.</div><div class="phitems"></div></div>`;
   box.querySelector('#phFind').addEventListener('input', () => phMenuDraw());
   box.addEventListener('click', async e => {
     if (e.target.closest('[data-pm-x]') || e.target === box) return box.remove();
@@ -9056,6 +9056,34 @@ async function ticketLocal(files) {
 }
 /* 사진 고르기: the file box must sit in the page — iPhone/iPad Safari drops one that does not while the picture is being
    chosen, and then nothing happens ("사진을 골라도 아무 반응이 없어"). The files are copied before the box is cleared. */
+// a screen capture pasted (Ctrl+V) in the photo windows, or anywhere I am not typing: the same as choosing a picture file to save.
+// The clipboard gives a nameless "image.png"; it becomes "화면캡처 2026-12-21 14-05.png" (the window's 추측 falls back to "화면 캡처").
+function phPasteFiles(list) {
+  const d = new Date(), p2 = n => String(n).padStart(2, '0'), stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}-${p2(d.getMinutes())}`;
+  return [...list].filter(f => /^image\//.test(f.type)).map((f, i, a) => new File([f], `화면캡처 ${stamp}${a.length > 1 ? ' ' + (i + 1) : ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type, lastModified: d.getTime() }));
+}
+function phPasteIn(files) {
+  if (!files.length) return false;
+  const pd = PHM.pend, open = document.querySelector('.phnew');
+  // the photo window is open: add to the pictures waiting there (up to 4)
+  if (pd && open) { pd.files = [...pd.files, ...files].slice(0, 4); pd.paste = true; phNew(`붙여 넣은 화면 캡처를 더했어요 (${pd.files.length}장).`); return true; }
+  document.querySelectorAll('.phmenu').forEach(e => e.remove());
+  phOffer(files); if (PHM.pend) PHM.pend.paste = true; return true;
+}
+document.addEventListener('paste', e => {
+  if (e.defaultPrevented || LOCKED) return; const fs = phPasteFiles((e.clipboardData && e.clipboardData.files) || []); if (!fs.length) return;
+  const t = e.target, inPh = t && t.closest && t.closest('.phnew, .phmenu'), typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''));
+  if (!inPh && !document.querySelector('.phnew, .phmenu') && typing) return;
+  e.preventDefault(); phPasteIn(fs);
+});
+// 📋 button (iPhone·iPad have no Ctrl+V): read an image from the clipboard where the browser allows it
+async function phPasteBtn() {
+  try { const items = await navigator.clipboard.read(), out = [];
+    for (const it of items) { const ty = it.types.find(x => /^image\//.test(x)); if (ty) out.push(new File([await it.getType(ty)], 'image', { type: ty })); }
+    const fs = phPasteFiles(out); if (fs.length) return phPasteIn(fs);
+    toast('클립보드에 그림이 없어요. 화면을 캡처한 뒤 다시 눌러 주세요.');
+  } catch { toast('이 브라우저에서는 단추로 붙여 넣을 수 없어요. PC에서는 Ctrl+V, 아이폰에서는 "사진 넣기"로 골라 주세요.', { ms: 6000 }); }
+}
 function pickImages(cb) {
   let inp = $('imgPick'); if (inp) inp.remove();
   inp = document.createElement('input'); inp.type = 'file'; inp.id = 'imgPick'; inp.accept = 'image/*'; inp.multiple = true; inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true');
@@ -11929,6 +11957,7 @@ document.addEventListener('click', async ev0 => {
       case 'phTicket': case 'phTicketGem': { const f = PHM.pend && PHM.pend.files; PHM.pend = null; phClose(); if (!f) { asSay('사진을 다시 보내 주세요.'); return; } try { await ticketFromFiles(f, act === 'phTicketGem' ? 'gem' : true); } catch (e) { asSay('탑승권을 읽지 못했어요. ' + ((e && e.message) || '')); } return; }
       case 'phAnalyze': await phAnalyze(''); return;
       case 'phPick': { pickImages(fs => photoIn(fs)); return; }
+      case 'phPaste': { phPasteBtn(); return; }
       case 'phForget': try { localStorage.removeItem('dashPhotoKeys'); } catch {} PHM.keys = {}; PHM.until = 0; toast('이 기기에 저장한 사진 암호를 지웠습니다.'); el.remove(); return;
       case 'factDel': factDrop(el.dataset.k); { const li = el.closest('li'); if (li) li.remove(); } return;
       case 'prefDel': lstSet('prefs', lst('prefs').filter(x => x.k !== el.dataset.k)); { const li = el.closest('li'); if (li) li.remove(); } return;
