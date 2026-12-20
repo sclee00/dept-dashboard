@@ -3279,7 +3279,7 @@ async function encTurnOn() {
 function encSettingsHtml() {
   return `<div class="bsec"><b>${ic('lock')} 데이터 암호화 (구글 드라이브)</b>
     <span class="count">${ENC.key ? '켜짐 · 드라이브에는 암호화된 데이터만 저장됩니다 (AES-256).' : '꺼짐 · 드라이브 파일을 열면 내용이 그대로 보입니다.'}</span>
-    <div class="row" style="flex-wrap:wrap;gap:.4rem">${ENC.key ? `<button class="btn small" type="button" data-act="encOffAsk">암호화 끄기</button><button class="btn small" type="button" data-act="encForgetHere">이 기기에서 암호 지우기</button>` : `<button class="btn small primary" type="button" data-act="encOnAsk">${ic('lock')}암호화 켜기</button>`}</div></div>`;
+    <div class="row" style="flex-wrap:wrap;gap:.4rem">${ENC.key ? `<button class="btn small" type="button" data-act="encOffAsk">암호화 끄기</button><button class="btn small" type="button" data-act="encForgetHere">이 기기에서 암호 지우기</button>${Object.keys(phSaved()).length ? `<button class="btn small" type="button" data-act="phForget">저장한 사진 암호 지우기</button>` : ''}` : `<button class="btn small primary" type="button" data-act="encOnAsk">${ic('lock')}암호화 켜기</button>`}</div></div>`;
 }
 function encOnDlg() {
   $('dlgRoot').innerHTML = `<div class="scrim" data-act="closeDlg"></div><div class="dlg"><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -4306,7 +4306,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phAnalyze', 'phPick', 'phForget', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -6352,6 +6352,7 @@ function applyLock() {
 function lockNow() {
   if (!lockOn()) return;
   LOCKED = true; try { sessionStorage.removeItem('dashUnlocked'); } catch {}
+  try { PHM.keys = {}; PHM.until = 0; document.querySelectorAll('.phview').forEach(e => e.remove()); } catch {}
   document.body.classList.add('locked');
   const app = document.querySelector('.app'); if (app) app.inert = true;
   const ls = $('lockScreen'); ls.hidden = false; $('lockMsg').textContent = ''; $('lockPw').value = '';
@@ -7699,6 +7700,140 @@ function factHandle(text, t) {
   }
   return false;
 }
+/* ---------- 사진 기억하기 (암호화해서 구글 드라이브에) ----------
+   Each photo is encrypted on this device with the data key (AES-GCM 256) and only then sent to Drive, one file each
+   (photos/<id>.json = { enc, salt, iter, iv, ct }); the data file keeps just the name. Opening one asks for the 데이터 암호;
+   "이 기기에 암호 저장" keeps the derived key (never the passphrase) here so it is not asked again.
+   Nothing of it goes to Gemini or the learning record. */
+const PHM = { pend: null, name: '', want: '', keys: {}, until: 0 };
+const phList = () => lst('asKV').filter(x => /^photo:/.test(x.k) && x.v).map(x => ({ id: x.k.slice(6), ...x.v })).sort((a, b) => a.at - b.at);
+const phSaved = () => { try { return JSON.parse(localStorage.getItem('dashPhotoKeys') || '{}') || {}; } catch { return {}; } };
+const phTell = e => e && e.code === 'action' ? 'Apps Script가 예전 버전이라 사진을 저장할 수 없어요. 설정에서 새 Code.gs(버전 21)로 업데이트해 주세요.' : ((e && e.message) || '구글 드라이브에 연결하지 못했어요.');
+async function phShrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 2200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.88, d = c.toDataURL('image/jpeg', q); while (d.length > 2000000 && q > 0.5) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function phSeal(id, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(id) }, ENC.key, new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({ app: 'dept-dashboard', enc: 'dd-photo-1', salt: ENC.salt, iter: ENC_ITER, iv: b64e(iv), ct: b64e(ct) });
+}
+async function phUnseal(id, box, key) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(box.iv), additionalData: new TextEncoder().encode(id) }, key, b64d(box.ct)))); }
+async function phSave(name) {
+  const pd = PHM.pend; name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (!pd || !name) return true;
+  await encReady;
+  if (!ENC.key) return factSay('사진은 암호화해서만 저장해요. 먼저 데이터 암호화를 켜 주세요. 켜신 뒤 다시 "기억해"라고 하시면 돼요.', `<div class="row"><button class="btn primary" type="button" data-act="encOnAsk">${ic('lock')}암호화 켜기</button></div>`);
+  if (!gasOn()) return factSay('구글 드라이브 연결(Apps Script)이 있어야 사진을 저장할 수 있어요.');
+  const names = new Set(phList().map(x => normT(x.name))), base = name; for (let i = 2; names.has(normT(name)); i++) name = `${base} ${i}`;
+  let imgs; try { imgs = []; for (const f of pd.files) imgs.push(await phShrink(f)); } catch { return factSay('사진을 열지 못했어요. JPG나 PNG로 다시 보내 주세요.'); }
+  const id = 'ph' + Date.now().toString(36) + b64e(crypto.getRandomValues(new Uint8Array(6))).replace(/[^a-z0-9]/gi, '').toLowerCase();
+  try { const data = await phSeal(id, { imgs }); await gasPost({ action: 'photoPut', id, data }); await kvSet('photo:' + id, data); }
+  catch (e) { return factSay('사진을 저장하지 못했어요. ' + phTell(e)); }
+  shSet('photo:' + id, { name, n: imgs.length, at: Date.now() }); PHM.pend = null; PHM.name = ''; PHM.want = '';
+  return factSay(`${name} 사진${imgs.length > 1 ? ` ${imgs.length}장` : ''}을 암호화해서 구글 드라이브에 넣었어요. "${name} 보여줘"라고 하시면 열어 드릴게요.`, `<div class="row"><button class="btn small" type="button" data-act="phShow" data-id="${id}">보기</button></div>`);
+}
+// a photo has come (not a boarding pass): keep it, or read it as a ticket — never sent anywhere before I choose
+function phOffer(files) {
+  PHM.pend = { files, at: Date.now(), ask: false };
+  if (PHM.name) return phSave(PHM.name);
+  if (PHM.want === 'save') { PHM.want = ''; PHM.pend.ask = true; return factSay('어떤 이름으로 저장할까요? 예: "명함"'); }
+  return factSay('이 사진을 어떻게 할까요? 저장은 암호화해서 드라이브에만 넣고 Gemini에는 보내지 않아요. 분석은 사진을 Gemini로 보내요. 고르시기 전에는 어디에도 보내지 않아요.', `<div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="phKeepAsk">${ic('lock')}저장 (Gemini에 안 보냄)</button><button class="btn" type="button" data-act="phAnalyze">분석 (Gemini로 보냄)</button><button class="btn" type="button" data-act="phDropPend">그만두기</button></div>`);
+}
+const phKeepAsk = () => { if (!PHM.pend) return factSay('사진을 다시 보내 주세요.'); PHM.pend.ask = true; return factSay('어떤 이름으로 저장할까요? 예: "명함"'); };
+// 분석: the only way a photo goes to Gemini, and only after I choose it; nothing is stored
+async function phAnalyze(what) {
+  const f = PHM.pend && PHM.pend.files; PHM.pend = null; PHM.name = ''; PHM.want = ''; if (!f) return factSay('분석할 사진을 다시 보내 주세요.');
+  if (/탑승권|항공권|티켓|비행기/.test(what || '')) return ticketFromFiles(f, true);
+  if (!(aiWeb() || hostGemOn() || hostWebOn() || aiAuto())) return factSay('이 기기에는 Gemini가 연결돼 있지 않아서 분석할 수 없어요. 사진은 보내지 않았어요.');
+  factSay('사진을 Gemini로 보내 분석할게요.');
+  try { const images = await imagesFrom(f.map(x => ({ file: x, name: x.name }))); if (!images.length) return factSay('사진을 열지 못했어요. JPG나 PNG로 다시 보내 주세요.');
+    const a = await aiRun(`이 사진에 무엇이 있는지 한국어로 짧게 정리해 줘. 글자·날짜·금액·연락처처럼 쓸모 있는 정보는 빠짐없이 적고, 안 보이는 것은 지어내지 마. 마크다운 없이.${what ? ' 내가 궁금한 것: ' + what : ''}`, { title: '사진 분석', images, ask: '[사진]', noMemo: true });
+    return factSay(String(a || '').trim().slice(0, 1500) || '답을 받지 못했어요.');
+  } catch (e) { return factSay(e && e.code === 'cancelled' ? '취소했어요.' : '사진을 분석하지 못했어요. ' + ((e && e.message) || '')); }
+}
+async function phBox(id) { const c = await kvGet('photo:' + id); if (c) return JSON.parse(c); const j = await gasPost({ action: 'photoGet', id }); await kvSet('photo:' + id, j.data); return JSON.parse(j.data); }
+async function phShow(id) {
+  const x = phList().find(y => y.id === id); if (!x) return factSay('그 사진은 지워졌어요.');
+  let box; try { box = await phBox(id); } catch (e) { return factSay('사진을 가져오지 못했어요. ' + phTell(e)); }
+  if (Date.now() > PHM.until) PHM.keys = {};
+  const raw = phSaved()[box.salt]; let key = PHM.keys[box.salt];
+  if (!key && raw) try { key = await crypto.subtle.importKey('raw', b64d(raw), 'AES-GCM', true, ['decrypt']); } catch {}
+  if (key) try { return phView(x, await phUnseal(id, box, key), box.salt, key); } catch {}
+  phAsk(x, box); return true;
+}
+function phAsk(x, box) {
+  $('dlgRoot').innerHTML = `<div class="scrim" data-act="closeDlg"></div><div class="dlg" style="z-index:70"><form class="dlgbox" id="phForm" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h3 id="dlgT">${ic('lock')}${esc(x.name)} 사진 열기</h3>
+    <span class="count">데이터 암호를 넣어 주세요.${box.salt !== ENC.salt ? ' 이 사진을 저장할 때 쓰던 예전 데이터 암호예요.' : ''}</span>
+    <input type="text" autocomplete="username" value="dashboard" hidden>
+    <input type="password" id="phPass" class="field" autocomplete="current-password" style="width:100%;margin-top:.6rem" placeholder="데이터 암호">
+    <label class="chk" style="margin-top:.5rem"><input type="checkbox" id="phKeep"> 이 기기에 암호 저장 (다음부터 묻지 않음)</label>
+    <div id="phMsg" class="count warnline"></div>
+    <div class="row" style="justify-content:flex-end;gap:.4rem;margin-top:.5rem"><button class="btn" type="button" data-act="closeDlg">취소</button><button class="btn primary" type="submit">열기</button></div></form></div>`;
+  UI.dlg = 'phAsk'; setTimeout(() => { const i = $('phPass'); if (i) i.focus(); }, 50);
+  $('phForm').addEventListener('submit', async e => {
+    e.preventDefault(); const pass = $('phPass').value, keep = $('phKeep').checked; if (!pass) return; $('phMsg').textContent = '여는 중…';
+    let key, obj; try { key = await encDerive(pass, box.salt, box.iter); obj = await phUnseal(x.id, box, key); } catch { if ($('phMsg')) $('phMsg').textContent = '암호가 맞지 않습니다.'; return; }
+    if (!$('phForm')) return;
+    if (keep) try { localStorage.setItem('dashPhotoKeys', JSON.stringify({ ...phSaved(), [box.salt]: b64e(await crypto.subtle.exportKey('raw', key)) })); } catch {}
+    $('dlgRoot').innerHTML = ''; UI.dlg = null; phView(x, obj, box.salt, key);
+  });
+}
+function phView(x, obj, salt, key) {
+  if (LOCKED) return true;
+  PHM.keys[salt] = key; PHM.until = Date.now() + 5 * 60000;
+  document.querySelectorAll('.phview').forEach(e => e.remove());
+  const box = document.createElement('div'); box.className = 'tkview phview'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', x.name + ' 사진');
+  box.innerHTML = `<div class="tkhead"><b>${esc(x.name)}</b><button class="btn small" type="button" data-tk-close>닫기</button></div>`;
+  for (const u of obj.imgs || []) if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) { const i = document.createElement('img'); i.src = u; i.alt = x.name; box.appendChild(i); }
+  box.addEventListener('click', e => { if (e.target.closest('[data-tk-close]') || e.target === box) box.remove(); });
+  document.body.appendChild(box); return true;
+}
+async function phDel(id) {
+  const x = phList().find(y => y.id === id); if (!x) return factSay('그 사진은 이미 지워졌어요.');
+  try { await gasPost({ action: 'photoDel', id }); } catch (e) { return factSay('사진을 지우지 못했어요. ' + phTell(e)); }
+  await kvSet('photo:' + id, null); lstQuiet('asKV', lst('asKV').filter(y => y.k !== 'photo:' + id));
+  return factSay(`${x.name} 사진을 지웠어요. 암호화된 파일은 구글 드라이브 휴지통에 30일 동안 남아요.`);
+}
+function phListSay(head) {
+  const v = phList(); if (!v.length) return factSay('아직 기억한 사진이 없어요. 📷로 사진을 보내고 "명함으로 기억해"처럼 말씀해 주세요.');
+  return factSay(head || `기억한 사진은 ${v.length}개예요. ${v.slice(0, 6).map(x => x.name).join(', ')}.`, `<ul class="aslist">${v.map(x => `<li><span>${esc(x.name)}${x.n > 1 ? ` (${x.n}장)` : ''} <button class="btn small" type="button" data-act="phShow" data-id="${x.id}">보기</button> <button class="btn small" type="button" data-act="phDelAsk" data-id="${x.id}">지우기</button></span></li>`).join('')}</ul>`);
+}
+const phDelAsk = x => factSay(`${x.name} 사진을 지울까요?`, `<div class="row"><button class="btn small" type="button" data-act="phDel" data-id="${x.id}">지우기</button></div>`);
+async function phHandle(text, t) {
+  if (PHM.pend && Date.now() - PHM.pend.at > 10 * 60000) PHM.pend = null;
+  const bare = t.replace(/[.!?~？]+$/, '');
+  if (/^(사진)?암호(저장)?(지워|삭제|해제|풀어|취소|잊어)(줘)?$|^사진암호.*(지워|해제|잊어)/.test(bare)) { try { localStorage.removeItem('dashPhotoKeys'); } catch {} PHM.keys = {}; PHM.until = 0; return factSay('이 기기에 저장한 사진 암호를 지웠어요. 다음부터는 사진을 열 때 암호를 여쭐게요.'); }
+  if (/^(기억한|저장한|기억하는|보관한)?사진(들)?(목록|보여줘|보여|뭐있어|뭐있지|뭐뭐있어)$|^(기억한|저장한|보관한)사진(들)?$/.test(bare)) return phListSay();
+  // naming the photo just sent: "명함으로 기억해", "명함이야", "명함"
+  const nameOf = x => x.replace(/[.!~?？]+$/, '').replace(/^\s*(기억해\s*(줘|둬)?|이거|이건|이것은|이\s*사진은?|저장해\s*(줘|둬)?)\s*[:：,.]?\s*/, '').replace(/[\s.,]*(사진)?(이라고|라고|으로|로|을|를)?\s*(기억해|저장해|보관해|넣어)\s*(줘|둬|주세요)?$/, '').replace(/\s*사진\s*$/, '').replace(/(이에요|예요|입니다|이야)$/, m => m === '이야' ? '' : '').replace(/([가-힣])야$/, '$1').trim();
+  if (PHM.pend) {
+    const cue = /(기억해|저장해|보관해)(줘|둬|주세요)?$/.test(bare), nm = nameOf(text);
+    if (/^(아니야?|됐어|그만|취소|안해|필요없어)/.test(bare)) { PHM.pend = null; return factSay('네, 사진은 저장하지도 보내지도 않았어요.'); }
+    if (/(분석|읽어|정리)(해)?(줘|봐|줄래)?$/.test(bare)) return phAnalyze(text.replace(/(분석|읽어|정리)[\s\S]*$/, '').replace(/(이거|이\s*사진|사진)(을|를)?|(으로|로)\s*$/g, '').trim());
+    if (/^(저장|기억|저장만|보관)$/.test(bare)) return phKeepAsk();
+    if (cue && !nm) { PHM.pend.ask = true; return factSay('어떤 이름으로 기억할까요? 예: "명함"'); }
+    if (cue || (PHM.pend.ask && nm && nm.length <= 20 && !/[?？]|(보여|알려|언제|어디|뭐|몇|일정|날씨|브리핑|취소|옮겨|추가|넣어)/.test(text))) { PHM.pend.ask = false; return phSave(nm); }
+  } else if (/사진(을|도)?(기억|저장|보관)해/.test(bare)) {
+    PHM.name = nameOf(text); PHM.want = 'save'; return factSay(`${PHM.name ? PHM.name + ' ' : ''}사진을 보내 주세요. 암호화해서 넣어 둘게요.`, '<div class="row"><button class="btn primary" type="button" data-act="phPick">📷 사진 고르기</button></div>');
+  }
+  // a kept photo is never sent for analysis
+  if (/분석/.test(bare) && phList().some(x => bare.includes(normT(x.name)))) return factSay('저장한 사진은 Gemini로 보내지 않아요. 분석하시려면 📷로 그 사진을 다시 보내고 "분석"을 골라 주세요.');
+  const show = /(보여|띄워|열어|꺼내|볼래|보자)/.test(bare), del = /사진/.test(bare) && /(지워|삭제|잊어)/.test(bare);
+  if (show || del) {
+    const q = normT(bare.replace(/(사진|좀|다시|크게)|(을|를)?(보여|띄워|열어|꺼내|볼래|보자|지워|삭제|잊어).*$/g, '')), v = phList();
+    const hit = q ? v.filter(x => normT(x.name) === q) : [], near = hit.length ? hit : q.length >= 2 ? v.filter(x => normT(x.name).includes(q) || (normT(x.name).length >= 2 && q.includes(normT(x.name)) && /사진/.test(bare))) : [];
+    if (near.length === 1) return del ? phDelAsk(near[0]) : (factPrivate(), phShow(near[0].id));
+    if (near.length > 1) return phListSay(`${near.map(x => x.name).join(', ')} 중 어느 것일까요?`);
+    if (q && /사진/.test(bare) && !/뉴스|날씨|탑승권|티켓|항공권/.test(q)) return v.length ? phListSay('그 이름으로 기억한 사진은 없어요. 지금 있는 사진이에요.') : phListSay();
+  }
+  return false;
+}
 const TEACH_RE = /^\s*틀렸/;
 function teachAdd(q, ai, ans) {
   devNoteAdd(`물음: ${String(q).replace(/\s+/g, ' ').slice(0, 200)} → 원하는 답: ${String(ans).replace(/\s+/g, ' ').slice(0, 300)}`, 'teach', ai ? '비서가 한 말: ' + String(ai).replace(/\s+/g, ' ').slice(0, 300) : '');
@@ -7753,6 +7888,7 @@ async function asHandle(text) {
   if (AS.pendingQ && AS.pendingQ.teach && Date.now() - AS.pendingQ.at < 15 * 60000) { const q = AS.pendingQ; AS.pendingQ = null; if (!/[?？]\s*$|(몇|뭐|언제|어디|어떻게|누구|왜)[가-힣]{0,6}$|(알려|보여|찾아|해)\s*(줘|줄래|주세요)\s*[.!]*$/.test(text.trim())) return teachAdd(q.q, q.ai, text); }
   // the same question as one I taught (until Claude's nightly fix makes it general)
   { const tq = teachFind(t); if (tq) return asSay(`지난번에 이렇게 알려 주셨어요. ${tq}`); }
+  try { if (await phHandle(text, t)) return; } catch (e) { console.warn('photo', e); }
   try { if (factHandle(text, t)) return; } catch (e) { console.warn('fact', e); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
   if (/^(제미나이|gemini|재미나이|AI)(가|는|이)?(왜|자꾸|계속)?(안돼|안되|안됨|실패|상태|이상해|문제)/i.test(t) || /^(제미나이|gemini|재미나이)상태/i.test(t)) return asSay(aiDiag());
@@ -8646,14 +8782,16 @@ async function ticketLocal(files) {
   for (const f of best.flights) if (!f.dep) { const w = fwList().find(x => x.no === f.no && x.date === f.date); if (w && w.time) f.dep = w.time; }
   return best;
 }
-async function ticketFromFiles(files) {
+async function ticketFromFiles(files, asTicket) {
   const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || '')).slice(0, 4); if (!imgs.length) return false;
-  asSay('사진을 받았어요. 항공권인지 읽어 볼게요.');
+  if (!asTicket && (PHM.name || PHM.want === 'save')) return phOffer(imgs);
+  if (!asTicket) asSay('사진을 받았어요. 항공권인지 이 기기에서 먼저 볼게요.');
   const images = await imagesFrom(imgs.map(f => ({ file: f, name: f.name })));
   if (!images.length) return asSay(/heic|heif/i.test(imgs.map(f => f.type + f.name).join(' ')) ? '아이폰 사진 형식(HEIC)이라 이 기기에서 열지 못했어요. 아이폰에서 바로 올리거나, 스크린숏(PNG)으로 보내 주세요.' : '사진을 열지 못했어요. JPG나 PNG로 다시 보내 주세요.'), true;
   let j = null, raw = null;
   try { j = await ticketLocal(imgs); } catch {}
   if (j) glog(`탑승권을 Gemini 없이 읽음(${j.src})`);
+  if (!j && !asTicket) return phOffer(imgs);
   if (!j) {
     const canAi = aiWeb() || hostGemOn() || hostWebOn() || aiAuto();
     if (!canAi) return asSay('탑승권 바코드를 찾지 못했어요. 항공사 앱의 모바일 탑승권 화면을 캡처하거나, 종이 탑승권이면 바코드가 크고 또렷하게 나오게 찍어서 다시 보내 주세요.'), true;
@@ -9188,7 +9326,7 @@ function renderAssist() {
       <div class="aschips">${(tmOn() ? tmChips() : [['오늘 브리핑', '오늘 브리핑'], ['내일 일정', '내일 일정 알려 줘'], ['이번 주', '이번 주 일정'], ['빈 시간', '이번 주 빈 시간'], ['지금 챙길 것', '지금 챙길 것 제안해 줘'], ['다음 주', '다음 주 브리핑'], ['뉴스', '뉴스'], ['주간 정리', '주간 정리'], ['출장 준비', '출장 준비 알려 줘'], ['루틴', '루틴'], ['나에 대해', '나에 대해'], ['보관함', '보관함'], ['살 것', '살 것'], ['배운 규칙', '배운 규칙'], ['Gemini 기록', '제미나이 기록'], ['브리핑 배우기', '브리핑 방식 배워'], ['개발 메모', '개발 메모'], ['업무모드로', '업무모드'], ['도움말', '도움말']]).map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <form class="asin" id="asForm" autocomplete="off">
         <button class="asmic ${AS.listening ? 'on' : ''}" type="button" data-act="asMic" title="${SR ? '말하기' : '이 화면에서는 음성 인식이 안 됩니다'}" aria-label="말하기">${ic('mic')}</button>
-        <button class="asmic" type="button" data-act="asPhoto" title="사진 보내기 (탑승권·항공권)" aria-label="사진 보내기">📷</button>
+        <button class="asmic" type="button" data-act="asPhoto" title="사진 보내기 (탑승권 · 기억할 사진)" aria-label="사진 보내기">📷</button>
         <textarea id="asIn" rows="1" placeholder="${AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해')}" aria-label="비서에게 말하기"></textarea>
         <button class="btn primary" type="submit" aria-label="보내기">${ic('send')}</button>
       </form>
@@ -11467,6 +11605,14 @@ document.addEventListener('click', async ev0 => {
       case 'devNoteClear': { lstSet('devNotes', []); const box = el.closest('.trip'); if (box) box.innerHTML = '<div class="count">개발 메모를 모두 지웠습니다.</div>'; return; }
       case 'asAnswer': { const box = el.closest('.row'); if (box) box.remove(); AS.log.forEach(m => { if (m.html && m.html.includes('data-act="asAnswer"')) m.html = ''; }); if (el.dataset.v) { AS.log.push({ who: 'me', text: el.dataset.v, at: Date.now() }); asRenderLog(); } await asAnswer(el.dataset.v); return; }
       case 'routineDel': lstSet('routines', routines().filter(x => x.id !== el.dataset.id)); { const li = el.closest('li'); if (li) li.remove(); } return;
+      case 'phShow': await phShow(el.dataset.id); return;
+      case 'phDelAsk': { const x = phList().find(y => y.id === el.dataset.id); if (x) phDelAsk(x); return; }
+      case 'phDel': await phDel(el.dataset.id); return;
+      case 'phDropPend': PHM.pend = null; PHM.name = ''; PHM.want = ''; asSay('네, 사진은 저장하지도 보내지도 않았어요.'); return;
+      case 'phKeepAsk': phKeepAsk(); return;
+      case 'phAnalyze': await phAnalyze(''); return;
+      case 'phPick': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => { if (inp.files && inp.files.length) ticketFromFiles(inp.files); }; inp.click(); return; }
+      case 'phForget': try { localStorage.removeItem('dashPhotoKeys'); } catch {} PHM.keys = {}; PHM.until = 0; toast('이 기기에 저장한 사진 암호를 지웠습니다.'); el.remove(); return;
       case 'factDel': factDrop(el.dataset.k); { const li = el.closest('li'); if (li) li.remove(); } return;
       case 'prefDel': lstSet('prefs', lst('prefs').filter(x => x.k !== el.dataset.k)); { const li = el.closest('li'); if (li) li.remove(); } return;
       case 'tripCard': { const tr = tripsSoon(60, 14).find(x => x.key === el.dataset.k); if (tr) tripShow(tr); return; }
@@ -12405,7 +12551,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { PHM, phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
