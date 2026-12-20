@@ -1468,6 +1468,7 @@ Object.assign(IP, {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.4 19.4 4 22"/><path d="m17.6 19.4 2.4 2.6"/>',
   bed: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/><circle cx="6.5" cy="11.5" r="1.6"/>',
   plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
   train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/>',
@@ -1551,7 +1552,7 @@ const ICON_GROUP = {
   개인: 'kc-개인',
   interview: 'kc-회의', hire: 'kc-회의', users: 'kc-회의', chat: 'kc-회의', 회의: 'kc-회의', video: 'kc-회의', phone: 'kc-회의',
   lecture: 'kc-학사', mic: 'kc-학사', paper: 'kc-학사', exam: 'kc-학사', grade: 'kc-학사', 학사: 'kc-학사', door: 'kc-학사', book: 'kc-학사', flask: 'kc-학사', medal: 'kc-학사',
-  plane: 'kc-행사', bed: 'kc-행사', train: 'kc-행사', car: 'kc-행사', 행사: 'kc-행사',
+  plane: 'kc-행사', alarm: 'kc-마감', bed: 'kc-행사', train: 'kc-행사', car: 'kc-행사', 행사: 'kc-행사',
   hospital: 'kc-p', cake: 'kc-p', food: 'kc-p', sun: 'kc-p', home: 'kc-p', sword: 'kc-p', dumbbell: 'kc-p', fish: 'kc-p',
   won: 'kc-adm', pen: 'kc-adm', shield: 'kc-adm', doc: 'kc-adm', gavel: 'kc-adm', vote: 'kc-adm', server: 'kc-adm',
   마감: 'kc-마감'
@@ -1564,7 +1565,7 @@ function iconFor(text, fallback) {
   for (const [re, k] of ICON_RULES) if (re.test(t)) return k;
   return fallback;
 }
-const ICON_LEGEND = [['개인', '개인 일정'], ['interview', '면접'], ['hire', '채용'], ['회의', '회의'], ['gavel', '위원회'], ['video', '온라인'], ['lecture', '강의'], ['mic', '학회·세미나'], ['paper', '논문·심사'], ['exam', '시험'], ['grade', '성적'], ['학사', '졸업·학위'], ['door', '입시'], ['medal', '장학·시상'], ['users', '학생'], ['chat', '상담'], ['book', '교육'], ['flask', '연구'], ['doc', '제출·보고'], ['pen', '결재'], ['won', '예산·정산'], ['shield', '보험·세금'], ['server', '전산'], ['vote', '선거'], ['plane', '출장'], ['bed', '숙박'], ['train', '기차'], ['car', '차량'], ['hospital', '병원'], ['food', '식사'], ['cake', '축하'], ['sun', '휴가'], ['home', '가족'], ['sword', '검도'], ['dumbbell', '운동'], ['fish', '낚시'], ['phone', '전화'], ['행사', '행사'], ['마감', '마감'], ['할일', '할 일'], ['reply', '답장 기한'], ['lock', '불가 시간']];
+const ICON_LEGEND = [['alarm', '알람 (아이폰)'], ['개인', '개인 일정'], ['interview', '면접'], ['hire', '채용'], ['회의', '회의'], ['gavel', '위원회'], ['video', '온라인'], ['lecture', '강의'], ['mic', '학회·세미나'], ['paper', '논문·심사'], ['exam', '시험'], ['grade', '성적'], ['학사', '졸업·학위'], ['door', '입시'], ['medal', '장학·시상'], ['users', '학생'], ['chat', '상담'], ['book', '교육'], ['flask', '연구'], ['doc', '제출·보고'], ['pen', '결재'], ['won', '예산·정산'], ['shield', '보험·세금'], ['server', '전산'], ['vote', '선거'], ['plane', '출장'], ['bed', '숙박'], ['train', '기차'], ['car', '차량'], ['hospital', '병원'], ['food', '식사'], ['cake', '축하'], ['sun', '휴가'], ['home', '가족'], ['sword', '검도'], ['dumbbell', '운동'], ['fish', '낚시'], ['phone', '전화'], ['행사', '행사'], ['마감', '마감'], ['할일', '할 일'], ['reply', '답장 기한'], ['lock', '불가 시간']];
 
 /* ---------- event importance: 중요 / 일반 ---------- */
 const IMP_HIGH = /면접|채용|임용|공개\s*발표|위원회|심의|평의원|이사회|총장|학장|교무처|기획처|본부|감사|평가|인증|공청회|교수회의|학과회의|마감|제출|심사|예산|입시|학위|디펜스|defense|발표|출장|병원|진료|수술|장례|조문|결혼식|시험|성적|감독|입학식|졸업식|deadline/i;
@@ -1619,7 +1620,7 @@ function openIconPick(kind, id) {
   const words = titleWords(title);
   const hg = w => /[가-힣]/.test(w) ? 1 : 0;
   const sug = words.slice().sort((a, b) => hg(b) - hg(a) || b.length - a.length)[0] || '';
-  UI.ipick = { kind, id, title, sel: cur || auto, auto, scope: sug ? 'rule' : 'one', word: sug, words };
+  UI.ipick = { kind, id, title, sel: cur || auto, auto, prev: cur || auto, scope: sug ? 'rule' : 'one', word: sug, words };
   UI.dlg = 'ipick'; renderIconPick();
 }
 function renderIconPick() {
@@ -1644,6 +1645,7 @@ function renderIconPick() {
 async function iconPickSave() {
   const p = UI.ipick; if (!p) return;
   const inp = $('ipWordIn'); if (inp) p.word = inp.value.trim();
+  try { alarmIconChange(p, p.sel); } catch {}
   if (p.scope === 'rule' && !p.word) { toast('기억할 단어를 넣어 주세요.'); return; }
   let viaRule = false;
   if (p.scope === 'rule') {
@@ -1665,6 +1667,7 @@ async function setItemIcon(kind, id, icon) {
 }
 async function iconPickAuto() {
   const p = UI.ipick; if (!p) return;
+  try { alarmIconChange(p, p.auto === 'alarm' ? 'alarm' : ''); } catch {}
   await setItemIcon(p.kind, p.id, '');
   $('dlgRoot').innerHTML = ''; UI.dlg = null; UI.ipick = null;
   toast('자동 아이콘으로 되돌렸습니다.');
@@ -9714,19 +9717,64 @@ document.addEventListener('change', e => {
    (shortcuts://run-shortcut?name=…&input=text&text=04:00); the shortcut makes the real alarm in the Clock app.
    The Clock alarm has a time but no date, so an alarm more than 24 hours away is kept here and the button comes the evening before. */
 const ALARM_SC = '비서 알람';
-const alarmUrl = hm => `shortcuts://run-shortcut?name=${encodeURIComponent(ALARM_SC)}&input=text&text=${encodeURIComponent(hm)}`;
+// input: "07:30" or "07:30|라벨" (make) · "삭제|라벨" (delete the alarm with that label; iOS 17+)
+const alarmUrl = (hm, label) => `shortcuts://run-shortcut?name=${encodeURIComponent(ALARM_SC)}&input=text&text=${encodeURIComponent(label ? `${hm}|${label}` : hm)}`;
+const alarmDelUrl = label => `shortcuts://run-shortcut?name=${encodeURIComponent(ALARM_SC)}&input=text&text=${encodeURIComponent('삭제|' + label)}`;
+/* ⏰ 알람 아이콘: an item given the alarm icon gets an iPhone alarm (its start minus "알람은 ○분 전", default 30);
+   taking the icon off deletes that alarm. Alarms more than 24 h away are made when they come within 24 h (a button, since
+   the Clock alarm has no date). What was made is kept in the shared list alarmsSet {key, label, at}. */
+const alarmLead = () => { const v = +S.settings.alarmLead; return Number.isFinite(v) && v >= 0 && v <= 600 ? v : 30; };
+function alarmItem(kind, id) {
+  let date = '', time = '', title = '';
+  if (kind === 'e') { const e = S.events.find(x => x.id === id); if (!e) return null; date = e.date; time = e.time || ''; title = stripSt(e.title); }
+  else if (kind === 't') { const t = S.tasks.find(x => x.id === id); if (!t || !t.due) return null; date = t.due; time = '09:00'; title = stripSt(t.title); }
+  else if (kind === 'g') { const g = G.events.find(x => gKey(x) === id); if (!g) return null; date = g.date; time = g.allDay ? '' : fromMin(g.s); title = stripSt(g.title); }
+  else return null;
+  if (!date) return null;
+  const start = parse(date).getTime() + (time ? toMin(time) : 8 * 60) * 60000, at = time ? start - alarmLead() * 60000 : start;
+  return { key: `${kind}:${id}`, at, title, label: `⏰ ${title.replace(/[|]/g, ' ').slice(0, 20)} ${+date.slice(5, 7)}/${+date.slice(8)}` };
+}
+function alarmIconChange(p, to) {
+  const kind = p.kind === 'e' || p.kind === 't' ? p.kind : p.kind === 'b' || p.kind === 'w' ? '' : 'g'; if (!kind || p.scope === 'rule') return;
+  const key = `${kind}:${p.id}`, set = shGet('alarmsSet') || [], had = set.find(x => x.key === key);
+  if (to === 'alarm' && p.prev !== 'alarm') {
+    const a = alarmItem(kind, p.id); if (!a) return;
+    if (a.at <= Date.now()) return toast('이미 지난 시각이라 알람은 맞추지 않았어요.');
+    if (a.at - Date.now() > 24 * 3600000 - 60000) { toast(`⏰ 알람 표시를 했어요. ${alarmSayAt(a.at)} 알람은 하루 전부터 맞출 수 있어서, 그때 버튼으로 알려 드릴게요.`, { ms: 7000 }); return; }
+    shSet('alarmsSet', [...set.filter(x => x.key !== key), { key, label: a.label, at: a.at }].slice(-60));
+    location.href = alarmUrl(fromMin(alarmMin(a.at)), a.label);
+  } else if (to !== 'alarm' && p.prev === 'alarm') {
+    if (had) { shSet('alarmsSet', set.filter(x => x.key !== key)); if (had.at > Date.now()) location.href = alarmDelUrl(had.label); }
+  }
+}
+// items with the alarm icon coming within 24 h that have no alarm yet → one tap each (any hour, once per item)
+function alarmIconTick() {
+  const now = Date.now(), set = shGet('alarmsSet') || [], due = [];
+  const cand = [...S.events.filter(e => iconOfEvent(e) === 'alarm' && !offE(e)).map(e => ['e', e.id]), ...S.tasks.filter(t => !t.done && t.due && t.icon === 'alarm').map(t => ['t', t.id]), ...(G.events || []).filter(g => !offG(g) && iconOfG(g) === 'alarm').map(g => ['g', gKey(g)])];
+  for (const [k, id] of cand) { const a = alarmItem(k, id); if (!a || a.at <= now || a.at - now > 24 * 3600000 - 60000 || set.some(x => x.key === a.key && x.at === a.at) || asSeen('alarmAsk:' + a.key + ':' + a.at)) continue; due.push(a); }
+  if (!due.length) return;
+  due.forEach(a => asSeen('alarmAsk:' + a.key + ':' + a.at, true));
+  asNotify(`⏰ 알람 표시한 일정이에요. ${due.map(a => `${a.title} → ${alarmSayAt(a.at)}`).join(', ')}. 눌러서 맞추세요.`, alarmRow(...due.map((a, i) => `<a class="btn${i ? '' : ' primary'}" href="${esc(alarmUrl(fromMin(alarmMin(a.at)), a.label))}" data-alarm-set="${esc(a.key)}|${a.at}|${esc(a.label)}">⏰ ${esc(sayHM(alarmMin(a.at)))} ${esc(a.title.slice(0, 14))}</a>`)), '알람');
+}
+document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('[data-alarm-del]'); if (d) shSet('alarmsSet', (shGet('alarmsSet') || []).filter(x => x.key !== d.dataset.alarmDel)); }, true);
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-alarm-set]'); if (!a) return; const [key, at, ...l] = a.dataset.alarmSet.split('|'); const set = shGet('alarmsSet') || []; shSet('alarmsSet', [...set.filter(x => x.key !== key), { key, at: +at, label: l.join('|') }].slice(-60)); }, true);
+setInterval(() => { try { alarmIconTick(); } catch {} }, 5 * 60000); setTimeout(() => { try { alarmIconTick(); } catch {} }, 20000);
 const alarmBtn = (m, lab, sub) => { m = ((m % 1440) + 1440) % 1440; return `<a class="btn${sub ? '' : ' primary'}" href="${esc(alarmUrl(fromMin(m)))}">⏰ ${esc(lab || sayHM(m) + ' 알람 맞추기')}</a>`; };
 const alarmNote = () => devName() === '아이폰' ? '' : `<div class="count">${devName() === '아이패드' ? '여기서 누르면 아이패드에 맞춰져요. 아이폰에 맞추려면 ' : ''}아이폰에서 대시보드를 열고 이 버튼을 누르세요.</div>`;
 const alarmRow = (...b) => `<div class="row">${b.join('')}<button class="btn small" type="button" data-act="asChip" data-q="알람 설정 방법">처음이면 설정 방법</button></div>${alarmNote()}`;
 function alarmHelp() {
-  const n = new Date(Date.now() + 3 * 60000), m = n.getHours() * 60 + n.getMinutes();
-  asSay(`아이폰에 "${ALARM_SC}" 단축어를 한 번만 만들어 두시면 돼요. 아래 순서대로 하신 뒤 시험 버튼을 눌러 보세요.`, `<ul class="aslist">
-    <li><b>1</b><span>아이폰에서 <strong>단축어</strong> 앱을 열고 오른쪽 위 <strong>+</strong>를 누릅니다.</span></li>
-    <li><b>2</b><span>"입력에서 날짜 가져오기"를 찾아 넣고, 입력 칸을 <strong>단축어 입력</strong>으로 고릅니다.</span></li>
-    <li><b>3</b><span>그 아래에 "알람 생성"을 찾아 넣고, 시간 칸을 길게 눌러 위의 <strong>날짜</strong>로 고릅니다. 반복은 하지 않습니다.</span></li>
-    <li><b>4</b><span>맨 위 이름을 <strong>${esc(ALARM_SC)}</strong>으로 바꿉니다. 띄어쓰기까지 똑같아야 해요.</span></li>
-    <li><b>5</b><span>아래 시험 버튼을 누르고 <strong>시계</strong> 앱에 알람이 생겼는지 봅니다.</span></li></ul>
-    <div class="row">${alarmBtn(m, `시험: ${sayHM(m)} 알람`)}</div>${alarmNote()}<div class="count">동작 이름은 iOS 버전에 따라 조금 다를 수 있어요.</div>`);
+  const n = new Date(Date.now() + 3 * 60000), m = n.getHours() * 60 + n.getMinutes(), lab = '⏰ 시험';
+  asSay(`아이폰에 "${ALARM_SC}" 단축어를 한 번만 만들어 두시면 돼요. 알람을 만들고, 지우기(iOS 17 이상)도 해요. 순서대로 만든 뒤 시험 버튼 두 개를 눌러 보세요.`, `<ul class="aslist">
+    <li><b>1</b><span><strong>단축어</strong> 앱 → 오른쪽 위 <strong>+</strong> → 맨 위 이름을 <strong>${esc(ALARM_SC)}</strong>로(띄어쓰기까지 똑같이).</span></li>
+    <li><b>2</b><span><strong>텍스트 분할</strong>을 넣고: 텍스트 = <strong>단축어 입력</strong>, 분할 기준 = <strong>사용자 지정</strong> → <strong>|</strong> (세로 막대) 한 글자.</span></li>
+    <li><b>3</b><span><strong>목록에서 항목 가져오기</strong> → <strong>첫 번째 항목</strong>. 결과를 길게 눌러 이름을 <strong>앞</strong>으로.</span></li>
+    <li><b>4</b><span><strong>목록에서 항목 가져오기</strong>를 하나 더(목록 = 2번의 분할된 텍스트) → <strong>마지막 항목</strong>. 이름을 <strong>라벨</strong>로.</span></li>
+    <li><b>5</b><span><strong>만약</strong>을 넣고: <strong>앞</strong> · <strong>은(는)</strong> · <strong>삭제</strong>.</span></li>
+    <li><b>6</b><span>만약 안쪽에: <strong>모든 알람 가져오기</strong> → <strong>각 항목을 반복</strong> → 반복 안에 <strong>만약</strong>: 반복 항목의 <strong>레이블</strong> · 은(는) · <strong>라벨</strong> → 그 안에 <strong>알람 삭제</strong>(반복 항목).</span></li>
+    <li><b>7</b><span><strong>그렇지 않으면</strong> 아래에: <strong>입력에서 날짜 가져오기</strong>(입력 = <strong>앞</strong>) → <strong>알람 생성</strong>: 시간 = 그 <strong>날짜</strong>, 레이블 = <strong>라벨</strong>, 반복 없음.</span></li>
+    <li><b>8</b><span>단축어 설정(ⓘ)에서 "실행할 때 보기"는 끕니다. 아래 시험 버튼으로 <strong>시계</strong> 앱에 알람이 생기고 지워지는지 봅니다.</span></li></ul>
+    <div class="row"><a class="btn primary" href="${esc(alarmUrl(fromMin(m), lab))}">시험: ${esc(sayHM(m))} 알람 만들기</a><a class="btn" href="${esc(alarmDelUrl(lab))}">시험: 그 알람 지우기</a></div>${alarmNote()}
+    <div class="count">일정에 <strong>⏰ 알람</strong> 아이콘을 고르면 알람이 맞춰지고(지금은 ${alarmLead()}분 전, "알람은 10분 전으로"처럼 바꿀 수 있어요), 아이콘을 빼면 그 알람이 지워져요. 동작 이름은 iOS 버전에 따라 조금 다를 수 있어요.</div>`);
 }
 // "내일 새벽 4시에 깨워줘", "알람 6시 반", "30분 뒤에 알람" → when it should ring (ms), or null
 function alarmWhen(text) {
@@ -9745,6 +9793,9 @@ function alarmLocal(text, t) {
   if (!/알람|깨워/.test(t) || /(일정|회의|탑승)알람|알람(소리|음)/.test(t)) return false;
   if (/(방법|설정법|어떻게|안돼|안되|안울|안맞|사용법|처음)/.test(t)) { alarmHelp(); return true; }
   const plan = (shGet('alarmPlan') || []).filter(x => x.at > Date.now());
+  if (/(취소|지워|삭제|꺼|빼)/.test(t) && (shGet('alarmsSet') || []).some(x => x.at > Date.now())) { const v = (shGet('alarmsSet') || []).filter(x => x.at > Date.now()); shSet('alarmPlan', []);
+    return asSay(`제가 맞춘 알람이 ${v.length}개 있어요. 지울 것을 누르세요. (아이폰 iOS 17 이상)`, alarmRow(...v.map(x => `<a class="btn" href="${esc(alarmDelUrl(x.label))}" data-alarm-del="${esc(x.key)}">🗑 ${esc(x.label)}</a>`))), true; }
+  { const m = t.match(/알람(?:은|을)?(\d{1,3})분전/) || t.match(/(\d{1,3})분전(?:에)?알람/); if (m && /으로|로|해|맞춰|바꿔/.test(t)) { saveSettings({ ...S.settings, alarmLead: +m[1] }); asSay(`알람 아이콘을 붙인 일정은 이제 ${+m[1] ? +m[1] + '분 전에' : '시작 시각에'} 울리게 맞출게요.`); return true; } }
   if (/(취소|지워|삭제|꺼|빼)/.test(t)) { shSet('alarmPlan', []); asSay(`${plan.length ? `제가 맡아 둔 알람 ${plan.length}개를 지웠어요. ` : ''}이미 아이폰에 맞춘 알람은 제가 끌 수 없어요. 시계 앱에서 꺼 주세요.`); return true; }
   const at = alarmWhen(text);
   if (!at) { if (/몇시/.test(t)) return false; asSay(plan.length ? `맡아 둔 알람은 ${jo(plan.map(x => alarmSayAt(x.at)).join(', '), '이에요', '예요')}.` : '몇 시에 맞출까요? "내일 새벽 4시 알람"처럼 말씀해 주세요.'); return true; }
@@ -12272,7 +12323,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
