@@ -4306,7 +4306,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phAnalyze', 'phPick', 'phForget', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phTicket', 'phTicketGem', 'phAnalyze', 'phPick', 'phForget', 'tmStill', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -5173,9 +5173,9 @@ document.addEventListener('dragover', e => {
 });
 document.addEventListener('drop', e => { if (reo) e.preventDefault(); });
 // a picture pasted or dropped on the assistant → read it (탑승권·항공권)
-document.addEventListener('paste', e => { const t = e.target; if (!(t && (t.id === 'asIn' || t.id === 'qAsIn'))) return; const fs = e.clipboardData && e.clipboardData.files; if (fs && [...fs].some(f => /^image\//.test(f.type))) { e.preventDefault(); ticketFromFiles(fs); } });
+document.addEventListener('paste', e => { const t = e.target; if (!(t && (t.id === 'asIn' || t.id === 'qAsIn'))) return; const fs = e.clipboardData && e.clipboardData.files; if (fs && [...fs].some(f => /^image\//.test(f.type))) { e.preventDefault(); photoIn([...fs]); } });
 document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('#assist, #qAs') && e.dataTransfer && [...(e.dataTransfer.items || [])].some(i => i.kind === 'file')) e.preventDefault(); });
-document.addEventListener('drop', e => { if (!(e.target.closest && e.target.closest('#assist, #qAs'))) return; const fs = e.dataTransfer && e.dataTransfer.files; if (fs && [...fs].some(f => /^image\//.test(f.type))) { e.preventDefault(); ticketFromFiles(fs); } });
+document.addEventListener('drop', e => { if (!(e.target.closest && e.target.closest('#assist, #qAs'))) return; const fs = e.dataTransfer && e.dataTransfer.files; if (fs && [...fs].some(f => /^image\//.test(f.type))) { e.preventDefault(); photoIn([...fs]); } });
 document.addEventListener('dragend', () => {
   if (!reo) return; reo.el.classList.remove('reo-drag');
   LAY.order = { ...(LAY.order || {}), [reo.key]: [...reo.box.querySelectorAll(':scope > [data-ok]')].map(x => x.dataset.ok) };
@@ -7742,13 +7742,13 @@ function phOffer(files) {
   PHM.pend = { files, at: Date.now(), ask: false };
   if (PHM.name) return phSave(PHM.name);
   if (PHM.want === 'save') { PHM.want = ''; PHM.pend.ask = true; return factSay('어떤 이름으로 저장할까요? 예: "명함"'); }
-  return factSay('이 사진을 어떻게 할까요? 저장은 암호화해서 드라이브에만 넣고 Gemini에는 보내지 않아요. 분석은 사진을 Gemini로 보내요. 고르시기 전에는 어디에도 보내지 않아요.', `<div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="phKeepAsk">${ic('lock')}저장 (Gemini에 안 보냄)</button><button class="btn" type="button" data-act="phAnalyze">분석 (Gemini로 보냄)</button><button class="btn" type="button" data-act="phDropPend">그만두기</button></div>`);
+  return factSay('사진을 받았어요. 어떻게 할까요? 저장은 암호화해서 드라이브에만 넣고 Gemini에는 보내지 않아요. 분석은 사진을 Gemini로 보내요. 고르시기 전에는 어디에도 보내지 않아요.', `<div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="phKeepAsk">${ic('lock')}저장 (Gemini에 안 보냄)</button><button class="btn" type="button" data-act="phTicket">🎫 탑승권 읽기 (기기 안에서)</button><button class="btn" type="button" data-act="phAnalyze">분석 (Gemini로 보냄)</button><button class="btn" type="button" data-act="phDropPend">그만두기</button></div>`);
 }
 const phKeepAsk = () => { if (!PHM.pend) return factSay('사진을 다시 보내 주세요.'); PHM.pend.ask = true; return factSay('어떤 이름으로 저장할까요? 예: "명함"'); };
 // 분석: the only way a photo goes to Gemini, and only after I choose it; nothing is stored
 async function phAnalyze(what) {
   const f = PHM.pend && PHM.pend.files; PHM.pend = null; PHM.name = ''; PHM.want = ''; if (!f) return factSay('분석할 사진을 다시 보내 주세요.');
-  if (/탑승권|항공권|티켓|비행기/.test(what || '')) return ticketFromFiles(f, true);
+  if (/탑승권|항공권|티켓|비행기/.test(what || '')) return ticketFromFiles(f, 'gem');
   if (!(aiWeb() || hostGemOn() || hostWebOn() || aiAuto())) return factSay('이 기기에는 Gemini가 연결돼 있지 않아서 분석할 수 없어요. 사진은 보내지 않았어요.');
   factSay('사진을 Gemini로 보내 분석할게요.');
   try { const images = await imagesFrom(f.map(x => ({ file: x, name: x.name }))); if (!images.length) return factSay('사진을 열지 못했어요. JPG나 PNG로 다시 보내 주세요.');
@@ -7815,6 +7815,7 @@ async function phHandle(text, t) {
   if (PHM.pend) {
     const cue = /(기억해|저장해|보관해)(줘|둬|주세요)?$/.test(bare), nm = nameOf(text);
     if (/^(아니야?|됐어|그만|취소|안해|필요없어)/.test(bare)) { PHM.pend = null; return factSay('네, 사진은 저장하지도 보내지도 않았어요.'); }
+    if (/^(이거|이건)?(탑승권|항공권|티켓|보딩패스)(이야|야|이에요|예요|읽어|읽어줘)?$/.test(bare)) { const f = PHM.pend.files; PHM.pend = null; await ticketFromFiles(f, true); return true; }
     if (/(분석|읽어|정리)(해)?(줘|봐|줄래)?$/.test(bare)) return phAnalyze(text.replace(/(분석|읽어|정리)[\s\S]*$/, '').replace(/(이거|이\s*사진|사진)(을|를)?|(으로|로)\s*$/g, '').trim());
     if (/^(저장|기억|저장만|보관)$/.test(bare)) return phKeepAsk();
     if (cue && !nm) { PHM.pend.ask = true; return factSay('어떤 이름으로 기억할까요? 예: "명함"'); }
@@ -8021,7 +8022,7 @@ function tripDayNote(d) {
 }
 // trips from now on; with a place named ("제주는 언제 가?", "오사카 있는 동안") the one going there
 function tripPick(text) {
-  const today = todayStr(); let trs = []; try { trs = tripsSoon(60, 0).filter(x => x.end >= today); } catch {}
+  const today = todayStr(); let trs = []; try { trs = tripsSoon(60, 0).filter(x => x.end >= today); const lv = trs.filter(x => !tmEnded(x)); if (lv.length) trs = lv; } catch {}
   if (!trs.length) return { tr: null, named: '' };
   for (const [re, ko] of PLACE_KO) { const w = ko.split(' ')[0]; if (!String(text).includes(w)) continue;
     const hit = trs.find(tr => normT(tr.dest || '').includes(normT(w)) || tr.items.some(x => re.test(x.title + ' ' + x.loc) || (x.title + ' ' + x.loc).includes(w)));
@@ -8034,7 +8035,8 @@ function tripPick(text) {
 const STAY_RE = /숙박|숙소|호텔|hotel|stay at|체크\s*인|airbnb|에어비앤비|료칸|게스트하우스|\binn\b|resort|리조트/i;
 const isStay = x => !!x && (x.icon === 'bed' || (STAY_RE.test(x.title || '') && !/(회의|미팅|세미나|학회|만찬|식사|면담|발표)/.test(x.title || '')));
 const tripHotel = tr => tr && tr.items ? (tr.items.find(x => x.icon === 'bed') || tr.items.find(isStay)) : null;
-const tripFlights = tr => tr.items.filter(x => x.time && (travelKind(x.title) === 'out' || travelKind(x.title) === 'back' || /flight|항공|비행/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+// (the "✈ 탑승 KE730" alert this dashboard puts on the calendar is not a flight of its own)
+const tripFlights = tr => tr.items.filter(x => x.time && !/^\s*✈?\s*탑승\s/.test(x.title) && (travelKind(x.title) === 'out' || travelKind(x.title) === 'back' || /flight|항공|비행/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
 // day words that are not weekdays: 크리스마스, 연말, 새해 첫날
 function dayWordOf(text) {
   const t = String(text), y = +todayStr().slice(0, 4), nx = md => { const d = `${y}-${md}`; return d >= todayStr() ? d : `${y + 1}-${md}`; };
@@ -8153,8 +8155,38 @@ const tmOn = () => { const s = tmState(); return !!(s && s.on); };
 function tmTrip() {
   let trips = []; try { trips = tripsSoon(30, 5); } catch {}
   const s = tmState(), t = todayStr();
-  return (s && s.key && trips.find(x => x.key === s.key)) || trips.find(x => x.start <= addDays(t, 1) && x.end >= t) || trips[0] || null;
+  // a trip I am back from is over, whatever trip mode remembers: the next one (or, on the day I came back, that one for the wrap-up)
+  const live = trips.filter(x => !tmEnded(x));
+  return (s && s.key && live.find(x => x.key === s.key)) || live.find(x => x.start <= addDays(t, 1) && x.end >= t) || [...trips].reverse().find(x => tmEnded(x) && tmEndDay(x) === t) || live[0] || trips[trips.length - 1] || null;
 }
+/* 출장에서 돌아왔는지: 달력(돌아오는 비행기가 내림·출장 기간이 지남, 지연되면 그만큼 뒤로) · 위치(집·학교) · 학교 인터넷 · 내가 한 말("집에 왔어").
+   돌아온 출장에는 길찾기·출장모드를 더 하지 않음. "아직 출장 중"이라고 하면 위치 판단은 그 출장에 다시 쓰지 않음. */
+const tmLate = f => { try { const no = fwNo([f.title, f.memo].filter(Boolean).join(' ')), c = no && shGet(fwKey(no, f.date)), x = c && c.f; if (!x) return 0; if (/결항|회항/.test(x.statusKo || '')) return 1e5; return x.est && x.sched ? Math.max(0, toMin(x.est) - toMin(x.sched)) : 0; } catch { return 0; } };
+const tmLanded = f => { const t = todayStr(), now = new Date().getHours() * 60 + new Date().getMinutes(), late = tmLate(f); if (late >= 1e5) return false; const end = (f.endTime && toMin(f.endTime) > 0 ? toMin(f.endTime) + (toMin(f.endTime) < toMin(f.time) ? 1440 : 0) : toMin(f.time) + 150) + late + 60; return -diff(f.date) * 1440 + now >= end; };
+function tmHomeFlight(tr) { const fl = tripFlights(tr); return fl.filter((x, i) => travelKind(x.title) === 'back' || (i > 0 && x.date > tr.start)).pop() || null; }
+function tmEnded(tr) {
+  if (!tr) return false; const t = todayStr(), d = shGet('tripDone'); if (t < tr.start) return false;
+  if (d && d.key === tr.key) return true;
+  if (t > tr.end) return true;
+  const h = tmHomeFlight(tr); return !!(h && travelKind(h.title) === 'back' && h.date >= tr.start && tmLanded(h));
+}
+function tmEndDay(tr) { const d = shGet('tripDone'); if (d && d.key === tr.key) return d.d; const h = tmHomeFlight(tr); return h && travelKind(h.title) === 'back' ? h.date : tr.end; }
+// told or noticed: back home. Shared, so the PC knows what the iPhone saw
+function tmDone(tr, why) { shSet('tripDone', { key: tr.key, d: todayStr(), at: Date.now(), why }); }
+async function tmBackCheck() {
+  const t = todayStr(); let trips = []; try { trips = tripsSoon(1, 3); } catch {}
+  const tr = trips.find(x => x.start <= t && x.end >= t && !tmEnded(x)); if (!tr || shGet('tripStay') === tr.key) return '';
+  // only once I have been away: a later day than the day of leaving (that day I may still be at home)
+  if (tr.start >= t || !tripFlights(tr).length) return '';
+  let why = '';
+  if (devName() !== 'PC') {
+    const p = await geoNow().catch(() => null), pl = myPlaces();
+    if (p && (p.acc || 0) < 2000) for (const k of ['home', 'school']) if (pl[k] && geoKm(p, pl[k]) < 2) why = k === 'home' ? '지금 집에 계신 것 같아요.' : '지금 학교에 계신 것 같아요.';
+    if (!why && NET.pre === '165.246' && Date.now() - NET.at < 30 * 60000) why = '학교 인터넷에 연결돼 있어요.';
+  }
+  if (why) tmDone(tr, why); return why;
+}
+const tmNextLine = tr => { let n = null; try { n = tripsSoon(30, 0).find(x => !tmEnded(x) && x.key !== tr.key); } catch {} return n ? ` 다음 출장은 ${dayLab(n.start)} ${n.dest || ''}${n.dest ? '이에요'.replace('이에요', hasBatchim(n.dest) ? '이에요' : '예요') : '에 있어요'}.` : ''; };
 // seconds east of UTC: this device, and the trip's place (from the weather lookup), Korea = 32400
 const devOff = () => -new Date().getTimezoneOffset() * 60;
 function tmOff(tr) {
@@ -8176,7 +8208,7 @@ function tmTodayLine() {
 }
 function tmApply() { try { document.documentElement.classList.toggle('tripmode', tmOn()); renderFocus(); } catch {} }
 function tmSet(on, quiet, auto) {
-  const tr = on ? tmTrip() : null, old = tmState() || {}, t = todayStr();
+  let tr = on ? tmTrip() : null; const old = tmState() || {}, t = todayStr(); if (tr && tmEnded(tr)) tr = null;
   const key = tr && tr.start <= addDays(t, 1) && tr.end >= t ? tr.key : tr && !auto ? tr.key : 'day:' + t;
   shSet('tripMode', on ? { on: 1, key, at: Date.now(), ...(auto ? { auto: 1 } : {}) } : { on: 0, at: Date.now(), offKey: old.key || '' });
   tmApply(); try { if (AS.open) renderAssist(); } catch {}
@@ -8192,7 +8224,7 @@ const TM_CHIPS = [['공항→숙소', '숙소 가는 길'], ['다음 이동', '�
 function tmPhase(tr) {
   const t = todayStr(); if (!tr || t < tr.start) return 'before'; if (t > tr.end) return 'after';
   const fl = tripFlights(tr), home = fl.filter((x, i) => travelKind(x.title) === 'back' || (i > 0 && x.date > tr.start)).pop() || null, out = fl.find(x => x !== home) || null;
-  const now = new Date().getHours() * 60 + new Date().getMinutes(), landed = f => now >= (f.endTime && toMin(f.endTime) > 0 ? toMin(f.endTime) : toMin(f.time) + 150) + 60;
+  const landed = tmLanded, dn = shGet('tripDone'); if (dn && dn.key === tr.key) return dn.d === t ? 'home' : 'after';
   if (out && out.date === t && !landed(out)) return 'out';
   if (home && home.date === t) return landed(home) ? 'home' : 'back';
   if (!out && t === tr.start && t < tr.end) return 'out';
@@ -8219,13 +8251,22 @@ const tmChipsHtml0 = ch => `<div class="aschips inmsg">${ch.slice(0, 8).map(([l,
 // 출장 중이라고 판단되면 출장모드가 기본: 스스로 켜고(한 번 알림), 내가 끈 출장에는 다시 켜지 않고, 스스로 켠 것은 출장이 끝나면 스스로 끔
 async function tmAutoAsk() {
   const t = todayStr(), tr = tmTrip(), st = tmState() || {};
+  const back = await tmBackCheck().catch(() => '');
+  if (back && !tmOn()) return;
   if (tmOn()) {
-    const active = tr && tr.start <= t && tr.end >= t;
-    if (st.auto && !active && devOff() === 32400 && st.key !== 'day:' + t) { tmSet(false, true); asNotify('출장이 끝나서 평소 모드로 돌아왔어요. 루틴과 보관함 알림을 다시 챙길게요.', `<div class="row"><button class="btn" type="button" data-act="tmOn">출장모드 다시 켜기</button></div>`, '출장모드'); return; }
+    let key = null; try { key = tripsSoon(1, 14).find(x => x.key === st.key) || null; } catch {}
+    // back from the trip it was on for (by the flight, the place, the calendar): off by itself, also when I had turned it on
+    if (key && tmEnded(key) && (devOff() === 32400 || shGet('tripDone'))) {
+      tmSet(false, true); const w = (shGet('tripDone') || {}).key === key.key ? (shGet('tripDone') || {}).why || '' : '', n = lst('tripExp').filter(x => x.trip === key.key).length;
+      asNotify(`${w ? w + ' ' : ''}출장 잘 다녀오셨어요. 평소 모드로 돌아왔고, 길찾기도 멈췄어요.${n ? ` 적어 두신 경비가 ${n}건 있어요.` : ''}${tmNextLine(key)}`, `<div class="row">${t <= key.end ? '<button class="btn" type="button" data-act="tmStill">아직 출장 중이에요</button>' : ''}<button class="btn" type="button" data-act="asChip" data-q="경비">경비 보기</button></div>`, '출장모드'); return;
+    }
+    const active = tr && tr.start <= t && tr.end >= t && !tmEnded(tr);
+    if (!active && !key && /^day:/.test(st.key || '') && st.key !== 'day:' + t && devOff() === 32400 || st.auto && !active && devOff() === 32400 && st.key !== 'day:' + t) { tmSet(false, true); asNotify('출장이 끝나서 평소 모드로 돌아왔어요. 루틴과 보관함 알림을 다시 챙길게요.', `<div class="row"><button class="btn" type="button" data-act="tmOn">출장모드 다시 켜기</button></div>`, '출장모드'); return; }
     if (!st.auto && tr && t > tr.end && new Date().getHours() >= 9 && !asSeen('tmOffAsk:' + tr.key)) { asSeen('tmOffAsk:' + tr.key, true); asSay('출장이 끝난 것 같아요. 평소 모드로 돌아갈까요?', `<div class="row"><button class="btn primary" type="button" data-act="tmOff">평소 모드로</button><button class="btn" type="button" data-act="tmNo">조금 더 둘게요</button></div>`); }
     return;
   }
   let why = '';
+  if (tr && tmEnded(tr) && devOff() === 32400) return;   // just back: the airport on the way home is not a new trip
   if (tr && tr.start <= t && tr.end >= t) why = '오늘은 출장 중이에요.';
   if (!why && devOff() !== 32400) why = '외국 시간대로 바뀌었어요.';
   if (!why && LAY.geoOn) { const p = await geoNow().catch(() => null); const ap = p && AIRPORTS.find(([la, ln]) => geoKm(p, { lat: la, lng: ln }) < 4); if (ap) why = `${ap[2]}에 계신 것 같아요.`; }
@@ -8428,7 +8469,7 @@ async function tmRouteGet(tr, force, dir) {
     // the way back: work it out from the way in, and ask Gemini only on "새로 찾기"
     const m = tmRouteCalc(tr, leg); if (m) { m.air = leg.air; m.hotel = leg.hotel; m.hotelLoc = leg.hotelLoc; m.at = Date.now(); m.dir = 'back'; RT[k] = m; shSet(k, m); return m; }
   }
-  let j = null; try { j = aiObj(await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc, leg), { title: leg.dir === 'back' ? '숙소→공항 길 찾기' : '공항→숙소 길 찾기', search: true }, true)); } catch { return null; }
+  let j = null; try { j = aiObj(await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc, leg), { title: `${leg.dir === 'back' ? '숙소→공항' : '공항→숙소'} 길 찾기 · ${fmtShort(tr.start)} ${tr.dest || ''} 출장`, search: true }, true)); } catch { return null; }
   if (!j || !Array.isArray(j.steps) || !j.steps.length) return null;
   j.air = leg.air; j.hotel = leg.hotel; j.hotelLoc = leg.hotelLoc; j.at = Date.now();
   j.dir = leg.dir; j.leave = /^\d{1,2}:\d{2}$/.test(String(j.leave || '').trim()) ? String(j.leave).trim() : '';
@@ -8452,6 +8493,7 @@ async function imgKeep(url) { if (await kvGet('img:' + url)) return; const b = a
 async function imgSrc(url) { try { return (await kvGet('img:' + url)) || url; } catch { return url; } }
 const RT_ICON = { 열차: '🚆', 지하철: '🚇', 버스: '🚌', 도보: '🚶', 택시: '🚕' };
 async function tmRouteSay(tr, lead, dir, force) {
+  if (tmEnded(tr)) return asSay(`${tripName(tr, tripJson('dashTripPlan')[tr.key]).replace(/\s*출장$/, '')} 출장에서는 돌아오셔서 길찾기는 하지 않을게요.${tmNextLine(tr)} 아직 출장 중이시면 "아직 출장 중"이라고 해 주세요.`);
   const leg = tmLeg(tr, dir);
   if (!leg) return asSay('이번 출장에 비행편이 없어서 공항을 모르겠어요.');
   if (!leg.hotel) return asSay('달력에 숙소(호텔) 일정이 없어요. "호텔 닛코 오사카 숙박"처럼 넣어 두시면 공항에서 가는 길을 찾아 드릴게요.');
@@ -8474,11 +8516,11 @@ async function tmRouteSay(tr, lead, dir, force) {
 async function tmRouteTick() {
   if (!gasOn()) return;
   let trips = []; try { trips = tripsSoon(2, 3); } catch {}
-  const t = todayStr(), tr = trips.find(x => x.start <= addDays(t, 1) && x.end >= t); if (!tr) return;
+  const t = todayStr(), tr = trips.find(x => x.start <= addDays(t, 1) && x.end >= t && !tmEnded(x)); if (!tr) return;
   const leg = tmLeg(tr); if (!leg || !leg.hotel) return;
-  // get the route ready ahead (once per six hours at most, so a failing search does not ask Gemini again and again)
-  const slot = 'tmRoutePrep:' + tr.key + leg.dir + t + (new Date().getHours() / 6 | 0);
-  if (!shGet(tmRouteKey(tr, leg)) && !tmRouteTick.busy && !asSeen(slot) && (leg.dir === 'out' || leg.date <= addDays(t, 1))) {
+  // get the route ready ahead (once a day at most, so a failing search does not ask Gemini again and again)
+  const slot = 'tmRoutePrep:' + tr.key + leg.dir + t;
+  if (!shGet(tmRouteKey(tr, leg)) && !shGet(tmPlaceKey(leg)) && !tmRouteTick.busy && !asSeen(slot) && (leg.dir === 'out' || leg.date <= addDays(t, 1))) {
     asSeen(slot, true); tmRouteTick.busy = true;
     try { await tmRouteGet(tr, false, leg.dir); } finally { tmRouteTick.busy = false; } return;
   }
@@ -8489,6 +8531,10 @@ async function tmRouteTick() {
 }
 // in trip mode
 async function tmLocal(text, t) {
+  // "집에 왔어", "출장 잘 다녀왔어" / "아직 출장 중이야"
+  if (!/[?？]/.test(text) && /^(나|저|이제|지금|방금|출장|오사카|제주)*(에서|은|는)?(이제|방금|막|잘)*(집에?(왔어|도착했어|도착|왔다)|학교(에)?(왔어|돌아왔어)|돌아왔어|다녀왔어|갔다왔어|귀국했어|복귀했어|한국(에)?(왔어|도착했어))(요)?[.!~]*$/.test(t)) { let x = null; try { x = tripsSoon(1, 3).find(y => y.start <= todayStr() && y.end >= todayStr()); } catch {}
+    if (x || tmOn()) { if (x && !tmEnded(x)) tmDone(x, ''); if (tmOn()) tmSet(false, true); return asSay(`수고 많으셨어요. 출장은 끝난 걸로 하고 길찾기와 출장모드를 멈췄어요.${x ? tmNextLine(x) : ''}`), true; } }
+  if (/^(나|저)?(는)?아직(도)?(출장|여행)(중|지)/.test(t) && !/[?？]/.test(text)) return tmStill(), true;
   if (/^(출장모드|출장모드로|출장모드켜|출장모드시작|출장모드전환|출장모드로바꿔|출장모드켜줘)$/.test(t)) return tmSet(true), true;
   if (/^(출장모드(꺼|끄기|꺼줘|해제|종료|끝)|평소모드|일상모드|평소모드로|출장끝)/.test(t)) return tmSet(false), true;
   // time difference: in trip mode, abroad, or on a trip day
@@ -8508,6 +8554,12 @@ async function tmLocal(text, t) {
   if (/^한국(일|할일|마감|쪽)/.test(t)) { const f = tmForget(tr); return asSay(f.home.length ? `한국 쪽 기한이에요. ${f.home.join(', ')}.` : '출장 기간 중 한국 쪽 기한은 없어요.'), true; }
   if (/^(오늘브리핑|브리핑|아침브리핑|출장브리핑)/.test(t)) return await tmBrief(tr), true;
   return false;
+}
+function tmStill() {
+  let x = null; try { x = tripsSoon(1, 3).find(y => y.start <= todayStr() && y.end >= todayStr()); } catch {}
+  if (!x) return asSay('달력에 지금 걸친 출장이 없어요. 필요하시면 "출장모드"라고 해 주세요.');
+  shSet('tripDone', null); shSet('tripStay', x.key); shSet('tripMode', { on: 1, key: tmEnded(x) ? 'day:' + todayStr() : x.key, at: Date.now() }); tmApply(); try { if (AS.open) renderAssist(); } catch {}
+  asSay('알겠어요. 아직 출장 중으로 할게요. 이 출장에서는 위치로 돌아오셨는지 판단하지 않을게요.');
 }
 /* ── 항공편 실시간: Apps Script(버전 18)가 인천공항 공공데이터·AeroDataBox에서 게이트·변경 시각·상태를 받아 옴.
    출발 하루 전부터 지켜보다가 게이트·시각·상태가 바뀌면 알리고, 탑승 30분 전·5분 전에 이동하라고 알림.
@@ -8782,16 +8834,30 @@ async function ticketLocal(files) {
   for (const f of best.flights) if (!f.dep) { const w = fwList().find(x => x.no === f.no && x.date === f.date); if (w && w.time) f.dep = w.time; }
   return best;
 }
+/* 사진 고르기: the file box must sit in the page — iPhone/iPad Safari drops one that does not while the picture is being
+   chosen, and then nothing happens ("사진을 골라도 아무 반응이 없어"). The files are copied before the box is cleared. */
+function pickImages(cb) {
+  let inp = $('imgPick'); if (inp) inp.remove();
+  inp = document.createElement('input'); inp.type = 'file'; inp.id = 'imgPick'; inp.accept = 'image/*'; inp.multiple = true; inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true');
+  inp.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0';
+  inp.addEventListener('change', () => { const fs = [...(inp.files || [])]; inp.remove(); if (fs.length) cb(fs); });
+  document.body.appendChild(inp); inp.click();
+}
+// a picture given to 비서모드: answer at once (what to do with it?), and say so when something goes wrong
+async function photoIn(files) {
+  try { if (await ticketFromFiles(files) === false) asSay('사진 파일이 아니에요. JPG나 PNG로 보내 주세요.'); }
+  catch (e) { console.warn('photo', e); devNoteAdd('사진 받기 → ' + ((e && e.message) || e), 'error'); asSay('사진을 처리하지 못했어요. ' + ((e && e.message) || '')); }
+}
 async function ticketFromFiles(files, asTicket) {
   const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || '')).slice(0, 4); if (!imgs.length) return false;
-  if (!asTicket && (PHM.name || PHM.want === 'save')) return phOffer(imgs);
-  if (!asTicket) asSay('사진을 받았어요. 항공권인지 이 기기에서 먼저 볼게요.');
+  if (!asTicket) return phOffer(imgs);
+  asSay('탑승권인지 이 기기에서 읽어 볼게요. 처음엔 10초쯤 걸려요.');
   const images = await imagesFrom(imgs.map(f => ({ file: f, name: f.name })));
   if (!images.length) return asSay(/heic|heif/i.test(imgs.map(f => f.type + f.name).join(' ')) ? '아이폰 사진 형식(HEIC)이라 이 기기에서 열지 못했어요. 아이폰에서 바로 올리거나, 스크린숏(PNG)으로 보내 주세요.' : '사진을 열지 못했어요. JPG나 PNG로 다시 보내 주세요.'), true;
   let j = null, raw = null;
   try { j = await ticketLocal(imgs); } catch {}
   if (j) glog(`탑승권을 Gemini 없이 읽음(${j.src})`);
-  if (!j && !asTicket) return phOffer(imgs);
+  if (!j && asTicket !== 'gem') { PHM.pend = { files: imgs, at: Date.now() }; return factSay('이 기기에서는 탑승권을 읽지 못했어요. 바코드가 크고 또렷한 사진으로 다시 보내 주시거나, Gemini로 보내 읽을 수 있어요.', '<div class="row"><button class="btn" type="button" data-act="phTicketGem">Gemini로 읽기</button><button class="btn" type="button" data-act="phDropPend">그만두기</button></div>'); }
   if (!j) {
     const canAi = aiWeb() || hostGemOn() || hostWebOn() || aiAuto();
     if (!canAi) return asSay('탑승권 바코드를 찾지 못했어요. 항공사 앱의 모바일 탑승권 화면을 캡처하거나, 종이 탑승권이면 바코드가 크고 또렷하게 나오게 찍어서 다시 보내 주세요.'), true;
@@ -9467,11 +9533,13 @@ async function dawnPrep() {
   const did = [...((shGet('dawnDid') || {}).d === t ? shGet('dawnDid').n : [])], add = x => { if (!did.includes(x)) did.push(x); };
   try {
     for (const tr of tripsSoon(5, 0)) {
+      if (tmEnded(tr)) continue;
       const had = !!((tripJson('dashTripPlan')[tr.key] || {}).ai || placeAnswer(tr));
       try { const p = await tripPlan(tr); if (!had && p && p.ai) add('출장 준비'); } catch {}
       if (gasOn() && tr.start <= addDays(t, 2)) for (const dir of ['out', 'back']) {
         const lg = tmLeg(tr, dir); if (!lg || !lg.hotel || lg.dir !== dir || (lg.f && lg.f.date < t)) continue;
         const k = tmRouteKey(tr, lg); if (shGet(k) || shGet(tmPlaceKey(lg))) continue;
+        if (dir === 'back' && !tmRouteCalc(tr, lg)) continue;
         tmRouteTick.busy = true; try { if (await tmRouteGet(tr, false, dir)) add(dir === 'out' ? '공항에서 숙소 가는 길' : '숙소에서 공항 가는 길'); } catch {} finally { tmRouteTick.busy = false; }
       }
     }
@@ -10653,7 +10721,7 @@ function rtNorm(r) { return { travel: {}, off: [], skips: {}, place: '', remind:
 // a trip, a day off, or something on the calendar in that slot → not today
 function rtBlocked(r, day) {
   if ((r.off || []).includes(day)) return '취소';
-  try { if (tripsSoon(1, 30).some(tr => tr.start <= day && tr.end >= day)) return '출장'; } catch {}
+  try { if (tripsSoon(1, 30).some(tr => tr.start <= day && tr.end >= day && !(day >= todayStr() && tmEnded(tr)))) return '출장'; } catch {}
   const clash = [...localTimedOn(day).filter(x => !absentOfEvent(x.ev)).map(x => ({ s: x.s, e: x.e, l: x.ev.title })), ...gOn(day).filter(g => !absentOfG(g) && !g.free).map(g => ({ s: g.s, e: g.e, l: g.title }))].find(x => x.s < (r.e || r.s + 60) && x.e > r.s);
   return clash ? stripSt(clash.l) : '';
 }
@@ -10785,13 +10853,13 @@ setInterval(() => { try { learnTick(); } catch {} }, 10 * 60000);
    Anything written here is kept as it is (synced list learnNotes) and put in the learning calendar right away as
    "비서 학습메모 · 12-16 · id" events, so it reaches Claude even if no device is on at night. The 3:23 daily check reads
    them first and handles each one itself; what it did comes back in the public learn.json (id and status only). */
-const LN = { done: {}, at: 0 };
+const LN = { done: {}, at: 0 }; try { for (const id of JSON.parse(localStorage.getItem('dashLnDone') || '[]')) LN.done[id] = { id, st: 'done' }; } catch {}
 const lnSent = () => new Set(lst('learnSent'));
 const lnStatus = x => LN.done[x.id] || (lnSent().has(x.id) ? { st: (shGet('lnFired') || 0) > Date.parse(x.at) && Date.now() - shGet('lnFired') < 90 * 60000 ? 'now' : 'sent' } : { st: 'wait' });
 const LN_ST = { wait: ['보내는 중', '아직 학습 캘린더로 못 보냈어요'], sent: ['오늘 밤 처리', '새벽 3시 반쯤 Claude가 처리해요. 급하면 ⚡ 지금 반영'], now: ['지금 처리 중', 'Claude가 처리하고 있어요. 보통 10~30분 걸려요'], done: ['반영함', ''], idea: ['제안으로 남김', '결정이 필요해서 보고에 남겼어요'], answer: ['답함', ''], hold: ['보류', ''] };
 async function lnLoad(force) {
   if (!force && Date.now() - LN.at < (Date.now() - (shGet('lnFired') || 0) < 60 * 60000 ? 60000 : 10 * 60000)) return;
-  try { const j = await (await fetch('learn.json?t=' + (force ? Date.now() : Math.floor(Date.now() / 600000)), { cache: 'no-store' })).json(); LN.done = {}; for (const r of (j && j.done) || []) LN.done[r.id] = r; LN.at = Date.now(); } catch {}
+  try { const j = await (await fetch('learn.json?t=' + (force ? Date.now() : Math.floor(Date.now() / 600000)), { cache: 'no-store' })).json(); LN.done = {}; for (const r of (j && j.done) || []) LN.done[r.id] = r; LN.at = Date.now(); try { localStorage.setItem('dashLnDone', JSON.stringify(Object.keys(LN.done).slice(-400))); } catch {} } catch {}
 }
 // a screenshot is made small enough to travel in calendar events (≈100 KB as JPEG, text still readable)
 async function lnShot(file) {
@@ -10840,7 +10908,9 @@ async function lnSend() {
     glog('학습 메모를 보냄'); lnRender();
   } catch {} finally { lnSend.busy = false; }
 }
-setInterval(() => { try { lnSend(); } catch {} }, 10 * 60000);
+setInterval(() => { try { lnSend(); } catch {} lnLoad().then(lnRender).catch(() => {}); }, 10 * 60000);
+setTimeout(() => lnLoad(true).then(lnRender).catch(() => {}), 2500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lnLoad().then(lnRender).catch(() => {}); });
 addEventListener('online', () => setTimeout(() => { try { lnSend(); } catch {} }, 4000));
 // ⚡ 지금 반영: send what is left, then ask Apps Script to start the daily-check routine now (its API trigger; the token stays in Apps Script)
 async function lnFireNow() {
@@ -10888,7 +10958,7 @@ async function lnOpen(prefill) {
   box.addEventListener('click', e => {
     if (e.target.closest('[data-ln-close]') || e.target === box) return box.remove();
     const rm = e.target.closest('[data-ln-rm]'); if (rm) { pend.splice(+rm.dataset.lnRm, 1); pendDraw(); return; }
-    if (e.target.closest('[data-ln-shot]')) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => addFiles(inp.files); inp.click(); return; }
+    if (e.target.closest('[data-ln-shot]')) { pickImages(fs => addFiles(fs)); return; }
     if (e.target.closest('[data-ln-save]')) { if (pend.busy) return toast('스크린샷을 줄이는 중이에요. 잠깐만요.'); const ta = box.querySelector('.lnin'), x = lnAdd(ta.value, pend.slice()); if (!x) return toast('남길 글이나 스크린샷을 넣어 주세요.'); ta.value = ''; pend.length = 0; pendDraw(); lnRender(); toast(noCal ? '모아 뒀어요. 학습 캘린더를 정하면 전달돼요.' : '남겼어요. 오늘 밤 Claude가 처리해요.'); return; }
     if (e.target.closest('[data-ln-fire]')) { lnFireNow(); return; }
     if (e.target.closest('[data-ln-keysave]')) { const g = k => ((box.querySelector(`[data-ln-key="${k}"]`) || {}).value || '').trim(), url = g('url'), token = g('token'); if (!url && !token) return toast('주소와 토큰을 넣어 주세요.');
@@ -11348,7 +11418,7 @@ async function homeGeo() {
 // tomorrow → this device's location; otherwise home. "오사카에 있는데 인천 날씨가 나오면 안 돼"
 async function wxGeo(day) {
   const t = todayStr(), p = day <= addDays(t, 1) ? await geoNow().catch(() => null) : null;
-  let tr = null; try { tr = tripsSoon(16, 3).find(x => x.start <= day && x.end >= day && x.dest) || null; } catch {}
+  let tr = null; try { tr = tripsSoon(16, 3).find(x => x.start <= day && x.end >= day && x.dest && !tmEnded(x)) || null; } catch {}
   const home = await homeGeo().catch(() => null);
   if (p && (day === t || !tr)) {
     const at = { lat: p.lat, lng: p.lng }, near = (g, km) => g && geoKm(at, { lat: g.lat, lng: g.lon }) < km;
@@ -11524,7 +11594,7 @@ document.addEventListener('click', async ev0 => {
       case 'infoPos': { if (infoWide()) LAY.infoPosW = infoPos() === 'right' ? 'left' : 'right'; else LAY.infoPosN = infoPos() === 'bottom' ? 'top' : 'bottom'; saveLayout(); infoPosApply(); infoRender(); toast(`정보창을 ${infoPosName()}에 둡니다.`); return; }
       case 'infoPop': { const w = window.open(location.pathname + '#info', 'dashInfo', 'width=380,height=760'); if (!w) toast('새 창이 막혔습니다. 팝업을 허용해 주세요.'); return; }
       case 'learnOpen': lnOpen(); return;
-      case 'asPhoto': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => { if (inp.files && inp.files.length) ticketFromFiles(inp.files); }; inp.click(); return; }
+      case 'asPhoto': { pickImages(fs => photoIn(fs)); return; }
       case 'ticketShow': ticketShow(el.dataset.id); return;
       case 'fwAlertOn': { const w = { no: el.dataset.no, date: el.dataset.date, time: '' }, c = shGet(fwKey(w.no, w.date)); shSet('fwAlert:' + w.no + '|' + w.date, { ok: 1 }); el.disabled = true; el.textContent = '알림 일정을 만들었어요'; await fwAlertSync(w, c && c.f); asSay(`${w.no} 탑승 30분 전과 5분 전에 구글 캘린더 알림이 오도록 "✈ 탑승" 일정을 만들었어요. 게이트나 시간이 바뀌면 그 일정도 같이 고칠게요.`); return; }
       case 'fwKeySave': { const v = k => ((document.querySelector(`[data-fw-key="${k}"]`) || {}).value || '').trim(), icn = v('icn'), adb = v('adb'); if (!icn && !adb) return toast('넣을 키가 없습니다.');
@@ -11533,6 +11603,7 @@ document.addEventListener('click', async ev0 => {
       case 'fwKeyCheck': { try { const r = await gas({ action: 'ping' }); const f = r.flight || {}; shSet('fwKeys', { icn: !!f.icn, adb: !!f.adb }); toast(r.version >= 18 ? `Apps Script 버전 ${r.version} · 인천공항 키 ${f.icn ? '있음' : '없음'} · AeroDataBox 키 ${f.adb ? '있음' : '없음'}` : `Apps Script가 버전 ${r.version}입니다. 버전 18로 업데이트해야 항공편을 볼 수 있어요.`, { ms: 8000 }); if (AS.open) renderAssist(); } catch (e) { toast('확인 실패: ' + ((e && e.message) || e)); } return; }
       case 'tmOn': tmSet(true); return;
       case 'tmOff': tmSet(false); return;
+      case 'tmStill': tmStill(); return;
       case 'tmNo': asSay(tmOn() ? '네, 출장모드 그대로 둘게요.' : '알겠어요. 필요하면 "출장모드"라고 불러 주세요.'); return;
       case 'geoAllow': LAY.geoOn = true; saveLayout(); GEO.at = 0; geoNow().then(p => asSay(p ? '위치를 쓸게요. 다시 찾아 보세요.' : '위치를 못 받았어요. 아이폰 설정 → 개인정보 보호 → 위치 서비스에서 허용해 주세요.')); return;
       case 'asZoom': { const z = Math.max(0.8, Math.min(1.8, Math.round(((LAY.asZoom || 1) + 0.1 * (+el.dataset.d || 0)) * 10) / 10)); LAY.asZoom = z; saveLayout(); asZoomApply(); toast(`글자 크기 ${Math.round(z * 100)}%`); return; }
@@ -11610,8 +11681,9 @@ document.addEventListener('click', async ev0 => {
       case 'phDel': await phDel(el.dataset.id); return;
       case 'phDropPend': PHM.pend = null; PHM.name = ''; PHM.want = ''; asSay('네, 사진은 저장하지도 보내지도 않았어요.'); return;
       case 'phKeepAsk': phKeepAsk(); return;
+      case 'phTicket': case 'phTicketGem': { const f = PHM.pend && PHM.pend.files; PHM.pend = null; if (!f) { asSay('사진을 다시 보내 주세요.'); return; } try { await ticketFromFiles(f, act === 'phTicketGem' ? 'gem' : true); } catch (e) { asSay('탑승권을 읽지 못했어요. ' + ((e && e.message) || '')); } return; }
       case 'phAnalyze': await phAnalyze(''); return;
-      case 'phPick': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => { if (inp.files && inp.files.length) ticketFromFiles(inp.files); }; inp.click(); return; }
+      case 'phPick': { pickImages(fs => photoIn(fs)); return; }
       case 'phForget': try { localStorage.removeItem('dashPhotoKeys'); } catch {} PHM.keys = {}; PHM.until = 0; toast('이 기기에 저장한 사진 암호를 지웠습니다.'); el.remove(); return;
       case 'factDel': factDrop(el.dataset.k); { const li = el.closest('li'); if (li) li.remove(); } return;
       case 'prefDel': lstSet('prefs', lst('prefs').filter(x => x.k !== el.dataset.k)); { const li = el.closest('li'); if (li) li.remove(); } return;
@@ -12551,7 +12623,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { PHM, phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), tmTest: () => ({ tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { PHM, phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
