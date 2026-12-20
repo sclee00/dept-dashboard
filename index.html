@@ -107,7 +107,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
-.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(#askRoot):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(#askRoot):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
 .keybar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:.35rem;padding:.35rem 2.6rem .35rem .6rem;padding-top:max(.35rem,env(safe-area-inset-top,0px));background:var(--surface);border-bottom:2px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.12)}.askeybar{display:flex;flex-wrap:wrap;gap:.35rem;margin:.1rem 0 .35rem;zoom:var(--asz,1)}.askeybar[hidden]{display:none}.kbitem{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .55rem;border:1px solid var(--accent);background:var(--bg);color:var(--ink);border-radius:12px;padding:.3rem .6rem;font:inherit;font-size:.95rem;cursor:pointer;text-align:left}.kbitem b{font-size:1rem}.kbp{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem}.kbp small{font-weight:400;font-size:.7rem;opacity:.65;margin-right:.15rem}.kbp.warn{color:#d0564c}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
@@ -1532,7 +1532,7 @@ const ICON_RULES = [
   [/행사|축제|전시|개막|기념식/, '행사'],
   [/마감|deadline|기한/i, '마감']
 ];
-// "물곰호 @ 제주항", "스모키호 5": a title with a boat's name is most likely a fishing trip (이장님이 알려 준 것).
+// "○○호 @ ○○항", "스모키호 5": a title with a boat's name is most likely a fishing trip (이장님이 알려 준 것).
 // Not a boat: 번호·간호 같은 낱말, 909호·3호관, 무궁화호(기차), and a three-letter person's name ("김준호 면담")
 const BOAT_NOT = /(번호|기호|신호|간호|보호|변호|선호|상호|구호|암호|옹호|수호|칭호|괄호|문호|조호|무궁화호|새마을호|누리호|다누리호|태풍)/;
 const BOAT_WORK = /면담|회의|미팅|결혼|생일|생신|장례|학생|교수|박사|선생|발표|심사|논문|강의|수업|세미나|상담|지도|면접|학위|졸업|통화|전화|식사|점심|저녁|과제|호관|호실|강의실/;
@@ -1778,7 +1778,7 @@ function gAsk(o) {
     let root = document.getElementById('askRoot');
     if (!root) { root = document.createElement('div'); root.id = 'askRoot'; document.body.appendChild(root); }
     const rows = (o.rows || []).filter(Boolean).map(([k, a, b]) => `<tr><th>${esc(k)}</th><td>${b === undefined ? colorTimes(esc(a)) : `<s>${colorTimes(esc(a || '—'))}</s> → <b>${colorTimes(esc(b || '—'))}</b>`}</td></tr>`).join('');
-    root.innerHTML = `<div class="scrim" data-ask="__no" style="z-index:60"></div><div class="dlg" style="z-index:61"><div class="dlgbox askbox" role="alertdialog" aria-modal="true" aria-labelledby="askT">
+    root.innerHTML = `<div class="scrim" data-ask="__no" style="z-index:95"></div><div class="dlg" style="z-index:96"><div class="dlgbox askbox" role="alertdialog" aria-modal="true" aria-labelledby="askT">
       <h3 id="askT">${ic(o.icon || 'gcal', 'kc-g')}${esc(o.title)}</h3>
       ${rows ? `<table class="asktbl">${rows}</table>` : ''}
       ${o.note ? `<div class="count">${o.note}</div>` : ''}
@@ -4306,7 +4306,7 @@ const UNDO_LABEL = {
   delRule: '아이콘 규칙 삭제', skipOcc: '반복 일정 한 번 빼기', edSave: '일정 편집', bdSave: '불가 시간 설정', saveSettings: '설정 변경', imSave: '아이콘 색·이름',
   pushG: '구글에 추가', fEvent: '일정 추가', fBlock: '불가 시간 추가', taskForm: '할 일 추가', importData: '파일 가져오기'
 };
-const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phReopen', 'phMenu', 'phTicket', 'phTicketGem', 'phAnalyze', 'phPick', 'phForget', 'tmStill', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
+const UNDO_SKIP = new Set(['keyItem', 'newsSrc', 'showOff', 'infoSec', 'tmRouteNew', 'infoPos', 'infoToggle', 'infoRefresh', 'infoPop', 'asPhoto', 'phShow', 'phDelAsk', 'phDel', 'phDropPend', 'phKeepAsk', 'phReopen', 'phMenu', 'gasUpNow', 'phTicket', 'phTicketGem', 'phAnalyze', 'phPick', 'phForget', 'tmStill', 'ticketShow', 'fwAlertOn', 'fwKeySave', 'fwKeyCheck', 'learnNow', 'learnCalReload', 'aiPill', 'aiJobStop', 'asMsgX', 'aiLogShare', 'aiLogFull', 'rtGoing', 'rtSkip', 'rtDropDay', 'rtKeepDay', 'rtEdit', 'rtSave', 'rtPlace', 'rtOpen', 'blDone', 'blLater', 'blDel', 'blSched', 'gapReport', 'gapShare', 'gapSent', 'gapDone', 'gapKeep', 'asAnswer', 'routineDel', 'prefDel', 'gasSelfUpdate', 'asVoiceTry', 'asPostpone', 'encOnAsk', 'encOn', 'encUnlock', 'encForgetHere', 'encOffAsk', 'ruleSet', 'ruleDo', 'ruleSkip', 'devNoteDel', 'devNoteClear', 'tripCard', 'asCopy', 'tripRefresh', 'tripItemsEdit', 'asSetToggle', 'assistOpen', 'assistClose', 'asSpeak', 'asChip', 'asMic', 'asCancel', 'listAsk', 'themeSet', 'peekFsReset', 'legendHide', 'legendShow', 'peekGo', 'secShow', 'secMove', 'secReset', 'widgetCopy', 'zReset', 'snRowAdd', 'snRowDel', 'snipAdd', 'cmdImp', 'gGone', 'cmdIcon', 'cmdIconSet', 'ddayX', 'ddayUnhide', 'ddayDel', 'ctNav', 'ctCopy', 'ctNew', 'ctEdit', 'ctAdd', 'ctSave', 'ctDel', 'ddaySave', 'ddayClear', 'verReload', 'attEvents', 'snipCopy', 'snipEdit', 'ddayEdit', 'lockNow', 'lockSave', 'tip', 'daySel', 'dayMode', 'dayNav', 'dayGo', 'fwdCopy', 'gemCancel', 'scriptCopy', 'scriptSetup', 'scriptTest', 'scriptOn', 'copyReply', 'copyDraft', 'gemEmbed', 'gemDockOpen', 'qTab', 'gemNew', 'gemTall', 'gemZoom', 'histUndo', 'histRedo', 'histOne', 'histGroup', 'histFold', 'stPing', 'pushAllG', 'aiKeySave', 'aiKeyClear', 'aiTest', 'aiMode', 'aiModelSel', 'relayClip', 'stOpen', 'tidyOpen', 'tidyDel', 'tidyTime', 'tidyMerge', 'inboxRun', 'analyzeMail', 'tgShow', 'tgHide', 'phoneLink', 'gDel', 'fltImp', 'fltIcons', 'fltTog', 'fltClear', 'fltClose', 'cmdToAI', 'cmdPick', 'cellMode', 'memoT', 'memoFile', 'memoOpenF', 'qaDur', 'qaShift', 'qaType', 'qaImp', 'qaCancel', 'qaSave', 'copyConnect', 'setTab', 'wcAdd', 'wcDel', 'relayAlt', 'sheetView', 'showRest', 'dlgTab', 'evAbsent', 'fxRecommend', 'fxClear', 'attPick', 'attRemove', 'attOpen', 'attAddMail', 'toChat', 'chatCopy', 'chatJson', 'undo', 'redo', 'closeDlg', 'noop', 'settings', 'sync', 'gchip', 'relayCopy', 'relayCancel', 'cmdCancel']);
 function undoSnap() {
   const o = { settings: JSON.parse(JSON.stringify(S.settings)) };
   for (const c of COLS) o[c] = JSON.parse(JSON.stringify(S[c]));
@@ -5474,7 +5474,7 @@ function phoneSetup(mode) {
         <input id="psKey" class="field" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="KEY" style="width:100%;margin-top:.4rem">
         <div class="row" style="justify-content:flex-end;margin-top:.4rem"><button class="btn" type="button" data-ps="manual">이걸로 연결</button></div></details>
       <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" type="button" data-ps="close">나중에</button><button class="btn" type="button" data-ps="use">입력한 코드로 연결</button><button class="btn primary" type="button" data-ps="paste">${ic('copy')}붙여넣기</button></div>`;
-  root.innerHTML = `<div class="scrim" data-ps="close" style="z-index:60"></div><div class="dlg" style="z-index:61"><div class="dlgbox askbox" role="dialog" aria-modal="true">${body}</div></div>`;
+  root.innerHTML = `<div class="scrim" data-ps="close" style="z-index:60"></div><div class="dlg" style="z-index:96"><div class="dlgbox askbox" role="dialog" aria-modal="true">${body}</div></div>`;
   const connect = text => {
     const j = readConnectCode(text);
     if (!j) { const e = $('psErr'); if (e) e.hidden = false; return; }
@@ -7355,7 +7355,10 @@ function briefAsk(on) {
   const speaking = () => { try { const b = $('asStop'); return (b && !b.hidden) || (window.speechSynthesis && speechSynthesis.speaking); } catch { return false; } };
   addEventListener('pointerup', e => { const now = Date.now(); if (now - last < 380 && Math.abs(e.clientX - lx) < 40 && Math.abs(e.clientY - ly) < 40 && speaking()) { last = 0; speechStop(); try { toast('말을 멈췄어요.'); } catch {} return; } last = now; lx = e.clientX; ly = e.clientY; }, { capture: true, passive: true });
 })();
-function speechStop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } stopBtnShow(false); }
+/* 말하기: iPhone throws away what is said while the microphone is being let go, or right after a cancel, and sometimes stays 'paused'.
+   So: wait for the microphone, say it, and if no voice has started in 2.5 s try again once; after that the next touch says it. */
+const TTS = { n: 0, us: [], micAt: 0, again: '' };
+function speechStop() { TTS.n++; TTS.again = ''; TTS.us = []; try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } stopBtnShow(false); }
 // "말하고 있을 때 멈출 수 있는 버튼" (이장님 요구사항): a button while speaking; "그만"·"멈춰"도 같음
 const STOPB = { timer: 0, since: 0 };
 // while it speaks, keep the screen from locking by itself (iPhone stops the voice when the screen locks)
@@ -7389,13 +7392,29 @@ function asSpeakText(t, force, plain) {
       .catch(() => { VP.used = false; VP.ok = false; if (!asSpeakText.warned) { asSpeakText.warned = true; toast('음성 프로그램이 꺼져 있어서 기기 목소리로 읽습니다.'); } asSpeakText(t, true, true); });
   }
   if (!window.speechSynthesis) return;
-  try {
-    // sentence by sentence: long speech otherwise stops halfway in some browsers
-    const parts = text.match(/[^.?!。]+[.?!。]?/g) || [text], v = asVoice();
-    for (const p of parts) { const s = p.trim(); if (!s) continue; const u = new SpeechSynthesisUtterance(s); u.lang = v ? v.lang : 'ko-KR'; if (v) u.voice = v; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; speechSynthesis.speak(u); }
-    stopBtnShow(true);
-  } catch {}
+  // sentence by sentence: long speech otherwise stops halfway in some browsers
+  const parts = (text.match(/[^.?!。]+[.?!。]?/g) || [text]).map(x => x.trim()).filter(Boolean), me = TTS.n; if (!parts.length) return;
+  const say = tries => {
+    if (TTS.n !== me) return; let started = false;
+    try {
+      const v = asVoice(); try { speechSynthesis.resume(); } catch {}
+      TTS.us = parts.map(p => { const u = new SpeechSynthesisUtterance(p); u.lang = v ? v.lang : 'ko-KR'; if (v) u.voice = v; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; u.onstart = () => { started = true; }; return u; });   // (kept in TTS: Safari drops ones nobody holds)
+      for (const u of TTS.us) speechSynthesis.speak(u);
+    } catch {}
+    setTimeout(() => {
+      if (TTS.n !== me || started || document.hidden) return;
+      try { if (speechSynthesis.speaking && !speechSynthesis.paused && !isIOS()) return; speechSynthesis.cancel(); } catch {}
+      if (tries < 1) return setTimeout(() => say(tries + 1), 250);
+      stopBtnShow(false); TTS.again = String(t); TTS.againAt = Date.now(); if (!asSpeakText.quiet && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { asSpeakText.quiet = true; toast('소리가 나오지 않았어요. 화면을 한 번 누르면 다시 말씀드릴게요. 무음 스위치도 확인해 주세요.', { ms: 7000 }); }
+    }, 2500);
+  };
+  stopBtnShow(true);
+  // the microphone just closed (or is still open): let iPhone switch back to the speaker first
+  const go = () => { if (TTS.n !== me) return; if (isIOS() && AS.rec && AS.listening) return setTimeout(go, 300); say(0); };
+  const wait = isIOS() ? Math.max(120, 800 - (Date.now() - TTS.micAt)) : 0; if (wait) setTimeout(go, wait); else go();
 }
+// said nothing the last time: a touch is what iPhone wants before it makes a sound
+document.addEventListener('click', () => { const x = TTS.again; if (!x || AS.listening) return; TTS.again = ''; if (Date.now() - TTS.againAt < 60000) setTimeout(() => { if (!AS.listening) asSpeakText(x); }, 0); }, true);
 // any part of the dashboard (mail or news summaries…) reads through here
 window.dashSpeak = t => asSpeakText(t, true);
 try { speechSynthesis.onvoiceschanged = () => { if ($('asSet')) renderAssist(); }; } catch {}
@@ -7708,7 +7727,7 @@ function factHandle(text, t) {
 const PHM = { pend: null, name: '', want: '', keys: {}, until: 0 };
 const phList = () => lst('asKV').filter(x => /^photo:/.test(x.k) && x.v).map(x => ({ id: x.k.slice(6), ...x.v })).sort((a, b) => a.at - b.at);
 const phSaved = () => { try { return JSON.parse(localStorage.getItem('dashPhotoKeys') || '{}') || {}; } catch { return {}; } };
-const phTell = e => e && e.code === 'action' ? 'Apps Script가 예전 버전이라 사진을 저장할 수 없어요. 설정에서 새 Code.gs(버전 21)로 업데이트해 주세요.' : ((e && e.message) || '구글 드라이브에 연결하지 못했어요.');
+const phTell = e => e && e.code === 'action' ? 'Apps Script가 예전 버전이라 사진을 저장할 수 없어요. 업데이트 단추를 한 번 눌러 주세요(설정 → 저장·구글에도 있어요).' : ((e && e.message) || '구글 드라이브에 연결하지 못했어요.');
 async function phShrink(file) {
   const url = URL.createObjectURL(file);
   try {
@@ -7789,22 +7808,30 @@ function phGuessText(text, codes) {
   if (k === '영수증') { const a = [...raw.matchAll(/(?:합\s*계|총\s*액|결제\s*금액|total)[^\d\n]{0,12}([\d,.]{3,12})/gi)].map(m => +m[1].replace(/[,.]/g, '')).filter(n => n >= 100 && n < 1e8).pop(); if (a) k += ` ${a.toLocaleString()}원`; }
   return k;
 }
+// which boarding pass it is: "탑승권 ○○항공 AB123 ○○→○○ ○월 ○일 좌석 ○○" (no name, no booking number)
+function phTicketName(fs) {
+  const one = f => { const al = (Object.entries(FW_AIRLINE).find(([, c]) => c === String(f.no || '').slice(0, 2)) || [])[0] || ''; return [al, f.no, f.from && f.to ? `${airportKo(f.from)}→${airportKo(f.to)}` : '', isDate(f.date) ? `${parse(f.date).getMonth() + 1}월 ${parse(f.date).getDate()}일` : '', f.seat ? '좌석 ' + f.seat : ''].filter(Boolean).join(' '); };
+  const seen = new Set(), v = (fs || []).filter(f => f && f.no && !seen.has(f.no + f.date) && seen.add(f.no + f.date)).slice(0, 3); return ['탑승권', v.map(one).join(', ')].filter(Boolean).join(' ');
+}
 let _tessKo = null;
 async function phGuess(files) {
-  let text = '', codes = [];
-  for (const f of files.slice(0, 2)) {
+  let text = '', codes = []; const legs = [];
+  for (const f of files.slice(0, 4)) {
     let img; try { img = await tkImage(f); } catch { continue; }
-    try { codes.push(...await Promise.race([barcodeRead(img), new Promise(res => setTimeout(() => res([]), 8000))])); } catch {}
-    if (codes.some(c => bcbpParse(c))) return '탑승권';
+    try { const c0 = await Promise.race([barcodeRead(img), new Promise(res => setTimeout(() => res([]), 8000))]); codes.push(...c0); const bp = c0.map(bcbpParse).filter(Boolean); if (bp.length) { bp.forEach(b => legs.push(...b.flights)); continue; } } catch {}
+    if (legs.length) continue;
     try { text += '\n' + await Promise.race([(async () => {
       await loadLib('tess'); const T = window.Tesseract; if (!T) throw new Error('ocr');
       if (!_tessKo) _tessKo = T.createWorker('kor', 1, { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/kor@1.0.0/4.0.0_best_int' }).catch(e => { _tessKo = null; throw e; });
       const r = await (await _tessKo).recognize(tkCanvas(img, 1800, false)); return (r && r.data && r.data.text) || ''; })(), new Promise((_, no) => setTimeout(() => no(new Error('ocr timeout')), 45000))]); } catch {}
   }
-  const g = phGuessText(text, codes); if (g && g !== '글자가 있는 문서') return g;
+  if (legs.length) return phTicketName(legs);
+  // no barcode that can be read: the printed flight number, date and airports
+  const tk = g => { if (g !== '탑승권') return g; const p = ticketTextParse(text); return p.no ? phTicketName([p]) : g; };
+  const g = phGuessText(text, codes); if (g && g !== '글자가 있는 문서' && tk(g) !== '탑승권') return tk(g);
   // letters like an e-mail address are read better by the English reader: look once more with it
   try { text += '\n' + await Promise.race([ocrText(await tkImage(files[0])), new Promise((_, no) => setTimeout(() => no(new Error('ocr timeout')), 30000))]); } catch {}
-  return phGuessText(text, codes);
+  return tk(phGuessText(text, codes));
 }
 // a photo has come: a window with the picture, the assistant's guess, and a box for my own words — nothing is sent anywhere before I choose
 function phOffer(files) {
@@ -7844,7 +7871,7 @@ function phNew(note) {
       try { await phUnlock(pw.value, v('#phPw2'), box.querySelector('#phPwKeep').checked); box.querySelector('.phlock').innerHTML = ''; } catch (er) { msg.textContent = er.message; b.disabled = false; return; }
     }
     try { const x = await phStore(name); factSay(`저장했어요. ${phTold(x)}`, `<div class="row"><button class="btn small" type="button" data-act="phShow" data-id="${x.id}">보기</button><button class="btn small" type="button" data-act="phMenu">🖼 사진 관리</button></div>`); toast('암호화해서 저장했습니다.'); phMenuDraw(); }
-    catch (er) { msg.innerHTML = esc(er.message) + (er.code === 'old' ? ' <button class="btn small" type="button" data-act="gasSelfUpdate">Code.gs로 업데이트</button>' : ''); b.disabled = false; lock(); }
+    catch (er) { msg.innerHTML = esc(er.message) + (er.code === 'old' ? ` <div class="row" data-gsbox></div>` : ''); b.disabled = false; lock(); if (er.code === 'old') gsCheck(true); }
   });
   document.body.appendChild(box); phGuessShow(pd); return true;
 }
@@ -7982,7 +8009,9 @@ async function phHandle(text, t) {
   const show = /(보여|띄워|열어|꺼내|볼래|보자)/.test(bare), del = /사진/.test(bare) && /(지워|삭제|잊어)/.test(bare);
   if (show || del) {
     const word = /사진/.test(bare), all = phList();
-    if (!word && (!all.length || /일정|메일|뉴스|날씨|루틴|보관함|할일|환율|브리핑|탑승권|티켓|항공권|보딩패스|지도|목록|메뉴|설정|출장|준비물|기록/.test(bare))) return false;
+    if (!word && (!all.length || /일정|메일|뉴스|날씨|루틴|보관함|할일|환율|브리핑|지도|목록|메뉴|설정|출장|준비물|기록/.test(bare))) return false;
+    // "(어디) 탑승권 보여줘": a kept photo when I name which one, or when no ticket has been read in
+    if (!word && /탑승권|티켓|항공권|보딩패스/.test(bare) && !del) { const m = phMatch(text, false); if (!m.rows.length || (m.ws.length < 2 && lst('tickets').length)) return false; }
     if (word && /뉴스|날씨|탑승권|보딩패스|티켓|항공권/.test(bare) && !phMatch(text, word).rows.length) return false;
     const { rows, ws, dated } = phMatch(text, word);
     if (rows.length === 1) return del ? phDelAsk(rows[0]) : (factPrivate(), phShow(rows[0].id));
@@ -8191,7 +8220,7 @@ function tripPick(text) {
 const STAY_RE = /숙박|숙소|호텔|hotel|stay at|체크\s*인|airbnb|에어비앤비|료칸|게스트하우스|\binn\b|resort|리조트/i;
 const isStay = x => !!x && (x.icon === 'bed' || (STAY_RE.test(x.title || '') && !/(회의|미팅|세미나|학회|만찬|식사|면담|발표)/.test(x.title || '')));
 const tripHotel = tr => tr && tr.items ? (tr.items.find(x => x.icon === 'bed') || tr.items.find(isStay)) : null;
-// (the "✈ 탑승 KE730" alert this dashboard puts on the calendar is not a flight of its own)
+// (the "✈ 탑승 …" alert this dashboard puts on the calendar is not a flight of its own)
 const tripFlights = tr => tr.items.filter(x => x.time && !/^\s*✈?\s*탑승\s/.test(x.title) && (travelKind(x.title) === 'out' || travelKind(x.title) === 'back' || /flight|항공|비행/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
 // day words that are not weekdays: 크리스마스, 연말, 새해 첫날
 function dayWordOf(text) {
@@ -9569,11 +9598,22 @@ function asFit() { const a = $('assist'), v = window.visualViewport; if (!a || !
 if (window.visualViewport) { visualViewport.addEventListener('resize', asFit); visualViewport.addEventListener('scroll', asFit); }
 function assistClose() {
   AS.open = false; document.documentElement.classList.remove('assist-on'); setTimeout(() => { if (UI.qtab === 'as') asRenderLog(); }, 0);
-  LAY.assist = false; saveLayout(); asMicStop(); asWakeStop();
+  LAY.assist = false; saveLayout(); asMicStop(true); asWakeStop();
   speechStop();
   renderAll();
 }
-function asMicStop() { try { AS.rec && AS.rec.stop(); } catch {} }
+function asMicStop(now) { const r = AS.rec; if (!r) return; if (r._end) r._end(now); else try { r.stop(); } catch {} }
+/* 마이크는 말할 때만: iPhone/iPad Safari keeps recording after the sentence is over (no 'end' comes by itself), so the recogniser is
+   ended here — at the final words, after 2 s of silence, 8 s without a word, 40 s at most, and at once when the screen is left. */
+function micGuard(r, done) {
+  let over = false, ending = false, tSil = 0; const t = [];
+  const finish = () => { if (over) return; over = true; clearTimeout(tSil); t.forEach(clearTimeout); document.removeEventListener('visibilitychange', hid); r.onresult = r.onend = r.onerror = null; try { r.abort(); } catch {} TTS.micAt = Date.now(); done(); };
+  const end = now => { if (over) return; if (now) return finish(); if (ending) return; ending = true; try { r.stop(); } catch {} t.push(setTimeout(finish, 900)); };
+  const hid = () => { if (document.hidden) finish(); };
+  document.addEventListener('visibilitychange', hid); r._end = end; r.onend = finish;
+  t.push(setTimeout(end, 40000)); tSil = setTimeout(end, 8000);
+  return { heard: last => { clearTimeout(tSil); if (last) end(); else tSil = setTimeout(end, 2000); }, finish };
+}
 function asMic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
@@ -9585,10 +9625,10 @@ function asMic() {
   speechStop();
   const r = new SR(); AS.rec = r; r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false;
   let fin = '';
-  r.onresult = e => { let it = ''; for (let k = e.resultIndex; k < e.results.length; k++) { if (e.results[k].isFinal) fin += e.results[k][0].transcript; else it += e.results[k][0].transcript; } const i = $('asIn'); if (i) i.value = fin + it; };
-  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') asSay('마이크 사용이 막혀 있습니다. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요.', '', false); };
-  r.onend = () => { AS.listening = false; AS.rec = null; renderAssistState(); const i = $('asIn'), v = (fin || (i && i.value) || '').trim(); if (v) { if (i) i.value = ''; asHandle(v); } setTimeout(asWakeStart, 1500); };
-  try { r.start(); AS.listening = true; renderAssistState(); } catch { AS.listening = false; }
+  const g = micGuard(r, () => { AS.listening = false; if (AS.rec === r) AS.rec = null; renderAssistState(); const i = $('asIn'), v = (fin || (i && i.value) || '').trim(); if (v && !document.hidden) { if (i) i.value = ''; asHandle(v); } setTimeout(asWakeStart, 1500); });
+  r.onresult = e => { let it = '', last = false; for (let k = e.resultIndex; k < e.results.length; k++) { if (e.results[k].isFinal) { fin += e.results[k][0].transcript; last = true; } else it += e.results[k][0].transcript; } const i = $('asIn'); if (i) i.value = fin + it; g.heard(last && !it); };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') asSay('마이크 사용이 막혀 있습니다. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요.', '', false); g.finish(); };
+  try { r.start(); AS.listening = true; renderAssistState(); } catch { g.finish(); }
 }
 function renderAssistState() { const o = $('asOrb'); if (o) { o.classList.toggle('listen', AS.listening); o.classList.toggle('wake', !!AS.wake && !AS.listening); } const wl = $('asWakeTip'); if (wl) wl.hidden = !AS.wake; const m = document.querySelector('.asmic'); if (m) m.classList.toggle('on', AS.listening); const i = $('asIn'); if (i) i.placeholder = AS.listening ? '듣고 있습니다…' : (window.innerWidth < 560 ? '말하거나 적어 주세요' : '말하거나 적어 주세요 · 예) 금요일 2시 학과회의 추가해'); }
 // iPhone: a finger lifted on the 업무모드 button always goes back, even if something on the page catches the tap
@@ -9615,7 +9655,8 @@ document.addEventListener('keydown', e => { if (e.target.id === 'asIn' && e.key 
    and the wake word "비서야" (Chrome / Edge only, while 비서모드 is open). */
 const AS_BOOT = Date.now();
 const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false, newsOn: true, newsBrief: true, wakeWords: '비서야' };
-const asCfg = () => ({ ...AS_DEF, ...(LAY.asCfg || {}) });
+// (아이폰·아이패드: "비서야" means the microphone is on all the time — a setting of its own there, off at first)
+const asCfg = () => { const c = { ...AS_DEF, ...(LAY.asCfg || {}) }; if (isIOS()) c.wake = !!c.wakeIOS; return c; };
 const asSeen = (k, set) => { try { const o = JSON.parse(lsShared('dashAsSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 3 * 86400000) delete o[x]; lsSharedSet('dashAsSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
 // a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
 function asNotify(text, html, label) {
@@ -9771,7 +9812,7 @@ function asSettingsHtml() {
     <label class="chk"><input type="checkbox" data-as-cfg="weekOn" ${c.weekOn ? 'checked' : ''}> 금요일 주간 정리 <input type="time" data-as-cfg="weekAt" value="${c.weekAt}"></label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsOn" ${c.newsOn ? 'checked' : ''}> 속보가 나오면 헤드라인만 알려 주기 (오전 7시~오후 10시)</label>
     <label class="chk"><input type="checkbox" data-as-cfg="newsBrief" ${c.newsBrief ? 'checked' : ''}> 아침 브리핑에 중요한 뉴스 넣기 (여러 언론사가 다루거나 속보인 것, 최대 3개)</label>
-    ${window.__dashHost ? `<div class="row"><span class="count">데스크탑 앱에서는 <b>${esc((typeof window.hostCallKey === 'function' && AS.callKey) || 'Ctrl+Alt+Space')}</b>를 누르면 어느 화면에서든 비서가 "네" 하고, 윈도우 받아쓰기로 말씀을 받아 바로 처리합니다. (프로그램 안에서는 말로 부르기가 되지 않습니다)</span></div>` : `<label class="chk"><input type="checkbox" data-as-cfg="wake" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "${esc(wakeList()[0] || '비서야')}"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀)' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>`}
+    ${window.__dashHost ? `<div class="row"><span class="count">데스크탑 앱에서는 <b>${esc((typeof window.hostCallKey === 'function' && AS.callKey) || 'Ctrl+Alt+Space')}</b>를 누르면 어느 화면에서든 비서가 "네" 하고, 윈도우 받아쓰기로 말씀을 받아 바로 처리합니다. (프로그램 안에서는 말로 부르기가 되지 않습니다)</span></div>` : `<label class="chk"><input type="checkbox" data-as-cfg="${isIOS() ? 'wakeIOS' : 'wake'}" ${c.wake ? 'checked' : ''} ${SR ? '' : 'disabled'}> "${esc(wakeList()[0] || '비서야')}"라고 부르면 듣기${SR ? ' (비서모드가 열려 있을 때, 마이크를 계속 씀' + (isIOS() ? ' — 아이폰에 녹음 표시가 계속 켜져 있어요' : '') + ')' : ' — 이 화면에서는 안 됨 (크롬·엣지에서 열어 주세요)'}</label>`}
     <label class="dlask" style="margin-left:1.6rem">부르는 말 (여러 개면 쉼표로) <input class="field" data-as-cfg="wakeWords" value="${esc(c.wakeWords || '비서야')}" placeholder="비서야, 자비스, 헤이 비서" style="max-width:16rem"></label>
     <label class="chk">매일 Claude 점검용 학습 기록 남길 캘린더 <select class="field" data-learn-cal style="max-width:12rem"><option value="">남기지 않음</option>${(G.cals || []).map(c => `<option value="${esc(c.id)}" ${S.settings.learnCal === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select> <button class="btn small" type="button" data-act="learnNow" title="이번 주 학습 기록을 지금 남기기">지금 남기기</button> <button class="btn small" type="button" data-act="learnCalReload" title="구글 캘린더 목록 다시 불러오기">${ic('refresh')}</button></label>
     <span class="count">매일 저녁(6시~새벽 3시, 대시보드가 열려 있을 때) 그날 비서에게 한 말·요구사항·못 한 것·Gemini에 물은 것을 짧게 적어 둡니다. 따로 만든 캘린더(예: "대시보드 학습")를 고르고 구글 캘린더에서 숨겨 두시면 됩니다.</span>
@@ -9788,7 +9829,7 @@ document.addEventListener('change', e => {
   let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
   if (k === 'wakeWords') { v = String(v).split(/[,，、\n]/).map(w => w.trim()).filter(w => w.replace(/\s/g, '').length >= 2).slice(0, 5).join(', ') || '비서야'; e.target.value = v; }
   LAY.asCfg = { ...(LAY.asCfg || {}), [k]: v }; saveLayout();
-  if (k === 'wake') { if (v) asWakeStart(); else asWakeStop(); }
+  if (k === 'wake' || k === 'wakeIOS') { if (v) asWakeStart(); else asWakeStop(); }
   if (k === 'wakeWords') { asWakeStop(); setTimeout(asWakeStart, 300); const tip = $('asWakeTip'); if (tip) tip.textContent = `"${wakeList()[0]}" 하고 부르세요`; toast(`이제 ${wakeList().map(w => `"${w}"`).join(', ')}라고 부르면 대답합니다.`); }
 });
 /* 데스크탑 앱 (Windows 프로그램): the page cannot listen for a call word there, so the program gives a key —
@@ -9819,7 +9860,7 @@ function wakeRe() {
   const uniq = [...new Set(alts)].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return { flat: new RegExp('(' + uniq.join('|') + ')', 'i'), spaced: new RegExp('^.*?(' + uniq.map(x => x.split('').join('\\s*')).join('|') + ')[,.!\\s]*', 'i') };
 }
-function asWakeStop() { const r = AS.wake; AS.wake = null; AS.wakeNext = ''; try { r && r.stop(); } catch {} renderAssistState(); }
+function asWakeStop() { const r = AS.wake; AS.wake = null; AS.wakeNext = ''; if (r) { r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch {} TTS.micAt = Date.now(); } renderAssistState(); }
 function asWakeStart() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR || !asCfg().wake || !AS.open || AS.listening || AS.wake || document.hidden) return;
@@ -9836,7 +9877,7 @@ function asWakeStart() {
       return;
     }
   };
-  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { LAY.asCfg = { ...(LAY.asCfg || {}), wake: false }; saveLayout(); asSay('마이크 사용이 막혀 있어 호출어를 껐습니다. 마이크를 허용한 뒤 설정에서 다시 켜 주세요.', '', false); } };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { LAY.asCfg = { ...(LAY.asCfg || {}), wake: false, wakeIOS: false }; saveLayout(); asSay('마이크 사용이 막혀 있어 호출어를 껐습니다. 마이크를 허용한 뒤 설정에서 다시 켜 주세요.', '', false); } };
   r.onend = () => {
     const next = AS.wakeNext; AS.wake = null; AS.wakeNext = ''; renderAssistState();
     if (next === 'mic') { asSpeakText('네'); setTimeout(asMic, 350); return; }
@@ -10259,7 +10300,7 @@ function alarmTick() {
   else if (fm != null && fm < 600) { asSeen(k, true); asNotify(`내일 ${f.boat} 출조가 ${sayHM(fm)}예요. 알람을 맞출까요?`, alarmRow(...[120, 180].filter(b => fm - b >= 0).map((b, i) => alarmBtn(fm - b, `${sayHM(fm - b)} (${b / 60}시간 전)`, i))), '알람'); }
 }
 /* ---------- 낚시 출조 준비물 ----------
-   A fishing day ("물곰호 @ 제주항") gets its gear list ahead: two days and one day before it — or before the trip it falls in,
+   A fishing day ("○○호 @ ○○항") gets its gear list ahead: two days and one day before it — or before the trip it falls in,
    since the bag is packed at home. The list = 공통 + the kind of fishing; every list can be edited (낚시 준비물 고치기). */
 const FISH_KITS = {
   common: ['공통', ['신분증 (승선명부)', '멀미약 (출항 30분~1시간 전)', '구명조끼 (선사 대여 여부 확인)', '바람막이·방수 겉옷', '미끄럼 방지 신발·장화 (스파이크 금지)', '장갑', '모자·편광안경', '선크림', '플라이어·가위(합사용)', '쿨러 (24L 이하 규정인 배가 있음)·얼음', '수건·물티슈', '비닐봉투·지퍼백', '물·간식', '보조배터리']],
@@ -10316,7 +10357,7 @@ function fishDlg() {
     <div class="row" style="justify-content:flex-end;gap:.4rem"><button class="btn" type="button" data-act="closeDlg">닫기</button><button class="btn primary" type="button" data-act="fishSave">저장</button></div></div></div>`;
   UI.dlg = 'fishKit';
 }
-// "낚시 준비물", "물곰호 준비물 뭐야", "낚시 준비물에 핫팩 넣어", "물곰호는 방어야", "다음 낚시 언제야"
+// "낚시 준비물", "○○호 준비물 뭐야", "낚시 준비물에 핫팩 넣어", "○○호는 방어야", "다음 낚시 언제야"
 function fishLocal(text, t) {
   const bm = text.match(/([가-힣]{1,8}\s?\d{0,2}호)(?=$|[\s은는이가의에로])/), boat = bm ? boatOf(bm[1]) || boatOf(bm[1] + ' @항') : '';
   if (!boat && !/낚시|출조/.test(t)) return false;
@@ -11112,7 +11153,7 @@ async function lnOpen(prefill) {
       <input class="field" type="password" autocomplete="off" data-ln-key="token" placeholder="토큰 (sk-ant-oat01-…)">
       <div class="row"><button class="btn small" type="button" data-ln-keysave>저장</button></div></details></div>`;
   box.addEventListener('click', e => {
-    if (e.target.closest('[data-ln-close]') || e.target === box) return box.remove();
+    if (e.target.closest('[data-ln-close]') || e.target === box) { if (AS.lnRec && AS.lnRec._end) AS.lnRec._end(true); return box.remove(); }
     const rm = e.target.closest('[data-ln-rm]'); if (rm) { pend.splice(+rm.dataset.lnRm, 1); pendDraw(); return; }
     if (e.target.closest('[data-ln-shot]')) { pickImages(fs => addFiles(fs)); return; }
     if (e.target.closest('[data-ln-save]')) { if (pend.busy) return toast('스크린샷을 줄이는 중이에요. 잠깐만요.'); const ta = box.querySelector('.lnin'), x = lnAdd(ta.value, pend.slice()); if (!x) return toast('남길 글이나 스크린샷을 넣어 주세요.'); ta.value = ''; pend.length = 0; pendDraw(); lnRender(); toast(noCal ? '모아 뒀어요. 학습 캘린더를 정하면 전달돼요.' : '남겼어요. 오늘 밤 Claude가 처리해요.'); return; }
@@ -11120,7 +11161,7 @@ async function lnOpen(prefill) {
     if (e.target.closest('[data-ln-keysave]')) { const g = k => ((box.querySelector(`[data-ln-key="${k}"]`) || {}).value || '').trim(), url = g('url'), token = g('token'); if (!url && !token) return toast('주소와 토큰을 넣어 주세요.');
       gasPost({ action: 'learnKey', url, token }).then(r => { box.querySelectorAll('[data-ln-key]').forEach(x => { x.value = ''; }); shSet('lnKeyOk', !!(r.url && r.token)); toast(r.url && r.token ? '저장했어요. 이제 ⚡ 지금 반영을 쓸 수 있어요.' : `저장했어요 (주소 ${r.url ? '있음' : '없음'} · 토큰 ${r.token ? '있음' : '없음'}).`); }).catch(err => toast(/action|알 수 없/i.test(String(err && (err.message || err.code))) ? 'Apps Script를 버전 19로 먼저 업데이트해야 해요.' : '저장 실패: ' + ((err && err.message) || err), { ms: 9000 })); return; }
     const del = e.target.closest('[data-ln-del]'); if (del) { lstSet('learnNotes', lst('learnNotes').filter(x => x.id !== del.dataset.lnDel)); lnRender(); return; }
-    if (e.target.closest('[data-ln-mic]')) { try { const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.onresult = ev => { const ta = box.querySelector('.lnin'); ta.value = (ta.value ? ta.value + ' ' : '') + ev.results[0][0].transcript; }; r.start(); toast('말씀하세요.'); } catch { toast('음성 인식을 쓸 수 없습니다.'); } }
+    if (e.target.closest('[data-ln-mic]')) { try { if (AS.lnRec && AS.lnRec._end) AS.lnRec._end(true); const r = AS.lnRec = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.onresult = ev => { const ta = box.querySelector('.lnin'); ta.value = (ta.value ? ta.value + ' ' : '') + ev.results[0][0].transcript; g.heard(true); }; const g = micGuard(r, () => {}); r.onerror = () => g.finish(); r.start(); toast('말씀하세요.'); } catch { toast('음성 인식을 쓸 수 없습니다.'); } }
   });
   const pend = [], pendDraw = () => { box.querySelector('.lnpend').innerHTML = pend.map((s, i) => `<span class="lnpi"><img src="${s}" alt="넣을 스크린샷"><button type="button" data-ln-rm="${i}" aria-label="빼기">✕</button></span>`).join(''); };
   async function addFiles(files) {
@@ -11772,6 +11813,7 @@ document.addEventListener('click', async ev0 => {
       case 'fishSave': { for (const x of document.querySelectorAll('[data-fish-kit]')) { const v = x.value.split('\n').map(y => y.trim()).filter(Boolean), k = x.dataset.fishKit; if (JSON.stringify(v) !== JSON.stringify(fishKit(k))) shSet('fishKit:' + k, v); } $('dlgRoot').innerHTML = ''; UI.dlg = null; toast('낚시 준비물을 저장했습니다.'); return; }
       case 'asPostpone': { const ret = el.dataset.ret; asHandle(`${fmtShort(el.dataset.d)} "${el.dataset.t}" 일정을 ${fmtShort(addDays(ret, 1))} 이후 비슷한 시간으로 옮겨 줘`); return; }
       case 'asOnline': { if (el.dataset.kind === 'g') setMark(el.dataset.id, { online: true }); else await patch('events', el.dataset.id, { online: true }); el.textContent = '온라인 참석으로 표시함'; el.disabled = true; return; }
+      case 'gasUpNow': await gsUpdate(); return;
       case 'gasSelfUpdate': {
         // a new Code.gs (from Claude) → the Apps Script replaces its own code, keeps its key, and redeploys at the same address
         phClose(); document.querySelectorAll('.phmenu').forEach(e => e.remove());
@@ -12537,8 +12579,10 @@ function openSettings() {
         <b style="font-size:.88rem">Apps Script로 연결 (추천)</b>
         <span class="count">내 구글 계정에 작은 스크립트를 하나 설치하면, 구글 일정을 달력에 띄우고 여기서 바로 구글에 추가할 수 있습니다. 설치 방법은 스크립트 파일 맨 위에 있습니다.</span>
         <label>웹 앱 주소<input class="field" id="sGasUrl" value="${esc(s.gasUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-        <label>비밀 키<input class="field" id="sGasKey" value="${esc(s.gasKey || '')}" placeholder="스크립트의 KEY와 같은 값" autocomplete="off"></label>
+        <label>비밀 키<input class="field" id="sGasKey" type="password" value="${esc(s.gasKey || '')}" placeholder="스크립트의 KEY와 같은 값" autocomplete="off"></label>
+        <label class="chk"><input type="checkbox" onchange="document.getElementById('sGasKey').type=this.checked?'text':'password'"> 비밀 키 보기</label>
         <div class="row"><button class="btn small" type="button" data-act="gasTest">${ic('refresh')}연결 확인</button>${gasOn() ? `<span class="gtag">${ic('check')}연결 설정됨</span>` : ''}</div>
+        ${gasOn() ? (setTimeout(() => gsCheck(true), 50), `<div class="row" data-gsbox style="flex-wrap:wrap">${gsBoxHtml()}</div><details><summary class="count" style="cursor:pointer">파일로 업데이트</summary><button class="btn small" type="button" data-act="gasSelfUpdate">Code.gs 파일 고르기</button></details>`) : ''}
       </div>
       ${!clientId() && !gasOn() ? `<details><summary class="count" style="cursor:pointer">다른 방법: OAuth 클라이언트 ID (고급)</summary><span class="count">구글은 웹페이지가 캘린더를 읽을 때 Google Cloud Console에서 만든 "OAuth 클라이언트 ID"를 요구합니다. 무료이고 한 번만 만들면 됩니다. 만들었다면 아래 칸에 넣고 저장한 뒤 "구글 일정 불러오기"를 누르세요.</span></details>` : !gReady() ? `<div><button class="btn small primary" type="button" data-act="gSignin">${ic('gcal')}구글 로그인</button></div>` : ''}
       ${gReady() ? (G.cals.length ? `<span class="count">달력에 가져올 캘린더만 고르세요. 고르지 않은 캘린더는 읽지 않습니다.</span>
@@ -12685,6 +12729,42 @@ async function pushAllG() {
   if (ok !== 'go') return;
   for (const e of list) await pushGoogle(e, e.id);
 }
+/* ---------- Apps Script 한 번에 업데이트 ----------
+   The newest Code.gs sits next to this page (no key in it: KEY is CHANGE_ME, and the script keeps its own). The dashboard compares
+   versions and, at one press, sends it to my Apps Script, which replaces and redeploys itself, then checks the new version answers. */
+const GS = { v: 0, code: '', busy: false };
+// the fingerprint of the Code.gs this page was published with: a file that was changed on its own is never sent to my Apps Script
+const GS_SHA = '4af2e0f57666de9692a4981b6257ad9aabecc07fe57e6d2d8907f093b14559d6';
+const gsHas = () => +((UI.ping && UI.ping.ok !== false && UI.ping.version) || 0);
+const gsNew = () => GS.v > 0 && gsHas() > 0 && GS.v > gsHas();
+async function gsLoad() {
+  const r = await fetch('Code.gs?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('새 Code.gs를 받지 못했습니다.');
+  const buf = await r.arrayBuffer(), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(x => x.toString(16).padStart(2, '0')).join('');
+  if (sum !== GS_SHA) throw new Error('받은 Code.gs가 이 대시보드와 짝이 맞지 않아 쓰지 않았어요. 대시보드를 새로 고친 뒤 다시 해 보세요.');
+  const c = new TextDecoder().decode(buf), v = +((c.match(/\bversion: (\d+)/) || [])[1] || 0);
+  if (!v || !/function doPost\(/.test(c) || !/const KEY = 'CHANGE_ME';/.test(c)) throw new Error('받은 파일이 업무대시보드 Code.gs가 아닙니다.');
+  GS.code = c; GS.v = v; return v;
+}
+const gsBtn = () => `<button class="btn small primary" type="button" data-act="gasUpNow" ${GS.busy ? 'disabled' : ''}>${ic('refresh')}${GS.busy ? '업데이트하는 중…' : GS.v ? `버전 ${GS.v}로 업데이트` : 'Apps Script 업데이트'}</button>`;
+function gsBoxHtml() { return `${gsNew() || GS.busy ? gsBtn() : ''}<span class="count" role="status">${GS.msg ? esc(GS.msg) : gsNew() ? `지금 버전 ${gsHas()} · 새 버전이 있어요. 비밀 키와 주소는 그대로예요.` : gsHas() && GS.v ? `버전 ${gsHas()} · 최신이에요.` : '버전을 확인하는 중…'}</span>`; }
+function gsDraw() { document.querySelectorAll('[data-gsbox]').forEach(e => { e.innerHTML = gsBoxHtml(); }); }
+async function gsCheck(force) {
+  if (!gasOn() || isOffline() || GS.busy) return;
+  try { await gsLoad(); if (force || !gsHas()) UI.ping = await gas({ action: 'ping' }); } catch (e) { GS.msg = (e && e.message) || ''; }
+  gsDraw(); if (!gsNew()) return;
+  if (!asSeen('gsNew:' + GS.v)) { asSeen('gsNew:' + GS.v, true); asNotify(`Apps Script 새 버전 ${GS.v}이 있어요. 단추를 한 번 누르시면 업데이트돼요.`, `<div class="row">${gsBtn()}</div>`, 'Apps Script'); }
+}
+async function gsUpdate() {
+  if (GS.busy) return; if (!gasOn()) return toast('먼저 Apps Script를 연결해 주세요.'); GS.busy = true; GS.msg = '업데이트하는 중이에요. 1분쯤 걸려요…'; gsDraw(); toast(GS.msg, { ms: 6000 });
+  const end = (m, ok) => { GS.busy = false; GS.msg = ok ? '' : m; gsDraw(); toast(m, { ms: 12000 }); try { renderStat(); } catch {} return ok; };
+  try {
+    await gsLoad(); UI.ping = await gas({ action: 'ping' }); if (gsHas() >= GS.v) return end(`이미 최신 버전(${gsHas()})이에요.`, true);
+    const r = await gasPost({ action: 'selfUpdate', code: GS.code }); if (r.deployed === false) return end(r.message || '코드는 바꿨지만 배포하지 못했어요. Apps Script의 배포 관리에서 새 버전으로 배포해 주세요.', false);
+    for (let i = 0; i < 8; i++) { await new Promise(x => setTimeout(x, 2500)); try { UI.ping = await gas({ action: 'ping' }); } catch {} if (gsHas() >= GS.v) return end(`Apps Script를 버전 ${GS.v}로 업데이트했어요.`, true); }
+    return end('보냈지만 아직 새 버전이 답하지 않아요. 1분 뒤 "연결 확인"을 눌러 주세요.', false);
+  } catch (e) { return end(e && e.code === 'action' ? '지금 Apps Script는 스스로 업데이트를 못 하는 버전이에요. 이번 한 번은 PC에서 직접 바꿔야 해요(버전 17부터 됩니다).' : '업데이트하지 못했어요. ' + ((e && e.message) || ''), false); }
+}
+setTimeout(() => gsCheck().catch(() => {}), 20000); setInterval(() => gsCheck(true).catch(() => {}), 12 * 3600000);
 function renderStat() {
   const el = $('qStat'); if (!el) return;
   const kv = (k, v, cls) => `<div class="kv"><span>${k}</span><span class="${cls || ''}" title="${esc(String(v).replace(/<[^>]+>/g, ''))}">${v}</span></div>`;
@@ -12702,7 +12782,7 @@ function renderStat() {
   el.innerHTML = `<div class="stgrid">
     ${card('drive', '저장', kv('상태', esc(syncTxt || '—'), /실패|깨져|안 됨|필요/.test(syncTxt) ? 'warn' : 'ok') + kv('마지막 저장', DRIVE.last ? agoT(DRIVE.last) : '—') + kv('저장 안 된 변경', DRIVE.dirty ? '있음 (곧 저장)' : '없음', DRIVE.dirty ? 'warn' : '') + kv('데이터 크기', size ? (size / 1024).toFixed(0) + ' KB' : '—'))}
     ${card('gcal', '구글 캘린더', kv('연결', gReady() ? (G.state === 'error' ? '오류' : '연결됨') : '안 됨', gReady() && G.state !== 'error' ? 'ok' : 'warn') + kv('불러온 일정', `${G.events.length}건 · 캘린더 ${G.cals.length}개`) + kv('마지막 불러오기', G.storedAt ? agoT(G.storedAt) : '—') + kv('새 일정 자동으로 구글에', gAuto() ? '켜짐' : '꺼짐', gAuto() ? 'ok' : 'warn') + kv('아직 구글에 없는 일정', unsent ? unsent + '개' : '없음', unsent ? 'warn' : '') + (unsent && gReady() ? `<div class="row"><button class="btn small" type="button" data-act="pushAllG">구글로 모두 보내기</button></div>` : ''))}
-    ${card('link', 'Apps Script', (!gasOn() ? kv('연결', '안 됨', 'warn') : !ping ? kv('연결', UI.pinging ? '확인 중…' : '확인 전') : ping.ok === false ? kv('연결', esc(ping.message || '실패'), 'bad') : kv('연결', esc(ping.email || '연결됨'), 'ok') + kv('스크립트 버전', ping.version || '—', (ping.version || 0) >= 11 ? 'ok' : 'warn') + kv('전달 주소', esc(ping.forward || '—')) + kv('Gemini API 키', ping.gemini ? '있음' : '없음 (웹 방식이면 필요 없음)')) + (gasOn() ? `<div class="row"><button class="btn small" type="button" data-act="gasSelfUpdate" title="Claude가 보내 준 새 Code.gs 파일을 골라 Apps Script를 바꿉니다 (비밀 키는 그대로)">${ic('refresh')}새 Code.gs로 업데이트</button><button class="btn small" type="button" data-act="stPing">다시 확인</button></div>` : ''))}
+    ${card('link', 'Apps Script', (!gasOn() ? kv('연결', '안 됨', 'warn') : !ping ? kv('연결', UI.pinging ? '확인 중…' : '확인 전') : ping.ok === false ? kv('연결', esc(ping.message || '실패'), 'bad') : kv('연결', esc(ping.email || '연결됨'), 'ok') + kv('스크립트 버전', ping.version || '—', (ping.version || 0) >= 11 ? 'ok' : 'warn') + kv('전달 주소', esc(ping.forward || '—')) + kv('Gemini API 키', ping.gemini ? '있음' : '없음 (웹 방식이면 필요 없음)')) + (gasOn() ? `<div class="row">${gsNew() || GS.busy ? gsBtn() : ''}<button class="btn small" type="button" data-act="gasSelfUpdate" title="Claude가 보내 준 새 Code.gs 파일을 골라 Apps Script를 바꿉니다 (비밀 키는 그대로)">${ic('refresh')}새 Code.gs로 업데이트</button><button class="btn small" type="button" data-act="stPing">다시 확인</button></div>` : ''))}
     ${card('inbox', '메일 (Thunderbird·전달)', kv('마지막 확인', INBOX.at ? agoT(INBOX.at) : '—') + kv('자동 확인', sec ? (sec < 60 ? sec + '초마다' : sec / 60 + '분마다') : '꺼짐 (버튼으로만)') + kv('분석 전 메일', unan ? unan + '개' : '없음', unan ? 'warn' : '') + kv('처리 중 메일', open + '개') + `<div class="row"><button class="btn small" type="button" data-act="inboxRun">메일 가져오기</button></div>`)}
     ${card('spark', 'AI', kv('방식', aiWeb() ? 'Gemini 웹' : aiAuto() ? 'Gemini API' : '복사·붙여넣기') + kv('연결 확장', v ? v + ' 버전' : '없음', v ? (frameOK() ? 'ok' : 'warn') : '') + kv('Gemini 화면', aiWeb() ? (aiFrame() ? 'Gemini 탭 안' : '따로 창') : '—'))}
     ${card('list', '데이터', kv('오늘 이후 일정', S.events.filter(e => e.repeat || e.date >= today).length + '개') + kv('남은 할 일', S.tasks.filter(t => !t.done).length + '개') + kv('메일', S.emails.length + '개') + kv('되돌릴 수 있는 작업', pend + '개'))}
@@ -12782,7 +12862,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { PHM, phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { PHM, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand };
 })();
 </script>
 
