@@ -8222,6 +8222,12 @@ const isStay = x => !!x && (x.icon === 'bed' || (STAY_RE.test(x.title || '') && 
 const tripHotel = tr => tr && tr.items ? (tr.items.find(x => x.icon === 'bed') || tr.items.find(isStay)) : null;
 // (the "✈ 탑승 …" alert this dashboard puts on the calendar is not a flight of its own)
 const tripFlights = tr => tr.items.filter(x => x.time && !/^\s*✈?\s*탑승\s/.test(x.title) && (travelKind(x.title) === 'out' || travelKind(x.title) === 'back' || /flight|항공|비행/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+// a train of the trip (KTX·SRT·신칸센): said as 열차 and 역, no boarding gate, no check-in
+const tripRail = f => !!f && /ktx|srt|itx|무궁화|새마을|신칸센|기차|열차|\btrain\b|shinkansen/i.test(f.title || '') && !/flight|항공|비행/i.test(f.title || '');
+// minutes to be at the airport/station before it leaves
+const tripAhead = (f, intl) => tripRail(f) ? 20 : intl ? 120 : 60;
+// "KTX 서울→부산": the station at either end
+const railEnd = (f, to) => { const m = String(f.title || '').match(/([가-힣A-Za-z]+)\s*(?:→|->)\s*([가-힣A-Za-z]+)/), n = m && m[to ? 2 : 1]; return n ? (/역$|station$/i.test(n) ? n : n + (/[가-힣]$/.test(n) ? '역' : ' station')) : ''; };
 // day words that are not weekdays: 크리스마스, 연말, 새해 첫날
 function dayWordOf(text) {
   const t = String(text), y = +todayStr().slice(0, 4), nx = md => { const d = `${y}-${md}`; return d >= todayStr() ? d : `${y + 1}-${md}`; };
@@ -8342,7 +8348,7 @@ function tmTrip() {
   const s = tmState(), t = todayStr();
   // a trip I am back from is over, whatever trip mode remembers: the next one (or, on the day I came back, that one for the wrap-up)
   const live = trips.filter(x => !tmEnded(x));
-  return (s && s.key && live.find(x => x.key === s.key)) || live.find(x => x.start <= addDays(t, 1) && x.end >= t) || [...trips].reverse().find(x => tmEnded(x) && tmEndDay(x) === t) || live[0] || trips[trips.length - 1] || null;
+  return (s && s.key && live.find(x => x.key === s.key)) || live.find(x => x.start <= t && x.end < t) || live.find(x => x.start <= addDays(t, 1) && x.end >= t) || [...trips].reverse().find(x => tmEnded(x) && tmEndDay(x) === t) || live[0] || trips[trips.length - 1] || null;
 }
 /* 출장에서 돌아왔는지: 달력(돌아오는 비행기가 내림·출장 기간이 지남, 지연되면 그만큼 뒤로) · 위치(집·학교) · 학교 인터넷 · 내가 한 말("집에 왔어").
    돌아온 출장에는 길찾기·출장모드를 더 하지 않음. "아직 출장 중"이라고 하면 위치 판단은 그 출장에 다시 쓰지 않음. */
@@ -8352,8 +8358,11 @@ function tmHomeFlight(tr) { const fl = tripFlights(tr); return fl.filter((x, i) 
 function tmEnded(tr) {
   if (!tr) return false; const t = todayStr(), d = shGet('tripDone'); if (t < tr.start) return false;
   if (d && d.key === tr.key) return true;
+  const h = tmHomeFlight(tr);
+  // the flight home lands after midnight: still on the way until it does
+  if (t === addDays(tr.end, 1) && h && travelKind(h.title) === 'back' && h.date === tr.end && h.endTime && toMin(h.endTime) < toMin(h.time) && !tmLanded(h) && tmLate(h) < 1e5) return false;
   if (t > tr.end) return true;
-  const h = tmHomeFlight(tr); return !!(h && travelKind(h.title) === 'back' && h.date >= tr.start && tmLanded(h));
+  return !!(h && travelKind(h.title) === 'back' && h.date >= tr.start && tmLanded(h));
 }
 function tmEndDay(tr) { const d = shGet('tripDone'); if (d && d.key === tr.key) return d.d; const h = tmHomeFlight(tr); return h && travelKind(h.title) === 'back' ? h.date : tr.end; }
 // told or noticed: back home. Shared, so the PC knows what the iPhone saw
@@ -8407,12 +8416,14 @@ const TM_CHIPS = [['공항→숙소', '숙소 가는 길'], ['다음 이동', '�
 // which day of the trip it is, so each kind of day gets its own information: before · out (가는 날, until landing) · stay (머무는 동안)
 // · back (오는 날) · home (오는 날, after landing) · after — "출장지로 가는날 머무는 기간 오는날 각각 다른 정보가 나와야지"
 function tmPhase(tr) {
-  const t = todayStr(); if (!tr || t < tr.start) return 'before'; if (t > tr.end) return 'after';
+  const t = todayStr(); if (!tr || t < tr.start) return 'before'; if (t > tr.end) return tmEnded(tr) ? 'after' : 'back';
   const fl = tripFlights(tr), home = fl.filter((x, i) => travelKind(x.title) === 'back' || (i > 0 && x.date > tr.start)).pop() || null, out = fl.find(x => x !== home) || null;
   const landed = tmLanded, dn = shGet('tripDone'); if (dn && dn.key === tr.key) return dn.d === t ? 'home' : 'after';
   if (out && out.date === t && !landed(out)) return 'out';
   if (home && home.date === t) return landed(home) ? 'home' : 'back';
   if (!out && t === tr.start && t < tr.end) return 'out';
+  // there and back in a day without a flight or a train: leaving until it starts, coming back once it is over
+  if (!fl.length && tr.start === tr.end) { const tt = tr.items.filter(x => x.time), n = new Date().getHours() * 60 + new Date().getMinutes(); if (tt.length) { if (n < Math.min(...tt.map(x => toMin(x.time)))) return 'out'; if (n >= Math.max(...tt.map(x => x.endTime ? toMin(x.endTime) : toMin(x.time) + 60))) return 'back'; } }
   if (!home && t === tr.end && t > tr.start) return 'back';
   return 'stay';
 }
@@ -8445,7 +8456,7 @@ async function tmAutoAsk() {
       tmSet(false, true); const w = (shGet('tripDone') || {}).key === key.key ? (shGet('tripDone') || {}).why || '' : '', n = lst('tripExp').filter(x => x.trip === key.key).length;
       asNotify(`${w ? w + ' ' : ''}출장 잘 다녀오셨어요. 평소 모드로 돌아왔고, 길찾기도 멈췄어요.${n ? ` 적어 두신 경비가 ${n}건 있어요.` : ''}${tmNextLine(key)}`, `<div class="row">${t <= key.end ? '<button class="btn" type="button" data-act="tmStill">아직 출장 중이에요</button>' : ''}<button class="btn" type="button" data-act="asChip" data-q="경비">경비 보기</button></div>`, '출장모드'); return;
     }
-    const active = tr && tr.start <= t && tr.end >= t && !tmEnded(tr);
+    const active = tr && tr.start <= t && !tmEnded(tr);
     if (!active && !key && /^day:/.test(st.key || '') && st.key !== 'day:' + t && devOff() === 32400 || st.auto && !active && devOff() === 32400 && st.key !== 'day:' + t) { tmSet(false, true); asNotify('출장이 끝나서 평소 모드로 돌아왔어요. 루틴과 보관함 알림을 다시 챙길게요.', `<div class="row"><button class="btn" type="button" data-act="tmOn">출장모드 다시 켜기</button></div>`, '출장모드'); return; }
     if (!st.auto && tr && t > tr.end && new Date().getHours() >= 9 && !asSeen('tmOffAsk:' + tr.key)) { asSeen('tmOffAsk:' + tr.key, true); asSay('출장이 끝난 것 같아요. 평소 모드로 돌아갈까요?', `<div class="row"><button class="btn primary" type="button" data-act="tmOff">평소 모드로</button><button class="btn" type="button" data-act="tmNo">조금 더 둘게요</button></div>`); }
     return;
@@ -8468,9 +8479,11 @@ function tmFlight(tr) {
   const f = fl.find(x => (x.date + ' ' + x.time) >= nowK) || fl[fl.length - 1];
   if (!f) return asSay('이번 출장 일정에 비행기가 없어요. 달력에 항공편(예: OZ114 인천→간사이)을 넣어 두시면 안내해 드릴게요.');
   const txt = [f.title, f.loc, f.memo].filter(Boolean).join(' '), no = (txt.match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1];
-  if (no && !tmFlight.static) { const no2 = no.replace(/\s/g, ''); return fwAsk(no2, f.date, () => { tmFlight.static = true; try { tmFlight(tr); } finally { tmFlight.static = false; } }); }
+  if (no && !tripRail(f) && !tmFlight.static) { const no2 = no.replace(/\s/g, ''); return fwAsk(no2, f.date, () => { tmFlight.static = true; try { tmFlight(tr); } finally { tmFlight.static = false; } }); }
   const term = (txt.match(/(?:T|터미널\s*|Terminal\s*)([12])\b/i) || [])[1], gate = (txt.match(/(?:gate|게이트)\s*([A-Z]?\d{1,3}[A-Z]?)/i) || [])[1];
-  const dep = toMin(f.time), b = d => sayHM(Math.max(0, dep - d)), intl = !/김포.*(김해|제주)|국내선/.test(txt);
+  const dep = toMin(f.time), b = d => sayHM(Math.max(0, dep - d)), intl = !/국내선/.test(txt) && tripIntl(tr, tripJson('dashTripPlan')[tr.key]);
+  if (tripRail(f)) { const st = railEnd(f, false); asCtxSet({ day: f.date, title: f.title });
+    return asSay(`${sayDay(f.date)} ${sayHM(dep)} ${sayTitle(f.title)} 열차예요. ${st || '역'}에는 ${b(20)}까지 가시면 여유 있어요. 타는 곳은 역 전광판이나 승차권 앱에서 확인하세요.`, st ? `<div class="row"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(st)}&travelmode=transit">🚇 ${esc(st)} 가는 길</a></div>` : ''); }
   const say = [`${sayDay(f.date)} ${sayHM(dep)} ${no ? no + ' ' : ''}비행편이에요.`];
   say.push(term ? `${term}터미널이에요.` : '');
   say.push(gate ? `게이트는 ${gate}번이에요.` : '게이트는 일정에 없어요. 항공사 앱이나 공항 안내판에서 확인하세요.');
@@ -8505,23 +8518,25 @@ async function tmNearby(cat) {
 }
 // what not to forget, by stage of the trip
 function tmForget(tr, want) {
-  const t = todayStr(), stage = want || (t < tr.start || tmPhase(tr) === 'out' ? 'before' : t >= tr.end ? 'last' : 'during'), out = [];
-  const name = tripName(tr, tripJson('dashTripPlan')[tr.key]), abroad = devOff() !== 32400 || !/국내|부산|제주|대구|광주|대전|서울/.test(name);
+  const t = todayStr(), stage = want || (t < tr.start || tmPhase(tr) === 'out' ? 'before' : t >= tr.end || tmEnded(tr) ? 'last' : 'during'), out = [];
+  const abroad = devOff() !== 32400 || tripIntl(tr, tripJson('dashTripPlan')[tr.key]), fl = tripFlights(tr), air = fl.some(f => !tripRail(f)), tk = air ? '탑승권' : fl.length ? '승차권' : '';
   const hotel = (tr.items || []).filter(isStay).sort((a, b) => String(a.end || '').localeCompare(String(b.end || ''))).pop() || tripHotel(tr);   // two bookings in a row: the last check-out
-  if (stage === 'before') out.push(abroad ? '여권 (만료일 6개월 넘게 남았는지)' : '신분증', '충전기·보조배터리' + (abroad ? '·멀티 어댑터' : ''), abroad ? '로밍 또는 eSIM' : '', abroad ? '현지 돈·해외 결제 카드' : '', '항공권·숙소 예약 확인', '발표 자료 (USB·클라우드에 한 부 더)', '상비약');
-  if (stage === 'during') out.push('영수증·탑승권은 정산에 필요하니 모아 두기 ("경비 3000엔 점심"처럼 말하면 적어 둘게요)', '발표 자료 백업', hotel ? `호텔 체크아웃 ${fmtShort(isDate(hotel.end) && hotel.end <= addDays(tr.end, 1) ? hotel.end : tr.end)}` : '');
-  if (stage === 'last') out.push('호텔 체크아웃 시간 (보통 오전 10~11시)', '방에 충전기·어댑터 두고 오지 않기', abroad ? '면세 한도 (1인 미화 800달러)' : '', '여권·탑승권', '영수증 챙겨 오기');
+  if (stage === 'before') out.push(abroad ? '여권 (만료일 6개월 넘게 남았는지)' : '신분증', '충전기·보조배터리' + (abroad ? '·멀티 어댑터' : ''), abroad ? '로밍 또는 eSIM' : '', abroad ? '현지 돈·해외 결제 카드' : '', [air ? '항공권' : tk, hotel ? '숙소' : ''].filter(Boolean).join('·') ? [air ? '항공권' : tk, hotel ? '숙소' : ''].filter(Boolean).join('·') + ' 예약 확인' : '', '발표 자료 (USB·클라우드에 한 부 더)', '상비약');
+  if (stage === 'during') out.push(`영수증${tk ? '·' + tk : ''}은 정산에 필요하니 모아 두기 ("경비 ${abroad ? '3000엔' : '9000원'} 점심"처럼 말하면 적어 둘게요)`, '발표 자료 백업', hotel ? `호텔 체크아웃 ${fmtShort(isDate(hotel.end) && hotel.end <= addDays(tr.end, 1) ? hotel.end : tr.end)}` : '');
+  if (stage === 'last' && tmEnded(tr)) out.push(`영수증${tk ? '·' + tk : ''} 모아서 정산하기`, '출장 보고서');
+  else if (stage === 'last') out.push(...(hotel ? ['호텔 체크아웃 시간 (보통 오전 10~11시)', `방에 충전기${abroad ? '·어댑터' : ''} 두고 오지 않기`] : ['충전기·노트북 두고 오지 않기']), abroad ? '면세 한도 (1인 미화 800달러)' : '', abroad ? '여권·탑승권' : tk ? '신분증·' + tk : '', '영수증 챙겨 오기');
   // things back home that fall in the trip (or just after)
   const home = S.tasks.filter(x => !x.done && isDate(x.due) && x.due >= t && x.due <= addDays(tr.end, 2)).map(x => `${stripSt(x.title)} (기한 ${fmtShort(x.due)})`);
   return { stage, list: out.filter(Boolean), home };
 }
 function tmForgetSay(tr, want) {
-  const f = tmForget(tr, want), lab = f.stage === 'before' ? '떠나기 전에' : f.stage === 'last' ? '돌아오는 날' : '출장 중에';
+  const f = tmForget(tr, want), lab = f.stage === 'before' ? '떠나기 전에' : f.stage === 'last' ? (tmEnded(tr) ? '다녀오셨으니' : '돌아오는 날') : '출장 중에';
   asSay(`${lab} 잊지 마세요. ${f.list.join(', ')}.${f.home.length ? ` 한국 쪽 기한도 ${f.home.length}개 있어요: ${f.home.slice(0, 3).join(', ')}.` : ''}`, `<ul class="aslist">${f.list.map(x => `<li><span>${esc(x)}</span></li>`).join('')}${f.home.map(x => `<li><b>한국</b><span>${esc(x)}</span></li>`).join('')}</ul>`);
 }
 // trip expenses for 정산: "경비 3000엔 점심", "영수증 12달러 택시"
 const TM_CUR = { 엔: 'JPY', '円': 'JPY', '¥': 'JPY', 달러: 'USD', '$': 'USD', 불: 'USD', 유로: 'EUR', '€': 'EUR', 위안: 'CNY', 바트: 'THB', 동: 'VND', 원: 'KRW', 파운드: 'GBP' };
 async function tmExpense(text, tr) {
+  text = text.replace(/(\d+(?:\.\d+)?)\s*(만|천)\s*(?=엔|円|달러|불|유로|위안|바트|동|원|파운드)/g, (m, n, u) => String(Math.round(+n * (u === '만' ? 10000 : 1000))));
   const m = text.match(/([$€¥])?\s*(\d[\d,]*(?:\.\d+)?)\s*(엔|円|달러|불|유로|위안|바트|동|원|파운드)?/);
   if (!m || (!m[1] && !m[3])) return false;
   const cur = TM_CUR[m[1] || m[3]], amt = +m[2].replace(/,/g, ''), memo = text.replace(m[0], '').replace(/^(경비|영수증|지출|썼어|씀)\s*|\s*(썼어|냈어|씀|지출)$/g, '').replace(/^\s*(경비|영수증)\s*/, '').trim() || '기타';
@@ -8532,7 +8547,7 @@ async function tmExpense(text, tr) {
 }
 function tmExpSum(tr) {
   const v = lst('tripExp').filter(x => !tr || x.trip === tr.key || (x.date >= tr.start && x.date <= tr.end));
-  if (!v.length) return asSay('적어 둔 출장 경비가 없어요. "경비 3000엔 점심"처럼 말씀하시면 적어 둘게요.');
+  if (!v.length) return asSay('적어 둔 출장 경비가 없어요. "경비 9000원 점심"처럼 말씀하시면 적어 둘게요.');
   const byCur = {}; for (const x of v) byCur[x.cur] = (byCur[x.cur] || 0) + x.amt;
   const krw = v.reduce((s, x) => s + (x.krw || 0), 0);
   asSay(`이번 출장 경비 ${v.length}건, ${Object.entries(byCur).map(([c, a]) => a.toLocaleString() + ' ' + c).join(' + ')}${krw ? `, 원화로 약 ${krw.toLocaleString()}원` : ''}이에요.`, `<ul class="aslist">${v.map(x => `<li><b>${esc(fmtShort(x.date))}</b><span>${esc(x.memo)} ${x.amt.toLocaleString()} ${esc(x.cur)}${x.krw && x.cur !== 'KRW' ? ` <em>${x.krw.toLocaleString()}원</em>` : ''}</span></li>`).join('')}</ul>`);
@@ -8552,10 +8567,10 @@ async function tmBrief(tr) {
   const rows = asDayList(t, true), plain = rows.filter(x => !absent(x) && !ambient(x) && !(fl.some(f => f.date === t && stripSt(f.title) === x.title)));
   const timed = plain.filter(x => x.s >= 0), dues = plain.filter(x => x.s < 0 && !isFishing(x.title)), fishing = plain.some(x => isFishing(x.title) && x.s < 0);
   const offK = c.say.includes('한국과 시간이 같아요') ? '' : ' ' + c.say;
-  out.push(`${h < 11 ? '좋은 아침이에요.' : h < 18 ? '안녕하세요.' : '오늘 하루 수고 많으셨어요.'}${name ? ` ${name} 출장` : ' 출장'}${nth ? ` ${nth}일째예요.` : ' 중이에요.'}${homeF && homeF.date === t ? ' 오늘 돌아가시는 날이에요.' : homeF && homeF.date === tm ? ' 내일 돌아가세요.' : ''}${offK}`);
+  out.push(`${h < 11 ? '좋은 아침이에요.' : h < 18 ? '안녕하세요.' : '오늘 하루 수고 많으셨어요.'}${name ? ` ${name} 출장` : ' 출장'}${nth ? ` ${nth}일째예요.` : ' 중이에요.'}${(homeF && homeF.date === t) || (!fl.length && ph === 'back') ? ' 오늘 돌아가시는 날이에요.' : homeF && homeF.date === tm ? ' 내일 돌아가세요.' : ''}${offK}`);
   // (the day home: the weather at home is told after the flight, below)
   if (!(homeF && homeF.date === t)) try { const w = await Promise.race([dayWeather(t), new Promise(r => setTimeout(() => r(null), 3000))]); const ws = weatherSay(w, '오늘'); if (ws) out.push(ws.split(/(?<=\.)\s+/).filter((x, i) => i < 3 || /우산|비 올|눈이/.test(x)).slice(0, 5).join(' ')); else { const p = await tripPlan(tr); const w2 = p && p.w && p.w.find(x => x.day === t); if (w2) out.push(`${tr.dest || '현지'} 날씨는 ${WMO(w2.code)}, ${w2.min}~${w2.max}도${w2.rain >= 40 ? `, 비 올 확률 ${w2.rain}%라 우산 챙기세요` : ''}.`); } } catch {}
-  { const ks = await keyBriefSay(t).catch(() => ''); if (ks) out.push(ks + (homeF && homeF.date === t ? tmLeaveSay(tr, homeF) : '')); else if (homeF && homeF.date === t) { const lv = tmLeaveSay(tr, homeF); out.push(`${sayHM(toMin(homeF.time))} 비행기예요.${lv}`); } }
+  { const ks = await keyBriefSay(t).catch(() => ''); if (ks) out.push(ks + (homeF && homeF.date === t ? tmLeaveSay(tr, homeF) : '')); else if (homeF && homeF.date === t) { const lv = tmLeaveSay(tr, homeF); out.push(`${sayHM(toMin(homeF.time))} ${tripRail(homeF) ? '열차' : '비행기'}예요.${lv}`); } }
   // the day home: the weather that matters is the one at home, after landing
   if (homeF && homeF.date === t) { try { const g = await homeGeo(), w = g && await Promise.race([tripWeather(g.lat, g.lon, t, t), new Promise(r => setTimeout(() => r(null), 3000))]); const x = w && w[0]; if (x) out.push(`돌아오시면 ${jo(g.name || '집 쪽', '은', '는')} ${WMO(x.code)}, ${x.min}~${x.max}도${x.rain >= 40 ? `, 비 올 확률 ${x.rain}%라 우산은 손에 들기 쉬운 데 두세요` : ''}.`); } catch {} }
   const goHome = homeF && homeF.date === t;
@@ -8563,9 +8578,9 @@ async function tmBrief(tr) {
   if (dues.length) out.push(`오늘 챙기실 일은 ${jo(dues.slice(0, 3).map(x => sayTitle(x.title)).join(', '), '이에요', '예요')}.`);
   if (homeF && homeF.date === tm) {
     const after = asDayList(tm, false).filter(x => !absent(x) && !ambient(x) && x.s > toMin(homeF.time) && stripSt(homeF.title) !== x.title);
-    out.push(`내일은 ${sayHM(toMin(homeF.time))} 비행기예요.${tmLeaveSay(tr, homeF)}${after.length ? ` 도착하시면 ${jo(after.slice(0, 3).map(x => `${sayHM(x.s)} ${sayTitle(x.title)}${x.imp ? '(중요)' : ''}`).join(', '), '이', '가')} 있어요.` : ''}`);
-  } else { const nf = fl.find(x => x.date === tm && x !== outF); if (nf) out.push(`내일 ${sayHM(toMin(nf.time))} 비행기가 있어요.`); }
-  const f = tmForget(tr), concrete = goHome && f.stage === 'during' ? ['여권·탑승권', '방에 충전기·어댑터 두고 오지 않기', '체크아웃'] : f.list.filter(x => !/^영수증·탑승권은|^발표 자료 백업$/.test(x) || f.stage === 'last');
+    out.push(`내일은 ${sayHM(toMin(homeF.time))} ${tripRail(homeF) ? '열차' : '비행기'}예요.${tmLeaveSay(tr, homeF)}${after.length ? ` 도착하시면 ${jo(after.slice(0, 3).map(x => `${sayHM(x.s)} ${sayTitle(x.title)}${x.imp ? '(중요)' : ''}`).join(', '), '이', '가')} 있어요.` : ''}`);
+  } else { const nf = fl.find(x => x.date === tm && x !== outF); if (nf) out.push(`내일 ${sayHM(toMin(nf.time))} ${tripRail(nf) ? '열차' : '비행기'}가 있어요.`); }
+  const f = tmForget(tr), concrete = goHome && f.stage === 'during' ? tmForget(tr, 'last').list.filter(x => !/^영수증/.test(x)) : f.list.filter(x => !/^영수증.*정산에 필요|^발표 자료 백업$/.test(x) || f.stage === 'last');
   if (concrete.length && (f.stage !== 'during' || (homeF && homeF.date <= tm))) out.push(`잊지 마세요: ${concrete.slice(0, 3).join(', ')}.`);
   try { const fb = fishBrief(); if (fb) out.push(fb); } catch {}
   if (f.home.length) out.push(`한국 쪽 기한 ${f.home.length}개는 "한국 일"이라고 하시면 보여 드려요.`);
@@ -8599,8 +8614,8 @@ function tmBriefHome(tr) {
 function tmLeaveSay(tr, f) {
   try { const lg = tmLeg(tr, 'back'); if (!lg || lg.f !== f) return ''; const r = RT[tmRouteKey(tr, lg)] || shGet(tmRouteKey(tr, lg));
     if (r && r.leave) return ` 숙소에서 ${sayHM(toMin(r.leave))}쯤 나가시면 돼요.`;
-    const lv = toMin(f.time) - (devOff() !== 32400 || tripIntl(tr, tripJson('dashTripPlan')[tr.key]) ? 120 : 60) - ((r && +r.total_min) || 90);
-    return ` 숙소에서 ${sayHM(Math.max(0, lv))} 전에는 나가셔야 해요. "공항 가는 길"이라고 하시면 길과 열차 시각을 찾아 드릴게요.`; } catch { return ''; }
+    const rail = tripRail(f), lv = toMin(f.time) - tripAhead(f, devOff() !== 32400 || tripIntl(tr, tripJson('dashTripPlan')[tr.key])) - ((r && +r.total_min) || (rail ? 60 : 90));
+    return ` 숙소에서 ${sayHM(Math.max(0, lv))} 전에는 나가셔야 해요. "${rail ? '역' : '공항'} 가는 길"이라고 하시면 길과 열차 시각을 찾아 드릴게요.`; } catch { return ''; }
 }
 /* ── 출장모드: 공항에서 숙소까지 가는 길. Gemini가 (검색해서) 단계별로 정리하고, 단계마다 위키미디어 공용 사진을 붙임.
    떠나기 전에 미리 받아 두고(공항에서 인터넷이 안 돼도 보이게), 도착 비행기가 내리면 먼저 보여 줌. "숙소 가는 길"로도. */
@@ -8618,17 +8633,19 @@ function tmLeg(tr, dir) {
   if (dir === 'back' && fl.length >= 2) {
     const t0 = todayStr(), f = fl.find((x, i) => i > 0 && x.date >= t0) || fl[1], hotel = tripHotel(tr), txt = [f.loc, f.title].filter(Boolean).join(' ');
     const air = (String(f.loc || '').match(/^([^,(]*?(?:Airport|공항|Intl\.?|International)[^,(]*)/i) || [])[1] || (txt.match(/([가-힣]+공항)/) || [])[1] || ((tr.dest || '') + ' 공항');
+    if (tripRail(f)) return { f, dir: 'back', rail: true, air: railEnd(f, false) || (tr.dest || '') + '역', hotel: hotel ? tmClean(hotel.title) : '', hotelLoc: hotel ? (hotel.loc || '') : '', dep: f.time || '', date: f.date };
     return { f, dir: 'back', air: air.trim(), hotel: hotel ? tmClean(hotel.title) : '', hotelLoc: hotel ? (hotel.loc || '') : '', dep: f.time || '', date: f.date };
   }
   const f = fl[0]; if (!f) return null;
   const txt = [f.title, f.loc, f.memo].filter(Boolean).join(' ');
   const air = (txt.match(/→\s*([가-힣A-Za-z][가-힣A-Za-z ]*?(?:공항|Airport|국제공항)?)(?:\s|$|\(|,)/) || [])[1] || (txt.match(/([가-힣]+공항|[A-Z][a-z]+ (?:International )?Airport)/) || [])[1] || ((tr.dest || '') + ' 공항');
   const hotel = tripHotel(tr);
+  if (tripRail(f)) return { f, dir: 'out', rail: true, air: railEnd(f, true) || (tr.dest || '') + '역', hotel: hotel ? tmClean(hotel.title) : '', hotelLoc: hotel ? (hotel.loc || '') : '', arr: f.endTime || '' };
   const tk = lst('tickets').flatMap(t => t.flights).find(x => x.no && fwNo(txt) === x.no);
   return { f, dir: 'out', air: (tk && (tk.toName || tk.to)) || air.trim(), hotel: hotel ? tmClean(hotel.title) : '', hotelLoc: hotel ? (hotel.loc || '') : '', arr: (tk && tk.arr) || f.endTime || '' };
 }
 const tmRouteKey = (tr, leg) => 'tmRoute:' + tr.key + '|' + leg.hotel + (leg.dir === 'back' ? '|back' : '');
-const ROUTE_PROMPT = (a, h, loc, leg) => `${leg && leg.dir === 'back' ? `출장 온 사람이 숙소 "${h}"${loc ? `(주소: ${loc})` : ''}에서 ${a}까지 대중교통으로 가는 가장 쉬운 방법을, 지금 기준 정보로 찾아 JSON 하나로만 답하세요. 비행기는 ${leg.date || ''} ${leg.dep || ''} 출발이니, 국제선이면 2시간 전(국내선 1시간 전)에 공항에 닿도록 숙소에서 나갈 시각(leave)을 정하고, 열차·지하철·버스는 그 시각에 맞는 실제 시간표의 출발 시각(dep)을 알면 넣으세요.` : `출장 가는 사람이 ${a}에 내려서 숙소 "${h}"${loc ? `(주소: ${loc})` : ''}까지 대중교통으로 가는 가장 쉬운 방법을, 지금 기준 정보로 찾아 JSON 하나로만 답하세요.${leg && leg.arr ? ` 비행기는 ${leg.arr}쯤 내립니다. 열차·지하철·버스는 내린 뒤 탈 만한 출발 시각(dep)을 시간표에서 알면 넣으세요.` : ''}`}
+const ROUTE_PROMPT = (a, h, loc, leg) => `${leg && leg.dir === 'back' ? `출장 온 사람이 숙소 "${h}"${loc ? `(주소: ${loc})` : ''}에서 ${a}까지 대중교통으로 가는 가장 쉬운 방법을, 지금 기준 정보로 찾아 JSON 하나로만 답하세요. ${leg.rail ? `기차는 ${leg.date || ''} ${leg.dep || ''} 출발이니, 20분 전에 역에 닿도록` : `비행기는 ${leg.date || ''} ${leg.dep || ''} 출발이니, 국제선이면 2시간 전(국내선 1시간 전)에 공항에 닿도록`} 숙소에서 나갈 시각(leave)을 정하고, 열차·지하철·버스는 그 시각에 맞는 실제 시간표의 출발 시각(dep)을 알면 넣으세요.` : `출장 가는 사람이 ${a}에 내려서 숙소 "${h}"${loc ? `(주소: ${loc})` : ''}까지 대중교통으로 가는 가장 쉬운 방법을, 지금 기준 정보로 찾아 JSON 하나로만 답하세요.${leg && leg.arr ? ` ${leg.rail ? `기차는 ${leg.arr}쯤 도착합니다` : `비행기는 ${leg.arr}쯤 내립니다`}. 열차·지하철·버스는 내린 뒤 탈 만한 출발 시각(dep)을 시간표에서 알면 넣으세요.` : ''}`}
 {"summary":"한 줄 요약","leave":"숙소에서 나갈 시각 HH:MM(공항 가는 길일 때만, 아니면 빈칸)","total_min":숫자,"fare":"요금(현지 통화와 원화 대략)","steps":[{"mode":"열차|지하철|버스|도보|택시","text":"한국어로 구체적인 행동(어느 층·출구·표지판·승강장, 몇 번째 역에서 내리는지)","line":"노선명","from":"출발역/정류장","to":"내릴 곳","minutes":숫자,"dep":"이 단계 탈것의 출발 시각 HH:MM(시간표로 알 때만, 모르면 빈칸)","fare":"","photo":"이 단계 사진을 위키미디어 공용에서 찾을 영어 검색어(예: Kansai Airport Station platform)"}],"alt":[{"mode":"택시|리무진버스","text":"","minutes":숫자,"fare":""}],"tips":["교통카드·표 사는 곳, 짐이 많을 때, 늦은 밤 막차 등 짧게"]}`;
 const RT = {};
 // the same airport and hotel (another trip, or the other way) is the same road: keep the answer by place, not by trip
@@ -8643,7 +8660,7 @@ function tmRouteCalc(tr, leg) {
   const steps = o.steps.slice().reverse().map(s => ({ ...s, from: s.to || '', to: s.from || '', dep: '', text: s.to || s.from ? `${s.to || ''}에서 ${s.mode === '도보' ? '걸어서' : (s.line || s.mode || '') + ' 타고'} ${s.from || ''}까지${s.minutes ? ` 약 ${s.minutes}분` : ''}` : String(s.text || '') }));
   const tot = +o.total_min || steps.reduce((n, s) => n + (+s.minutes || 0), 0) || 0; if (!tot) return null;
   let leave = '';
-  if (/^\d{1,2}:\d{2}$/.test(leg.dep || '')) { let intl = true; try { intl = tripIntl(tr, null); } catch {} const m = toMin(leg.dep) - (intl ? 120 : 60) - tot - 15; leave = fromMin(Math.floor(((m % 1440) + 1440) % 1440 / 5) * 5); }
+  if (/^\d{1,2}:\d{2}$/.test(leg.dep || '')) { let intl = true; try { intl = tripIntl(tr, tripJson('dashTripPlan')[tr.key]); } catch {} const m = toMin(leg.dep) - tripAhead(leg.f, intl) - tot - 15; leave = fromMin(Math.floor(((m % 1440) + 1440) % 1440 / 5) * 5); }
   return { summary: `올 때 길을 거꾸로 가요 (${steps.map(s => s.line || s.mode).filter(Boolean).join(' → ')})`, leave, total_min: tot, fare: o.fare || '', steps, alt: o.alt || [], tips: ['열차 시각은 지도 앱으로 한 번 더 확인하세요.'], calc: true };
 }
 async function tmRouteGet(tr, force, dir) {
@@ -8654,7 +8671,7 @@ async function tmRouteGet(tr, force, dir) {
     // the way back: work it out from the way in, and ask Gemini only on "새로 찾기"
     const m = tmRouteCalc(tr, leg); if (m) { m.air = leg.air; m.hotel = leg.hotel; m.hotelLoc = leg.hotelLoc; m.at = Date.now(); m.dir = 'back'; RT[k] = m; shSet(k, m); return m; }
   }
-  let j = null; try { j = aiObj(await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc, leg), { title: `${leg.dir === 'back' ? '숙소→공항' : '공항→숙소'} 길 찾기 · ${fmtShort(tr.start)} ${tr.dest || ''} 출장`, search: true }, true)); } catch { return null; }
+  let j = null; try { j = aiObj(await aiRun(ROUTE_PROMPT(leg.air, leg.hotel, leg.hotelLoc, leg), { title: `${(l => leg.dir === 'back' ? `숙소→${l}` : `${l}→숙소`)(leg.rail ? '역' : '공항')} 길 찾기 · ${fmtShort(tr.start)} ${tr.dest || ''} 출장`, search: true }, true)); } catch { return null; }
   if (!j || !Array.isArray(j.steps) || !j.steps.length) return null;
   j.air = leg.air; j.hotel = leg.hotel; j.hotelLoc = leg.hotelLoc; j.at = Date.now();
   j.dir = leg.dir; j.leave = /^\d{1,2}:\d{2}$/.test(String(j.leave || '').trim()) ? String(j.leave).trim() : '';
@@ -8680,7 +8697,9 @@ const RT_ICON = { 열차: '🚆', 지하철: '🚇', 버스: '🚌', 도보: '�
 async function tmRouteSay(tr, lead, dir, force) {
   if (tmEnded(tr)) return asSay(`${tripName(tr, tripJson('dashTripPlan')[tr.key]).replace(/\s*출장$/, '')} 출장에서는 돌아오셔서 길찾기는 하지 않을게요.${tmNextLine(tr)} 아직 출장 중이시면 "아직 출장 중"이라고 해 주세요.`);
   const leg = tmLeg(tr, dir);
-  if (!leg) return asSay('이번 출장에 비행편이 없어서 공항을 모르겠어요.');
+  if (!leg) { const h = tripHotel(tr), d = h && (h.loc || tmClean(h.title)); return asSay(`이번 출장에는 비행기나 기차가 달력에 없어요.${d ? ' 숙소까지 가는 길은 지도에서 바로 보세요.' : ''}`, d ? `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d)}">🗺 ${esc(tmClean(h.title).slice(0, 24))} 가는 길</a></div>` : ''); }
+  // no hotel to leave from (there and back in a day): the map from where I am
+  if (!leg.hotel && leg.dir === 'back') return asSay(`${sayDay(leg.date)} ${sayHM(toMin(leg.dep))} ${leg.rail ? '열차' : '비행기'}라 ${leg.air}에는 ${sayHM(Math.max(0, toMin(leg.dep) - tripAhead(leg.f, tripIntl(tr, tripJson('dashTripPlan')[tr.key]))))}까지 가시면 돼요. 지금 계신 곳에서 가는 길은 지도에서 바로 보세요.`, `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(leg.air)}&travelmode=transit">🗺 ${esc(leg.air)} 가는 길</a></div>`);
   if (!leg.hotel) return asSay('달력에 숙소(호텔) 일정이 없어요. "호텔 닛코 오사카 숙박"처럼 넣어 두시면 공항에서 가는 길을 찾아 드릴게요.');
   const back = leg.dir === 'back', A = back ? leg.hotel : leg.air, B = back ? leg.air : leg.hotel;
   const cached = !force && (RT[tmRouteKey(tr, leg)] || shGet(tmRouteKey(tr, leg)) || shGet(tmPlaceKey(leg)) || tmRouteCalc(tr, leg));
@@ -8694,8 +8713,19 @@ async function tmRouteSay(tr, lead, dir, force) {
     ${(j.tips || []).length ? `<ul class="aslist">${j.tips.slice(0, 4).map(t => `<li><span>💡 ${esc(t)}</span></li>`).join('')}</ul>` : ''}
     <div class="row"><a class="btn primary" target="_blank" rel="noopener" href="${map}">🗺 지도로 실시간 길찾기</a><button class="btn" type="button" data-act="tmRouteNew">새로 찾기</button></div>`;
   const s1 = j.steps.find(s => s.dep && /열차|지하철|버스/.test(s.mode || ''));
-  const when = back && leg.dep ? ` 비행기는 ${leg.date === todayStr() ? '오늘' : leg.date === addDays(todayStr(), 1) ? '내일' : fmtShort(leg.date)} ${sayHM(toMin(leg.dep))} 출발이라${j.leave ? ` 숙소에서 ${sayHM(toMin(j.leave))}쯤 나가시면 돼요` : ' 국제선이면 2시간 전에는 공항에 닿게 나가세요'}.` : '';
+  const when = back && leg.dep ? ` ${leg.rail ? '열차' : '비행기'}는 ${leg.date === todayStr() ? '오늘' : leg.date === addDays(todayStr(), 1) ? '내일' : fmtShort(leg.date)} ${sayHM(toMin(leg.dep))} 출발이라${j.leave ? ` 숙소에서 ${sayHM(toMin(j.leave))}쯤 나가시면 돼요` : leg.rail ? ' 20분 전에는 역에 닿게 나가세요' : tripIntl(tr, tripJson('dashTripPlan')[tr.key]) ? ' 2시간 전에는 공항에 닿게 나가세요' : ' 1시간 전에는 공항에 닿게 나가세요'}.` : '';
   asSay(`${lead ? lead + ' ' : ''}${A}에서 ${B}까지 가는 길이에요.${when} ${String(j.summary || '').replace(/[.。]\s*$/, '')}${j.summary ? '.' : ''}${s1 ? ` ${s1.line || s1.mode}${s1.from ? ' ' + s1.from : ''} ${sayHM(toMin(s1.dep))} 출발을 타시면 돼요.` : ''}${j.total_min ? ` 약 ${j.total_min}분 걸려요` : ''}${j.fare ? ` (${j.fare})` : ''}.`, html);
+}
+// "공항 가는 길" on the day of leaving, before the flight: from home to the airport I leave from (not the way back from the hotel)
+async function tmHomeLeg(tr) {
+  const f = tripFlights(tr)[0]; if (!f) return false;
+  const t = todayStr(), nm = new Date().getHours() * 60 + new Date().getMinutes(); if (f.date < t || (f.date === t && nm >= toMin(f.time))) return false;
+  const p = await Promise.race([tripPlan(tr), new Promise(r => setTimeout(() => r(null), 4000))]).catch(() => null) || tripJson('dashTripPlan')[tr.key], rail = tripRail(f), lv = p && p.leave;
+  const from = rail ? railEnd(f, false) : (String(f.loc || '').match(/^([^,(→]*?(?:Airport|공항|Intl\.?|International|\b[A-Z]{3}\b))/i) || [])[1] || ((String(f.title).match(/([가-힣]+)(?:공항)?\s*(?:→|->)/) || [])[1] || '') || (lv && lv.flight && lv.flight.airport !== '공항' && lv.flight.airport) || '';
+  const place = from ? (rail || /공항|airport|intl|international|[A-Z]{3}$/i.test(from) ? from : from + '공항') : '', by = toMin(f.time) - (rail ? 20 : tripIntl(tr, p) ? 180 : 60);
+  asCtxSet({ day: f.date, title: f.title });
+  asSay(`${sayDay(f.date)} ${sayHM(toMin(f.time))} ${rail ? '열차' : '비행기'}라 ${place ? (k => k + (rail || /공항$/.test(k) ? '' : /[가-힣]$/.test(k) ? '공항' : ' 공항'))(placeKo(place)) : rail ? '역' : '공항'}에는 ${sayHM(Math.max(0, by))}까지 가시면 돼요.${lv && lv.date === f.date && !lv.prev ? ` 집에서는 ${sayHM(toMin(lv.at))}쯤 나가시고요.` : ''} 길은 지도에서 바로 보세요.`, `<div class="row"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place || (rail ? '기차역' : '공항'))}&travelmode=transit">🗺 ${esc(place || (rail ? '역' : '공항'))} 가는 길</a></div>`);
+  return true;
 }
 // the day before leaving (or once trip mode is on): get the route ready; after the outbound flight lands: show it
 async function tmRouteTick() {
@@ -8724,11 +8754,16 @@ async function tmLocal(text, t) {
   if (/^(출장모드(꺼|끄기|꺼줘|해제|종료|끝)|평소모드|일상모드|평소모드로|출장끝)/.test(t)) return tmSet(false), true;
   // time difference: in trip mode, abroad, or on a trip day
   if (/(현지|여기|한국|시차)/.test(t) && /(시간|시각|몇시|시차)/.test(t) && !/(일정|비행|걸려|가는)/.test(t)) { const tr0 = tmTrip(); if (tr0 && (tmOn() || devOff() !== 32400 || (tr0.start <= todayStr() && tr0.end >= todayStr()))) return asSay(tmClock(tr0).say), true; }
+  // back home with trip mode off: the expenses of the last trip ("경비 보기" on the notice that the trip is over)
+  if (!tmOn() && /^(출장)?경비(정리|얼마|합계|보여줘|보여줄래)?$/.test(t)) { const v = lst('tripExp'), x = v[v.length - 1]; let w = null; try { w = x && tripsSoon(1, 30).find(y => y.key === x.trip); } catch {}
+    return tmExpSum(x ? w || { key: x.trip || '', start: x.date, end: x.date } : null), true; }
+  // "경비 9000원 점심" with trip mode off: for the trip I am on, or the last one (two weeks)
+  if (!tmOn() && /^(출장)?(경비|영수증)[\d$€¥]/.test(t) && !/[?？]|얼마|지워|삭제/.test(text)) { let w = null; try { w = tripsSoon(0, 14).filter(y => y.start <= todayStr()).pop() || null; } catch {} if (await tmExpense(text.replace(/^\s*출장\s*/, ''), w)) return true; }
   if (!tmOn()) return false;
   const tr = tmTrip(); if (!tr) return false;
   if (/(현지|여기|일본|한국|지금)?(시간|시각|몇시)(이야|야|지|\?)?$/.test(t) && /(현지|한국|시차|여기|지금몇시)/.test(t) || /^시차/.test(t)) return asSay(tmClock(tr).say), true;
   if (/(게이트|탑승|비행기|비행편|항공편|체크인|출국|귀국)/.test(t) && !/날씨/.test(t)) return tmFlight(tr), true;
-  if (/(호텔|숙소|여기)에서.*공항|공항(으로|까지|에|에는)?(어떻게|가는|가는길|길|갈|가야|나가)|공항가는/.test(t) && !/(공항에서|도착)/.test(t)) return await tmRouteSay(tr, '', tripFlights(tr).length >= 2 ? 'back' : 'out'), true;
+  if (/(호텔|숙소|여기)에서.*(공항|역)|(공항|(^|서울|부산|기차|열차)역)(으로|로|까지|에|에는)?(어떻게|가는|가는길|길|갈|가야|나가)|공항가는/.test(t) && !/(공항에서|도착)/.test(t)) return (!/(호텔|숙소)/.test(t) && await tmHomeLeg(tr)) || await tmRouteSay(tr, '', tripFlights(tr).length >= 2 ? 'back' : 'out'), true;
   if (/(공항|숙소|호텔).*(어떻게|가는|가는길|길|이동|교통)|(숙소|호텔)까지/.test(t) && !/(호텔에서|숙소에서).*(공항)/.test(t)) return await tmRouteSay(tr, '', 'out'), true;
   if (/(다음이동|다음일정|어떻게가|가는길|길안내|길찾|지하철|전철|교통|호텔가는|숙소가는)/.test(t)) return tmNext(tr), true;
   const nc = Object.keys(TM_NEAR).find(k => t.includes(k.replace(/\s/g, '')));
@@ -9224,7 +9259,7 @@ async function asLocal(text, t, act) {
       const fl = tripFlights(tr), back = /돌아|귀국|복귀/.test(t), f = fl.length ? (back ? (fl.length > 1 ? fl[fl.length - 1] : null) : fl[0]) : null, no = f && (String(f.title).match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1];
       const dd = d => `${sayDay(d)}${diff(d) >= 7 ? '' : `(${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일)`}`;
       asCtxSet({ day: f ? f.date : back ? tr.end : tr.start, trip: tr.key });
-      return asSay(f ? `${dd(f.date)} ${sayHM(toMin(f.time))} 비행편입니다.${no ? ` (${no})` : ''}` : `${dd(back ? tr.end : tr.start)}${back ? '에 돌아오세요' : '에 떠나세요'}. 비행편은 달력에 아직 없어요.`), true; } }
+      return asSay(f ? `${dd(f.date)} ${sayHM(toMin(f.time))} ${tripRail(f) ? '열차' : '비행편'}입니다.${no && !tripRail(f) ? ` (${no})` : ''}` : `${dd(back ? tr.end : tr.start)}${back ? '에 돌아오세요' : '에 떠나세요'}.${fl.length || tripIntl(tr, null) ? ' 비행편은 달력에 아직 없어요.' : ''}`), true; } }
     if (DR.test(text) && !/(날짜|날은|날이|언제|며칠|몇\s*일)/.test(text.replace(DR, ''))) { const { tr } = tripPick(text); if (tr) { const d = /돌아|귀국/.test(text.match(DR)[0]) ? tr.end : tr.start; text = text.replace(DR, `${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일`); t = text.replace(/\s+/g, ''); } } }
   // "이번 주말 뭐 있어?"
   { const we = weekendOf(text); if (we && we.length && !act && /뭐|일정|있|어때|계획|바빠/.test(t) && !/빈시간|비어|날씨/.test(t)) return asDaysSay(we, /다음/.test(t) ? '다음 주말' : '이번 주말', partOf(t)), true; }
@@ -9320,27 +9355,30 @@ async function asLocal(text, t, act) {
         if (d && f.date !== d && parse(f.date).getDay() !== parse(d).getDay()) asSay(`${dayLab(d)}에는 타실 비행기가 없어요. ${name}은 ${sayDay(tr.start)}부터 ${jo(sayDay(tr.end), '이에요', '예요')}.`);
         asCtxSet({ trip: tr.dest || '', day: f.date, title: '' });
         return asSay(f.endTime ? `${sayDay(f.date)} ${jo(sayTitle(f.title), '은', '는')} ${sayHM(toMin(f.time))}에 떠나서 ${sayHM(toMin(f.endTime))}에 도착해요.` : `도착 시각은 달력에 없어요. ${sayDay(f.date)} ${sayHM(toMin(f.time))}에 떠나는 ${jo(sayTitle(f.title), '이에요', '예요')}.`), true; }
-      const fls = tr.items.filter(x => x.time && (x.icon === 'plane' || /flight|항공|비행|→|->/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+      const fls = tr.items.filter(x => x.time && ((x.icon === 'plane' && !/출장/.test(x.title)) || /flight|항공|비행|→|->/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
       const out = fls[0], back = fls.length > 1 ? fls[fls.length - 1] : null, hotel = a.hotel || (tripHotel(tr) || {}).title;
       const fS = f => `${sayDay(f.date)} ${sayHM(toMin(f.time))} ${sayTitle(f.title)}`;
       asCtxSet({ trip: tr.dest || '', day: tr.start, title: name });
       if (/일어나/.test(t) && p && p.leave) { const lv = toMin(p.leave.at), up = lv - 60; return asSay(`${p.leave.prev ? '전날 ' : sayDay(p.leave.date || tr.start) + ' '}${sayHM(lv)}에 나가셔야 하니까 ${sayHM(Math.max(0, up))}쯤 일어나시면 돼요.${(p.leave.date || tr.start) === addDays(todayStr(), 1) ? ' 아래 버튼으로 알람을 맞추세요.' : ' 알람은 전날 저녁에 맞추실 수 있게 버튼을 드릴게요.'}`, (p.leave.date || tr.start) === addDays(todayStr(), 1) && !p.leave.prev && new Date().getHours() * 60 + new Date().getMinutes() > up ? alarmRow(alarmBtn(up)) : ''), true; }
       // already there: leaving means the hotel → the airport for the flight home ("내일 몇 시에 나가야 해?")
       const dW = dayOf(text), home = fls.find(x => x !== out && x.date >= todayStr() && (!dW || x.date === dW)) || fls.find(x => x !== out && x.date >= todayStr());
-      if (/공항|나가|출발/.test(t) && !/도착/.test(t) && out && out.date < todayStr() && home) {
+      if (/공항|나가|나서|출발/.test(t) && !/도착|언제가|언제떠나/.test(t) && tmEnded(tr) && tr.start <= todayStr()) return asSay(`${name.replace(/\s*출장$/, '')} 출장에서는 이미 돌아오셨어요.${tmNextLine(tr)}`), true;
+      const gone = out && (out.date < todayStr() || (out.date === todayStr() && toMin(out.time) <= new Date().getHours() * 60 + new Date().getMinutes()));
+      if (/공항|나가|나서|출발/.test(t) && !/도착/.test(t) && gone && home) {
         const back = home, lg = tmLeg(tr, 'back'), r = lg && (RT[tmRouteKey(tr, lg)] || shGet(tmRouteKey(tr, lg)) || shGet(tmPlaceKey(lg)) || tmRouteCalc(tr, lg)), intl = tripIntl(tr, p);
-        const lv = r && r.leave ? toMin(r.leave) : toMin(back.time) - (intl ? 120 : 60) - ((r && +r.total_min) || 90);
+        const rail = tripRail(back), lv = r && r.leave ? toMin(r.leave) : toMin(back.time) - tripAhead(back, intl) - ((r && +r.total_min) || (rail ? 60 : 90));
         asCtxSet({ trip: tr.dest || '', day: back.date, title: '' });
-        return asSay(`${sayDay(back.date)} 비행기가 ${sayHM(toMin(back.time))}이라 숙소에서 ${sayHM(Math.max(0, lv))}${r && r.leave ? '쯤' : ' 전에는'} 나가셔야 해요.${r && r.leave ? '' : ` ${intl ? '국제선이라 두 시간 전 도착, ' : ''}공항까지 한 시간 반쯤 잡은 거예요. "공항 가는 길"이라고 하시면 정확히 찾아 드릴게요.`}`), true;
+        return asSay(`${sayDay(back.date)} ${rail ? '열차' : '비행기'}가 ${jo(sayHM(toMin(back.time)), '이라', '라')} ${hotel ? '숙소' : '계신 곳'}에서 ${sayHM(Math.max(0, lv))}${r && r.leave ? '쯤' : ' 전에는'} 나가셔야 해요.${r && r.leave ? '' : ` ${intl && !rail ? '국제선이라 두 시간 전 도착, ' : ''}${rail ? '역까지 한 시간쯤' : '공항까지 한 시간 반쯤'} 잡은 거예요. "${rail ? '역' : '공항'} 가는 길"이라고 하시면 정확히 찾아 드릴게요.`}`), true;
       }
       // before the trip, the airport on the way back: "돌아오는 날 공항 몇 시까지 가야 돼?" → the flight minus the check-in time
       if (/공항|나가|나서|출발/.test(t) && back && out !== back && (dW ? dW === back.date && dW !== out.date : /귀국|돌아오|복귀/.test(t))) {
         const intl = tripIntl(tr, p), b = toMin(back.time); asCtxSet({ trip: tr.dest || '', day: back.date, title: '' });
+        if (tripRail(back)) return asSay(`${sayDay(back.date)} 열차가 ${jo(sayHM(b), '이라', '라')} 역에는 ${sayHM(Math.max(0, b - 20))}까지 가시면 여유 있어요.`), true;
         return asSay(`${sayDay(back.date)} 비행기가 ${jo(sayHM(b), '이라', '라')} 공항에는 ${sayHM(Math.max(0, b - (intl ? 120 : 60)))}까지 가시면 돼요. ${intl ? '국제선이라 두 시간 전' : '국내선이라 한 시간 전'} 도착 기준이에요.`), true;
       }
-      if (/공항|나가|나서|출발/.test(t) && p && p.leave) return asSay(`${out ? `비행기가 ${sayHM(toMin(out.time))}이라 ` : ''}${p.leave.prev ? '전날 ' : sayDay(p.leave.date || tr.start) + ' '}${sayHM(toMin(p.leave.at))}에는 집에서 출발하셔야 해요.${tripIntl(tr, p) ? ' 국제선이라 세 시간 전 도착 기준이에요.' : ' 국내선이라 한 시간 전 도착 기준이에요.'}`), true;
+      if (/공항|나가|나서|출발/.test(t) && p && p.leave) return asSay(`${out ? `${tripRail(out) ? '열차' : '비행기'}가 ${jo(sayHM(toMin(out.time)), '이라', '라')} ` : ''}${p.leave.prev ? '전날 ' : sayDay(p.leave.date || tr.start) + ' '}${sayHM(toMin(p.leave.at))}에는 집에서 출발하셔야 해요.${p.leave.flight.rail ? ' 역까지 한 시간쯤 잡은 거예요.' : tripIntl(tr, p) ? ' 국제선이라 세 시간 전 도착 기준이에요.' : ' 국내선이라 한 시간 전 도착 기준이에요.'}`), true;
       // "돌아오는 날짜 언제야" → "금요일 오후 3시 비행편입니다" (이장님이 알려 준 답 모양)
-      if (/귀국|돌아오|돌아와|복귀/.test(t)) { const no = back && (String(back.title).match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1]; return asSay(back ? `${sayDay(back.date)}${diff(back.date) >= 7 ? '' : `(${parse(back.date).getMonth() + 1}월 ${parse(back.date).getDate()}일)`} ${sayHM(toMin(back.time))} 비행편입니다.${no ? ` (${no})` : ''}` : `${sayDay(tr.end)}에 돌아오세요. 돌아오는 비행편은 달력에 아직 없어요.`), true; }
+      if (/귀국|돌아오|돌아와|복귀/.test(t)) { const no = back && (String(back.title).match(/\b([A-Z][A-Z0-9]\s?\d{2,4})\b/) || [])[1]; return asSay(back ? `${sayDay(back.date)}${diff(back.date) >= 7 ? '' : `(${parse(back.date).getMonth() + 1}월 ${parse(back.date).getDate()}일)`} ${sayHM(toMin(back.time))} ${tripRail(back) ? '열차' : '비행편'}입니다.${no && !tripRail(back) ? ` (${no})` : ''}` : `${sayDay(tr.end)}에 돌아오세요. 돌아오는 비행편은 달력에 아직 없어요.`), true; }
       if (/비행기|항공|출국/.test(t)) return asSay(out ? `가는 편은 ${back ? fS(out) + ', 오는 편은 ' + jo(fS(back), '이에요', '예요') : jo(fS(out), '이에요', '예요')}.` : '항공편이 달력에 아직 없어요.'), true;
       if (/숙소|호텔/.test(t)) return asSay(hotel ? `숙소는 ${jo(String(hotel).replace(/^stay at\s*/i, ''), '이에요', '예요')}.` : '숙소가 달력에 아직 없어요. 예약하셨으면 일정으로 넣어 두세요.'), true;
       // "출장 준비물 뭐야?", "출장 갈 때 뭐 챙겨야 해?": the place's weather first (옷·우산), then my list (not yet checked)
@@ -9350,7 +9388,7 @@ async function asLocal(text, t, act) {
           `<ul class="aslist">${[...wx.map(x => `<li><b>날씨</b><span>${esc(x)}</span></li>`), ...mine.map(x => `<li><span>${esc(x)}</span></li>`), ...more.map(x => `<li><b>★</b><span>${esc(x)}</span></li>`)].join('')}</ul>`), true; }
       if (/여권/.test(t)) { const pp = tripRule().passport; return asSay(pp ? `여권 만료일은 ${pp}예요.` : '여권 만료일을 출장 설정에 넣어 두시면 미리 확인해 드려요.'), true; }
       if (named && !/출장/.test(t)) return asSay(`${jo(named, '은', '는')} ${sayDay(tr.start)}에 가서 ${sayDay(tr.end)}에 돌아오세요. ${jo(name, '이에요', '예요')}.${out ? ` 가는 편은 ${jo(fS(out), '이에요', '예요')}.` : ''}`), true;
-      return asSay(`${named ? named + ' ' : '다음 '}출장은 ${name}, ${sayDay(tr.start)}부터 ${sayDay(tr.end)}까지예요.${out ? ` 가는 편은 ${jo(fS(out), '이에요', '예요')}.` : ''}`), true; }
+      return asSay(`${named ? named + ' ' : '다음 '}출장은 ${name}, ${sayDay(tr.start)}${tr.end > tr.start ? `부터 ${sayDay(tr.end)}까지` : ' 하루'}예요.${out ? ` 가는 편은 ${jo(fS(out), '이에요', '예요')}.` : ''}`), true; }
     if (/출장/.test(t)) return asSay('두 달 안에는 출장으로 보이는 일정이 없어요.'), true;
   }
   // "추천서 다 썼어", "출장비 정산 끝냈어": close the matching to-do
@@ -10004,7 +10042,8 @@ ${lines}
     const f = a.flight;
     if (f && /^\d{1,2}:\d{2}$/.test(f.time || '') && isDate(f.date || '')) { const before = f.intl === false ? 60 : 180, drive = Math.max(15, Math.min(300, +f.homeMin || 60)); plan.leave = { date: f.date, at: fromMin(((toMin(f.time) - before - drive) % 1440 + 1440) % 1440), prev: toMin(f.time) - before - drive < 0, arrive: fromMin(((toMin(f.time) - before) + 1440) % 1440), before, drive, flight: f }; }
     // without Gemini: the first flight with a time, 1 hour to the airport, international unless the place is in Korea
-    if (!plan.leave) { const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /항공|비행|flight|\b[A-Z0-9]{2}\s?\d{2,4}\b.*(→|->)|공항/i.test(x.title))); if (fl) { const intl = plan.geo && plan.geo.cc ? plan.geo.cc !== 'KR' : !/김포|제주|김해|대구|광주|청주|여수|울산|포항|양양|원주|사천|군산|무안/.test(fl.title + ' ' + tr.dest); const before = intl ? 180 : 60, drive = 60, m = toMin(fl.time) - before - drive; plan.leave = { date: fl.date, at: fromMin((m % 1440 + 1440) % 1440), prev: m < 0, arrive: fromMin(((toMin(fl.time) - before) + 1440) % 1440), before, drive, guess: true, flight: { time: fl.time, intl, airport: /김포/.test(fl.title) ? '김포공항' : /인천/.test(fl.title) ? '인천공항' : '공항', how: '' } }; } }
+    // (only a real flight or train: "○○ 출장 10:00" is when it starts there, not a departure)
+    if (!plan.leave) { const fl = tripFlights(tr)[0]; if (fl && travelKind(fl.title) === 'back' && fl.date > tr.start) { /* only the way back is on the calendar */ } else if (tripRail(fl)) { const m = toMin(fl.time) - 80; plan.leave = { date: fl.date, at: fromMin((m + 1440) % 1440), prev: m < 0, arrive: fromMin((toMin(fl.time) - 20 + 1440) % 1440), before: 20, drive: 60, guess: true, flight: { time: fl.time, intl: false, rail: true, airport: railEnd(fl, false) || '기차역', how: '' } }; } else if (fl) { const intl = plan.geo && plan.geo.cc ? plan.geo.cc !== 'KR' : !/김포|제주|김해|대구|광주|청주|여수|울산|포항|양양|원주|사천|군산|무안/.test(fl.title + ' ' + tr.dest); const before = intl ? 180 : 60, drive = 60, m = toMin(fl.time) - before - drive; plan.leave = { date: fl.date, at: fromMin((m % 1440 + 1440) % 1440), prev: m < 0, arrive: fromMin(((toMin(fl.time) - before) + 1440) % 1440), before, drive, guess: true, flight: { time: fl.time, intl, airport: /김포/.test(fl.title) ? '김포공항' : /인천/.test(fl.title) ? '인천공항' : '공항', how: '' } }; } }
     if (cur && a.domestic !== true && !(plan.geo && plan.geo.cc === 'KR')) plan.rate = await tripRate(cur);
   } catch (e) { console.warn('trip weather/rate', e); }
   cache[tr.key] = plan; for (const k of Object.keys(cache)) if (Date.now() - cache[k].at > 30 * 86400000) delete cache[k];
@@ -10020,7 +10059,7 @@ function tripHtml(tr, p) {
   return `<div class="trip" data-trip="${esc(tr.key)}">
     <div class="trhead">${ic('plane')}<b>${esc(dest)} 출장</b><span class="count">${fmtShort(tr.start)}${tr.end > tr.start ? '–' + fmtShort(tr.end) : ''} · ${n === 0 ? '오늘' : n + '일 뒤'}</span></div>
     ${sec('일정', `<ul class="aslist">${tr.items.map(x => `<li><b>${esc(fmtShort(x.date))}</b><span>${x.time ? esc(x.time) + ' ' : ''}${esc(x.title)}${x.loc ? ` <span class="count">${esc(x.loc)}</span>` : ''}</span></li>`).join('')}</ul>`)}
-    ${p && p.leave ? sec('집에서 출발', `<div><b>${esc(fmtShort(p.leave.prev ? addDays(p.leave.date, -1) : p.leave.date))} ${esc(p.leave.at)}</b>에 출발하세요.</div><div class="count">${esc(p.leave.flight.airport || '공항')} ${esc(p.leave.flight.time)} 출발 ${p.leave.flight.intl === false ? '국내선 · 1시간' : '국제선 · 3시간'} 전 ${esc(p.leave.arrive)} 도착 목표 · 공항까지 약 ${p.leave.drive}분${p.leave.guess ? ' (어림값 · Gemini에게 물으면 정확해집니다)' : ''}</div>${p.leave.flight.how ? `<div class="count">${esc(p.leave.flight.how)}</div>` : ''}`) : ''}
+    ${p && p.leave ? sec('집에서 출발', `<div><b>${esc(fmtShort(p.leave.prev ? addDays(p.leave.date, -1) : p.leave.date))} ${esc(p.leave.at)}</b>에 출발하세요.</div><div class="count">${esc(p.leave.flight.airport || '공항')} ${esc(p.leave.flight.time)} 출발 ${p.leave.flight.rail ? '열차 · 20분' : p.leave.flight.intl === false ? '국내선 · 1시간' : '국제선 · 3시간'} 전 ${esc(p.leave.arrive)} 도착 목표 · ${p.leave.flight.rail ? '역' : '공항'}까지 약 ${p.leave.drive}분${p.leave.guess ? ' (어림값 · Gemini에게 물으면 정확해집니다)' : ''}</div>${p.leave.flight.how ? `<div class="count">${esc(p.leave.flight.how)}</div>` : ''}`) : ''}
     ${sec('날씨', p && p.w ? `<ul class="aslist">${p.w.map(x => `<li><b>${esc(fmtShort(x.day))}</b><span>${WMO(x.code)} · ${x.min}~${x.max}°C · 비 ${x.rain}%</span></li>`).join('')}</ul>` : `<div class="count">${p && p.geo ? '아직 예보가 나오지 않았습니다 (16일 안쪽만 나옵니다).' : '목적지를 알아내지 못해 날씨를 못 찾았습니다.'}</div>`)}
     ${sec('옷 · 우산', ul(wear))}
     ${sec('돈', (p && p.rate ? `<div>1 ${esc(p.rate.cur)} ≈ <b>${Math.round(p.rate.krw * (p.rate.krw < 10 ? 100 : 1)).toLocaleString()}원</b>${p.rate.krw < 10 ? ` (100 ${esc(p.rate.cur)} 기준)` : ''}</div>` : '') + ul(a.money))}
@@ -10034,7 +10073,7 @@ function tripSpeech(tr, p) {
   const a = (p && p.ai) || {}, n = diff(tr.start), dest = a.city || tr.dest || '';
   const s = [`${n === 0 ? '오늘' : n === 1 ? '내일' : n + '일 뒤'} ${dest ? dest + ' ' : ''}출장이 있습니다.`];
   const fl = tr.items.find(x => /flight|항공|비행|→/i.test(x.title)); if (fl) s.push(`${fl.time ? (toMin(fl.time) < 720 ? '오전 ' : '오후 ') + ((Math.floor(toMin(fl.time) / 60) % 12) || 12) + '시' + (toMin(fl.time) % 60 ? ' ' + toMin(fl.time) % 60 + '분' : '') + ', ' : ''}${sayTitle(fl.title)}입니다.`);
-  if (p && p.leave) s.push(`${p.leave.flight.intl === false ? '국내선' : '국제선'} ${p.leave.flight.time} 출발이라 ${p.leave.prev ? '전날 ' : ''}${p.leave.at}에 집에서 나가시면 됩니다.`);
+  if (p && p.leave) s.push(`${p.leave.flight.rail ? '열차가' : p.leave.flight.intl === false ? '국내선' : '국제선'} ${p.leave.flight.time} 출발이라 ${p.leave.prev ? '전날 ' : ''}${p.leave.at}에 집에서 나가시면 됩니다.`);
   if (p && p.w && p.w.length) { const w = tripWear(p.w); if (w[0]) s.push(w[0]); const r = w.find(x => /우산/.test(x)); if (r) s.push(r); }
   if (p && p.rate) s.push(`환율은 1 ${p.rate.cur}에 약 ${Math.round(p.rate.krw * (p.rate.krw < 10 ? 100 : 1)).toLocaleString()}원${p.rate.krw < 10 ? ' (100단위)' : ''}입니다.`);
   s.push('준비물 목록을 확인해 주세요.');
@@ -10140,9 +10179,9 @@ function tripEve(tr, p) {
   const done = new Set(tripChecked(tr.key)), left = [...tripWxItems(p && p.w), ...tripItems()].filter(s => !done.has(s)), lv = p && p.leave;
   const say = ['내일 출장입니다.'];
   if (lv) say.push(`${lv.prev ? '오늘 밤 ' : '내일 '}${lv.at}에 집에서 출발하세요.`);
-  if (p && p.leave && p.leave.flight && p.leave.flight.intl !== undefined) say.push('항공사 앱에서 온라인 체크인을 하세요. 보통 출발 24시간 전에 열립니다.');
+  if (p && p.leave && p.leave.flight && p.leave.flight.intl !== undefined && !p.leave.flight.rail) say.push('항공사 앱에서 온라인 체크인을 하세요. 보통 출발 24시간 전에 열립니다.');
   if (left.length) say.push(`아직 체크 안 한 준비물이 ${left.length}개 있습니다.`);
-  const html = `<div class="trip"><div class="trsec"><b>하루 전</b><ul class="aslist sug">${[lv ? `집 출발 ${lv.prev ? '오늘 ' : '내일 '}${lv.at} (공항 ${lv.arrive} 도착 목표)` : '', '온라인 체크인 (출발 24시간 전부터)', '공항 주차 예약 (자가용이면)', '여권·충전기·노트북을 가방에'].filter(Boolean).map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>${left.length ? `<div class="trsec"><b>아직 안 챙긴 것</b><div>${left.map(esc).join(' · ')}</div></div>` : ''}<div class="row"><button class="btn small" type="button" data-act="tripCard" data-k="${esc(tr.key)}">${ic('plane')}준비 카드 · 날씨</button></div></div>`;
+  const html = `<div class="trip"><div class="trsec"><b>하루 전</b><ul class="aslist sug">${[lv ? `집 출발 ${lv.prev ? '오늘 ' : '내일 '}${lv.at} (${lv.flight && lv.flight.rail ? '역' : '공항'} ${lv.arrive} 도착 목표)` : '', ...(tripFlights(tr).some(f => !tripRail(f)) ? ['온라인 체크인 (출발 24시간 전부터)', '공항 주차 예약 (자가용이면)'] : []), `${tripIntl(tr, p) ? '여권' : '신분증'}·충전기·노트북을 가방에`].filter(Boolean).map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ul></div>${left.length ? `<div class="trsec"><b>아직 안 챙긴 것</b><div>${left.map(esc).join(' · ')}</div></div>` : ''}<div class="row"><button class="btn small" type="button" data-act="tripCard" data-k="${esc(tr.key)}">${ic('plane')}준비 카드 · 날씨</button></div></div>`;
   asNotify(say.join(' '), html, '출장 하루 전');
 }
 const tripLocalTime = off => { const d = new Date(Date.now() + (off - 9 * 3600) * 1000); return d; };
@@ -10158,12 +10197,12 @@ function tripTick() {
     if (lv) {
       const ld = lv.prev ? addDays(lv.date, -1) : lv.date, lm = toMin(lv.at), fm = toMin(lv.flight.time);
       if (ld === t && nm >= lm - 30 && nm < lm && once('leave30', () => asNotify(`30분 뒤 ${lv.at}에 집에서 출발해야 합니다. ${lv.flight.airport || '공항'} ${lv.flight.time} 출발입니다.`, '', '출발 30분 전'))) continue;
-      if (ld === t && nm >= lm && nm < lm + 90 && once('leave', () => asNotify(`지금 출발하세요. ${lv.flight.airport || '공항'}까지 약 ${lv.drive}분, ${lv.flight.time} 출발 ${lv.flight.intl === false ? '국내선' : '국제선'}입니다. 여권과 휴대폰 충전기를 확인하세요.`, '', '출발'))) continue;
+      if (ld === t && nm >= lm && nm < lm + 90 && once('leave', () => asNotify(`지금 출발하세요. ${lv.flight.airport || '공항'}까지 약 ${lv.drive}분, ${lv.flight.time} 출발 ${lv.flight.rail ? '열차' : lv.flight.intl === false ? '국내선' : '국제선'}입니다. ${lv.flight.intl === false ? '신분증' : '여권'}과 휴대폰 충전기를 확인하세요.`, '', '출발'))) continue;
       // online check-in opens about 24 hours before
-      if (isDate(lv.date) && fm != null) { const dep = parse(lv.date).getTime() + fm * 60000; if (Date.now() >= dep - 24 * 3600000 && Date.now() < dep - 3 * 3600000 && once('checkin', () => asNotify('온라인 체크인이 열렸을 시간입니다. 항공사 앱에서 체크인하고 좌석을 확인하세요.', '', '체크인'))) continue; }
+      if (isDate(lv.date) && fm != null && !lv.flight.rail) { const dep = parse(lv.date).getTime() + fm * 60000; if (Date.now() >= dep - 24 * 3600000 && Date.now() < dep - 3 * 3600000 && once('checkin', () => asNotify('온라인 체크인이 열렸을 시간입니다. 항공사 앱에서 체크인하고 좌석을 확인하세요.', '', '체크인'))) continue; }
     }
     if (n === 0 && now.getHours() >= 6 && once('day0', () => tripShow(tr, false, true))) continue;
-    if (tr.end > tr.start && diff(tr.end) === 1 && n <= 0 && now.getHours() >= 9 && once('retEve', () => { const back = tr.items.filter(x => x.date === tr.end && x.time && /flight|항공|비행|→|->/i.test(x.title))[0]; asNotify(`내일 돌아오시는 날이에요.${back ? ` ${sayHM(toMin(back.time))} ${sayTitle(back.title)}입니다.` : ''} 짐 싸실 때 영수증과 탑승권 챙기시고, 온라인 체크인도 해 두세요.`, '', '귀국 하루 전'); })) continue;
+    if (tr.end > tr.start && diff(tr.end) === 1 && n <= 0 && now.getHours() >= 9 && once('retEve', () => { const back = tr.items.filter(x => x.date === tr.end && x.time && /flight|항공|비행|→|->/i.test(x.title))[0]; asNotify(`내일 돌아오시는 날이에요.${back ? ` ${sayHM(toMin(back.time))} ${sayTitle(back.title)}입니다.` : ''} 짐 싸실 때 ${back && !tripRail(back) ? '영수증과 탑승권 챙기시고, 온라인 체크인도 해 두세요' : '영수증도 챙기세요'}.`, '', tripIntl(tr, cache) ? '귀국 하루 전' : '돌아오기 하루 전'); })) continue;
     // during the trip: local time, urgent mail, receipts
     if (n <= 0 && after <= 0) {
       if (now.getHours() >= 8 && once('during|' + t, () => {
@@ -10171,7 +10210,7 @@ function tripTick() {
         if (off != null && off !== 9 * 3600) { const lt = tripLocalTime(off), h = (off - 9 * 3600) / 3600; s.push(`현지 시각은 ${lt.getMonth() + 1}월 ${lt.getDate()}일 ${lt.getHours()}시 ${lt.getMinutes()}분입니다 (한국보다 ${Math.abs(h)}시간 ${h < 0 ? '늦음' : '빠름'}).`); }
         const urg = focusItems().filter(f => /답장|기한|전달/.test(f.why)).slice(0, 3);
         if (urg.length) s.push(`급한 메일: ${urg.map(f => f.title).join(', ')}.`);
-        s.push(after === 0 ? '오늘 돌아오는 날입니다. 영수증과 탑승권을 챙기세요.' : '영수증과 탑승권은 정산에 필요하니 버리지 마세요.');
+        const tkt = tripFlights(tr).some(f => !tripRail(f)) ? '영수증과 탑승권' : '영수증'; s.push(tmEnded(tr) ? `${jo(tkt, '은', '는')} 정산할 때 쓰게 모아 두세요.` : after === 0 ? `오늘 돌아오는 날입니다. ${jo(tkt, '을', '를')} 챙기세요.` : `${jo(tkt, '은', '는')} 정산에 필요하니 버리지 마세요.`);
         asNotify(s.join(' '), '', '출장 중');
       })) continue;
     }
@@ -10184,7 +10223,10 @@ function tripTick() {
   }
 }
 function tripAsk(t) {
-  const tr = tripsSoon(60, 14).filter(x => x.end >= todayStr())[0];
+  const all = tripsSoon(60, 14).filter(x => x.end >= todayStr()), tr = all.find(x => !tmEnded(x)) || null;   // the one I came back from today is over
+  if (all.length && /가는길|길찾|길안내|어떻게가/.test(String(t).replace(/\s+/g, '')) && tmEnded(all[0])) return tmRouteSay(all[0]);
+  if (tr && tr.start <= addDays(todayStr(), 1) && /(공항|역)(으로|로|까지|에|에는)?(어떻게|가는)/.test(String(t).replace(/\s+/g, '')) && !/숙소|호텔/.test(t)) return tmHomeLeg(tr).then(x => x || tripShow(tr));
+  if (!tr && all.length) return asSay(`${tripName(all[0], tripJson('dashTripPlan')[all[0].key]).replace(/\s*출장$/, '')} 출장은 다녀오셨고, 두 달 안에 다음 출장은 달력에 없어요. 정산할 경비는 "경비"라고 물어보세요.`);
   if (!tr) return asSay('앞으로 두 달 안에 출장으로 보이는 일정(항공·기차·숙소·출장)이 없습니다. 일정 제목에 "출장"이나 항공편·숙소를 넣어 두면 챙겨 드립니다.');
   if (/겹치|정리|조교|행정|신청|여권|비자/.test(t)) return tripPlanned(tr);
   if (/자동응답|부재/.test(t)) return tripPlan(tr).then(p => tripWeek(tr, p));
