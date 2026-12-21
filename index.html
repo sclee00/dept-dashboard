@@ -1473,6 +1473,7 @@ Object.assign(IP, {
   plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
   train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/>',
   car: '<path d="M3 13l2-6h14l2 6v4H3z"/><path d="M5 17v2M19 17v2M7.5 14h.01M16.5 14h.01"/>',
+  rental: '<path d="M2 14l1.6-5h10.8l1.6 5v3H2z"/><path d="M4 17v2M14 17v2M5.5 14.5h.01M12.5 14.5h.01"/><circle cx="19.5" cy="6.5" r="2.5"/><path d="M19.5 9v6M19.5 12.5h1.8M19.5 14.5h1.2"/>',
   hospital: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>',
   cake: '<path d="M4 21v-9h16v9M2 21h20M4 15c2 1.5 4 1.5 5.3 0 1.4 1.5 4 1.5 5.4 0 1.3 1.5 3.3 1.5 5.3 0M12 12V8"/><path d="M12 4.5c.7.8.7 1.8 0 2.5-.7-.7-.7-1.7 0-2.5z"/>',
   food: '<path d="M5 2v7a3 3 0 0 0 6 0V2M8 2v20M18 22V2c-2 1.5-3 4-3 7v4h3"/>',
@@ -1547,12 +1548,14 @@ function boatOf(title) {
   }
   return '';
 }
+// "○○렌트카", "○○ 렌터카", "Car rental at …": a title with 렌트카 in it is a rental car (이장님 12-20)
+const RENT_RE = /렌트\s*카|렌터\s*카|렌탈\s*카|렌트\s*차|rent\s*a\s*car|car\s*rental|rental\s*car/i;
 const isFishing = title => !!boatOf(title) || /낚시|출조/.test(String(title || ''));
 const ICON_GROUP = {
   개인: 'kc-개인',
   interview: 'kc-회의', hire: 'kc-회의', users: 'kc-회의', chat: 'kc-회의', 회의: 'kc-회의', video: 'kc-회의', phone: 'kc-회의',
   lecture: 'kc-학사', mic: 'kc-학사', paper: 'kc-학사', exam: 'kc-학사', grade: 'kc-학사', 학사: 'kc-학사', door: 'kc-학사', book: 'kc-학사', flask: 'kc-학사', medal: 'kc-학사',
-  plane: 'kc-행사', alarm: 'kc-마감', bed: 'kc-행사', train: 'kc-행사', car: 'kc-행사', 행사: 'kc-행사',
+  plane: 'kc-행사', alarm: 'kc-마감', bed: 'kc-행사', train: 'kc-행사', car: 'kc-행사', rental: 'kc-행사', 행사: 'kc-행사',
   hospital: 'kc-p', cake: 'kc-p', food: 'kc-p', sun: 'kc-p', home: 'kc-p', sword: 'kc-p', dumbbell: 'kc-p', fish: 'kc-p',
   won: 'kc-adm', pen: 'kc-adm', shield: 'kc-adm', doc: 'kc-adm', gavel: 'kc-adm', vote: 'kc-adm', server: 'kc-adm',
   마감: 'kc-마감'
@@ -1561,11 +1564,12 @@ const GENERIC_ICONS = new Set(['학사', '회의', '행사', '마감', 'gcal', '
 function iconFor(text, fallback) {
   const t = String(text || '');
   for (const r of (S.settings && S.settings.iconRules) || []) if (r && r.w && t.includes(r.w) && IP[r.icon]) return r.icon;
+  if (RENT_RE.test(t)) return 'rental';
   if (boatOf(t)) return 'fish';
   for (const [re, k] of ICON_RULES) if (re.test(t)) return k;
   return fallback;
 }
-const ICON_LEGEND = [['alarm', '알람 (아이폰)'], ['개인', '개인 일정'], ['interview', '면접'], ['hire', '채용'], ['회의', '회의'], ['gavel', '위원회'], ['video', '온라인'], ['lecture', '강의'], ['mic', '학회·세미나'], ['paper', '논문·심사'], ['exam', '시험'], ['grade', '성적'], ['학사', '졸업·학위'], ['door', '입시'], ['medal', '장학·시상'], ['users', '학생'], ['chat', '상담'], ['book', '교육'], ['flask', '연구'], ['doc', '제출·보고'], ['pen', '결재'], ['won', '예산·정산'], ['shield', '보험·세금'], ['server', '전산'], ['vote', '선거'], ['plane', '출장'], ['bed', '숙박'], ['train', '기차'], ['car', '차량'], ['hospital', '병원'], ['food', '식사'], ['cake', '축하'], ['sun', '휴가'], ['home', '가족'], ['sword', '검도'], ['dumbbell', '운동'], ['fish', '낚시'], ['phone', '전화'], ['행사', '행사'], ['마감', '마감'], ['할일', '할 일'], ['reply', '답장 기한'], ['lock', '불가 시간']];
+const ICON_LEGEND = [['alarm', '알람 (아이폰)'], ['개인', '개인 일정'], ['interview', '면접'], ['hire', '채용'], ['회의', '회의'], ['gavel', '위원회'], ['video', '온라인'], ['lecture', '강의'], ['mic', '학회·세미나'], ['paper', '논문·심사'], ['exam', '시험'], ['grade', '성적'], ['학사', '졸업·학위'], ['door', '입시'], ['medal', '장학·시상'], ['users', '학생'], ['chat', '상담'], ['book', '교육'], ['flask', '연구'], ['doc', '제출·보고'], ['pen', '결재'], ['won', '예산·정산'], ['shield', '보험·세금'], ['server', '전산'], ['vote', '선거'], ['plane', '출장'], ['bed', '숙박'], ['train', '기차'], ['car', '차량'], ['rental', '렌터카'], ['hospital', '병원'], ['food', '식사'], ['cake', '축하'], ['sun', '휴가'], ['home', '가족'], ['sword', '검도'], ['dumbbell', '운동'], ['fish', '낚시'], ['phone', '전화'], ['행사', '행사'], ['마감', '마감'], ['할일', '할 일'], ['reply', '답장 기한'], ['lock', '불가 시간']];
 
 /* ---------- event importance: 중요 / 일반 ---------- */
 const IMP_HIGH = /면접|채용|임용|공개\s*발표|위원회|심의|평의원|이사회|총장|학장|교무처|기획처|본부|감사|평가|인증|공청회|교수회의|학과회의|마감|제출|심사|예산|입시|학위|디펜스|defense|발표|출장|병원|진료|수술|장례|조문|결혼식|시험|성적|감독|입학식|졸업식|deadline/i;
@@ -8133,7 +8137,9 @@ async function asHandle(text) {
   if (!act && /제안|추천|챙길|뭐(부터)?해|할(일|게)(뭐|있)|급한|놓친/.test(t)) return asSuggest();
   if (!act && /뉴스|속보|헤드라인|기사/.test(t)) return asNews(/속보/.test(t) ? 5 : 5);
   if (!act && /출장|여행|비행기|항공편|공항|숙소|환율/.test(t) && !/추가|넣어|등록|잡아|지워|삭제/.test(t)) return tripAsk(t);
-  if (!act && /다음주|이번주(일정|계획|브리핑|어때|뭐)?$|주간(정리|브리핑|요약)?|한주/.test(t) && !/빈시간/.test(t)) { if (/주간정리|지난주|이번주정리/.test(t)) { const w = asWeekly(false); asSay(w.text, w.html); } return asWeekNarr(/다음주|주간|한주/.test(t) || (new Date().getDay() >= 5 && !/이번주/.test(t))); }
+  // "다음 주 화요일 일정 뭐 있어", "이번 주 목요일 일정": that one day, not the whole week
+  if (!act && /^(다음주|이번주|담주)[월화수목금토일]요일(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일)/.test(t) && !/(빈시간|비어|날씨|넣어|추가|잡아|옮겨|취소|지워)/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === todayStr()); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} 일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html); } }
+  if (!act && /다음주|이번주(일정|계획|브리핑|어때|뭐)?$|주간(정리|브리핑|요약)?|한주/.test(t) && !/빈시간/.test(t) && !/^(다음주|이번주|담주)[월화수목금토일]요일(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일)/.test(t)) { if (/주간정리|지난주|이번주정리/.test(t)) { const w = asWeekly(false); asSay(w.text, w.html); } return asWeekNarr(/다음주|주간|한주/.test(t) || (new Date().getDay() >= 5 && !/이번주/.test(t))); }
   if (!act && /브리핑|일정|스케줄|뭐있|알려|요약|어때/.test(t)) return asBrief(range);
   asCommand(text);
 }
@@ -8426,6 +8432,7 @@ function tmPhase(tr) {
   const t = todayStr(); if (!tr || t < tr.start) return 'before'; if (t > tr.end) return tmEnded(tr) ? 'after' : 'back';
   const fl = tripFlights(tr), home = fl.filter((x, i) => travelKind(x.title) === 'back' || (i > 0 && x.date > tr.start)).pop() || null, out = fl.find(x => x !== home) || null;
   const landed = tmLanded, dn = shGet('tripDone'); if (dn && dn.key === tr.key) return dn.d === t ? 'home' : 'after';
+  if (tmArrived(tr) && !(home && home.date === t)) return 'stay';
   if (out && out.date === t && !landed(out)) return 'out';
   if (home && home.date === t) return landed(home) ? 'home' : 'back';
   if (!out && t === tr.start && t < tr.end) return 'out';
@@ -8443,10 +8450,13 @@ const TM_CHIP_ORDER = {
 TM_CHIP_ORDER.before = TM_CHIP_ORDER.out;
 const TM_CHIP_MORE = { '공항 가는 길': '숙소→공항', '출장지 날씨': '출장지 날씨', '내일 일정 알려 줘': '내일 일정' };
 function tmChips() {
-  let o = null; try { o = TM_CHIP_ORDER[tmPhase(tmTrip())]; } catch {}
-  if (!o) return TM_CHIPS;
+  let o = null, ph = '', tr = null; try { tr = tmTrip(); ph = tmPhase(tr); o = TM_CHIP_ORDER[ph]; } catch {}
+  // 이장님 12-21: "출장지 도착 · 집 복귀 버튼" — once pressed, the guidance for the leg already done stops
+  const pin = ph === 'out' || (ph === 'before' && tr && tr.start === todayStr()) ? [['📍 출장지 도착', '출장지 도착했어']] : ph === 'stay' || ph === 'back' || ph === 'home' ? [['🏠 집 복귀', '집에 왔어']] : [];
+  const arrived = tr && tmArrived(tr), drop = c => arrived && c[1] === '숙소 가는 길';
+  if (!o) return [...pin, ...TM_CHIPS.filter(c => !drop(c))];
   const first = o.map(q => TM_CHIPS.find(c => c[1] === q) || [TM_CHIP_MORE[q] || q, q]);
-  return [...first, ...TM_CHIPS.filter(c => !o.includes(c[1]))];
+  return [...pin, ...first.filter(c => !drop(c)), ...TM_CHIPS.filter(c => !o.includes(c[1]) && !drop(c))];
 }
 const tmChipsHtml = () => tmChipsHtml0(tmChips());
 const tmChipsHtml0 = ch => `<div class="aschips inmsg">${ch.slice(0, 8).map(([l, q]) => `<button class="chip" type="button" data-act="asChip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div>`;
@@ -8628,8 +8638,10 @@ function tmLeaveSay(tr, f) {
    떠나기 전에 미리 받아 두고(공항에서 인터넷이 안 돼도 보이게), 도착 비행기가 내리면 먼저 보여 줌. "숙소 가는 길"로도. */
 // which way the next ride goes: once the outbound flight has landed (and a flight home is booked), it is hotel → airport
 // "지금은 숙소로 왔으니까 숙소에서 공항으로가 나와야겠지?"
+const tmArrived = tr => { const a = tr && shGet('tripArr'); return !!(a && a.key === tr.key); };
 function tmDir(tr) {
   const fl = tripFlights(tr); if (fl.length < 2) return 'out';
+  if (tmArrived(tr)) return 'back';
   const f = fl[0], t = todayStr(), now = new Date().getHours() * 60 + new Date().getMinutes();
   const arr = (f.endTime && toMin(f.endTime) > 0 ? toMin(f.endTime) : (toMin(f.time) || 0) + 150) + 60;
   return f.date < t || (f.date === t && now >= arr) ? 'back' : 'out';
@@ -8725,7 +8737,7 @@ async function tmRouteSay(tr, lead, dir, force) {
 }
 // "공항 가는 길" on the day of leaving, before the flight: from home to the airport I leave from (not the way back from the hotel)
 async function tmHomeLeg(tr) {
-  const f = tripFlights(tr)[0]; if (!f) return false;
+  const f = tripFlights(tr)[0]; if (!f || tmArrived(tr)) return false;
   const t = todayStr(), nm = new Date().getHours() * 60 + new Date().getMinutes(); if (f.date < t || (f.date === t && nm >= toMin(f.time))) return false;
   const p = await Promise.race([tripPlan(tr), new Promise(r => setTimeout(() => r(null), 4000))]).catch(() => null) || tripJson('dashTripPlan')[tr.key], rail = tripRail(f), lv = p && p.leave;
   const from = rail ? railEnd(f, false) : (String(f.loc || '').match(/^([^,(→]*?(?:Airport|공항|Intl\.?|International|\b[A-Z]{3}\b))/i) || [])[1] || ((String(f.title).match(/([가-힣]+)(?:공항)?\s*(?:→|->)/) || [])[1] || '') || (lv && lv.flight && lv.flight.airport !== '공항' && lv.flight.airport) || '';
@@ -8749,7 +8761,15 @@ async function tmRouteTick() {
   if (leg.dir === 'back') return;
   const f = leg.f; if (f.date !== t) return;
   const arr = leg.arr ? toMin(leg.arr) : (toMin(f.time) || 0) + 150, now = new Date().getHours() * 60 + new Date().getMinutes();
-  if (now >= arr + 15 && now <= arr + 180 && !asSeen('tmArr:' + tr.key)) { asSeen('tmArr:' + tr.key, true); await tmRouteSay(tr, '도착하셨죠? 수고 많으셨어요.'); }
+  if (now >= arr + 15 && now <= arr + 180 && !tmArrived(tr) && !asSeen('tmArr:' + tr.key)) { asSeen('tmArr:' + tr.key, true); await tmRouteSay(tr, '도착하셨죠? 수고 많으셨어요.'); }
+}
+// "준비물" on a trip: the list itself — the weather there first, then what is not checked yet (no Gemini: what is already known)
+function tripPrepSay(tr) {
+  const p = tripJson('dashTripPlan')[tr.key] || null, a = (p && p.ai) || {}, done = new Set(tripChecked(tr.key)), wx = tripWxItems(p && p.w).map(x => x.replace(/^🌦 /, '')), all = tripItems(), mine = all.filter(x => !done.has(x)), more = (a.prep || []).slice(0, 4).map(String);
+  const ws = p && p.w && p.w.length ? `${tr.dest || '현지'} 날씨가 ${(lo => lo <= 3 ? '추워요' : lo <= 10 ? '쌀쌀해요' : '괜찮아요')(Math.min(...p.w.map(x => x.min)))}. ${wx.length ? wx.map(x => x.replace(/\s*\((.*)\)$/, '')).join(', ') + ' 챙기세요.' : ''}` : '';
+  const ml = mine.length ? `아직 안 챙긴 준비물이 ${mine.length}개예요. ${mine.slice(0, 5).join(', ')}${mine.length > 5 ? ' 등' : ''}.` : all.length ? '준비물은 다 챙기셨어요.' : '준비물 목록이 비어 있어요. "준비물에 충전기 넣어"처럼 말씀하시면 넣어 둘게요.';
+  let fish = ''; try { const f = fishDays(7).find(x => x.tr && x.tr.key === tr.key); if (f) fish = ` 낚시(${f.boat}) 준비물은 "낚시 준비물"이라고 하시면 보여 드려요.`; } catch {}
+  asSay(`${ws ? ws + ' ' : ''}${ml}${fish}`.trim(), `<ul class="aslist">${[...wx.map(x => `<li><b>날씨</b><span>${esc(x)}</span></li>`), ...all.map(x => `<li><span>${done.has(x) ? '✓ ' : ''}${esc(x)}</span></li>`), ...more.map(x => `<li><b>★</b><span>${esc(x)}</span></li>`)].join('')}</ul><div class="row"><button class="btn small" type="button" data-act="tripCard" data-k="${esc(tr.key)}">${ic('plane')}준비 카드에서 체크</button><button class="btn small" type="button" data-act="tripItemsEdit">${ic('pen')}내 준비물 목록 고치기</button></div>`);
 }
 // in trip mode
 async function tmLocal(text, t) {
@@ -8757,6 +8777,12 @@ async function tmLocal(text, t) {
   if (!/[?？]/.test(text) && /^(나|저|이제|지금|방금|출장|오사카|제주)*(에서|은|는)?(이제|방금|막|잘)*(집에?(왔어|도착했어|도착|왔다)|학교(에)?(왔어|돌아왔어)|돌아왔어|다녀왔어|갔다왔어|귀국했어|복귀했어|한국(에)?(왔어|도착했어))(요)?[.!~]*$/.test(t)) { let x = null; try { x = tripsSoon(1, 3).find(y => y.start <= todayStr() && y.end >= todayStr()); } catch {}
     if (x || tmOn()) { if (x && !tmEnded(x)) tmDone(x, ''); if (tmOn()) tmSet(false, true); return asSay(`수고 많으셨어요. 출장은 끝난 걸로 하고 길찾기와 출장모드를 멈췄어요.${x ? tmNextLine(x) : ''}`), true; } }
   if (/^(나|저)?(는)?아직(도)?(출장|여행)(중|지)/.test(t) && !/[?？]/.test(text)) return tmStill(), true;
+  // "출장지 도착했어", "숙소 도착", the 📍 출장지 도착 button: no more home → airport → hotel guidance for this trip
+  if (!/[?？]/.test(text) && /^(나|저|이제|지금|방금|막|잘)*(출장지|숙소|호텔|현지)(에|에는)?(이제|방금|막|잘|무사히)*(도착했어|도착함|도착|왔어|들어왔어)(요)?[.!~]*$/.test(t)) {
+    let x = null; try { x = tmTrip() || tripsSoon(1, 3).find(y => y.start <= todayStr() && y.end >= todayStr()); } catch {}
+    if (x && x.start <= todayStr() && !tmEnded(x)) { shSet('tripArr', { key: x.key, d: todayStr(), at: Date.now() }); try { if (AS.open) renderAssist(); } catch {}
+      return asSay(`수고 많으셨어요. 도착한 걸로 하고 집·공항에서 오는 길 안내는 더 하지 않을게요.${tripFlights(x).length >= 2 ? ' 돌아가실 때는 숙소에서 공항 가는 길로 안내할게요.' : ''}`, tmChipsHtml()), true; }
+  }
   if (/^(출장모드|출장모드로|출장모드켜|출장모드시작|출장모드전환|출장모드로바꿔|출장모드켜줘)$/.test(t)) return tmSet(true), true;
   if (/^(출장모드(꺼|끄기|꺼줘|해제|종료|끝)|평소모드|일상모드|평소모드로|출장끝)/.test(t)) return tmSet(false), true;
   // time difference: in trip mode, abroad, or on a trip day
@@ -8775,7 +8801,8 @@ async function tmLocal(text, t) {
   if (/(다음이동|다음일정|어떻게가|가는길|길안내|길찾|지하철|전철|교통|호텔가는|숙소가는)/.test(t)) return tmNext(tr), true;
   const nc = Object.keys(TM_NEAR).find(k => t.includes(k.replace(/\s/g, '')));
   if (nc && (/(근처|주변|가까운|어디|찾아|있어|가고싶|먹을)/.test(t) || t === nc)) return await tmNearby(nc), true;
-  if (/(잊지|빠뜨|놓치|챙길것|챙겨야|준비물)/.test(t)) return tmForgetSay(tr), true;
+  if (/준비물/.test(t) && !/(잊지|빠뜨|놓치)/.test(t)) { if (/낚시|출조|호(의|에)?준비물/.test(t) && fishLocal(text, t)) return true; return tripPrepSay(tr), true; }
+  if (/(잊지|빠뜨|놓치|챙길것|챙겨야)/.test(t)) return tmForgetSay(tr), true;
   if (/^(경비|출장경비|지출|영수증)(정리|얼마|합계|보여줘)?$/.test(t)) return tmExpSum(tr), true;
   if (/(경비|영수증|썼어|냈어|지출)/.test(t) && await tmExpense(text, tr)) return true;
   if (/^한국(일|할일|마감|쪽)/.test(t)) { const f = tmForget(tr); return asSay(f.home.length ? `한국 쪽 기한이에요. ${f.home.join(', ')}.` : '출장 기간 중 한국 쪽 기한은 없어요.'), true; }
@@ -9210,7 +9237,15 @@ async function asLocal(text, t, act) {
     let tr1 = null; try { tr1 = tmTrip(); } catch {}
     if (tr1 && (want || (bare && !tmOn() && tr1.start <= addDays(todayStr(), 14)))) return tmForgetSay(tr1, want || undefined), true;
   }
+  if (rentLocal(text, t)) return true;
   if (await tmLocal(text, t)) return true;
+  // just "준비물" (trip mode off): the trip within two weeks, else the next fishing day (이장님 12-20)
+  if (/^(내)?준비물(은|이|좀|목록)?(뭐|뭐야|뭐있어|뭐있지|보여줘|보여|알려줘|확인|챙겼어)?(요)?[?？.!]*$/.test(t)) {
+    let tr = null; try { tr = tmTrip(); } catch {}
+    if (tr && tr.start <= addDays(todayStr(), 14)) return tripPrepSay(tr), true;
+    if (fishDays(14).length && fishLocal('낚시 준비물', '낚시준비물')) return true;
+    return asSay(`두 주 안에는 출장도 낚시도 없어요. 출장 준비물 목록은 ${tripItems().length}개예요.`, `<div class="row"><button class="btn small" type="button" data-act="tripItemsEdit">${ic('pen')}내 준비물 목록 고치기</button></div>`), true;
+  }
   const today = todayStr();
   // small talk
   for (const [re, arr] of SMALL) if (re.test(t)) { if (re.source.includes('응|그래') && (AS.pendingQ || asPendingCard())) break; return asSay(pick('small' + re.source.slice(2, 6), arr)), true; }
@@ -10416,7 +10451,7 @@ function fishHtml(f) {
 }
 function fishSay(f, lead) {
   const left = fishLeft(f), gear = left.filter(x => fishKit(f.k).includes(x));
-  return `${lead || ''}${sayDay(f.date)} ${f.boat} 출조${f.pack < f.date ? `는 ${sayDay(f.pack)} 출장 짐에 같이 챙기셔야 해요.` : '가 있어요.'} ${FISH_KITS[f.k][0].replace(/\s*\(.*\)/, '')} ${f.guess ? '낚시로 보고 ' : '준비로 '}${left.length ? `챙길 것은 ${left.length}가지예요.${gear.length ? ` ${gear.slice(0, 4).map(x => x.replace(/\s*\(.*?\)/g, '')).join(', ')} 등이에요.` : ''}` : '준비물은 다 챙기셨어요.'}`;
+  return `${lead || ''}${sayDay(f.date)} ${f.boat} 출조${f.pack < f.date && f.pack >= todayStr() ? `는 ${sayDay(f.pack)} 출장 짐에 같이 챙기셔야 해요.` : '가 있어요.'} ${FISH_KITS[f.k][0].replace(/\s*\(.*\)/, '')} ${f.guess ? '낚시로 보고 ' : '준비로 '}${left.length ? `챙길 것은 ${left.length}가지예요.${gear.length ? ` ${gear.slice(0, 4).map(x => x.replace(/\s*\(.*?\)/g, '')).join(', ')} 등이에요.` : ''}` : '준비물은 다 챙기셨어요.'}`;
 }
 // a line for the morning briefing, from two days before packing until the day itself
 function fishBrief() {
@@ -10433,6 +10468,29 @@ function fishDlg() {
     ${Object.keys(FISH_KITS).map(k => `<label style="display:block;margin-top:.6rem"><b>${esc(FISH_KITS[k][0])}</b><textarea data-fish-kit="${k}" rows="${Math.min(12, fishKit(k).length + 1)}" style="width:100%">${esc(fishKit(k).join('\n'))}</textarea></label>`).join('')}
     <div class="row" style="justify-content:flex-end;gap:.4rem"><button class="btn" type="button" data-act="closeDlg">닫기</button><button class="btn primary" type="button" data-act="fishSave">저장</button></div></div></div>`;
   UI.dlg = 'fishKit';
+}
+// 렌터카 일정 (제목에 렌트카·렌터카): "렌트카는?", "렌터카 언제 반납해", "렌트카 어디서 받아"
+function rentals(back = 7, ahead = 60) {
+  const t = todayStr(), lo = addDays(t, -back), hi = addDays(t, ahead), out = [], seen = new Set();
+  const add = (title, date, end, time, loc) => { const e = end && end > date ? end : date; if (!RENT_RE.test(String(title || '')) || e < lo || date > hi) return; const k = date + normT(stripSt(title)); if (seen.has(k)) return; seen.add(k); out.push({ title: stripSt(title), date, end: e, time: time || '', loc: loc || '' }); };
+  for (const e of S.events || []) if (!offE(e)) add(e.title, e.date, e.endDate, e.time, e.location);
+  for (const g of G.events || []) if (!offG(g)) add(g.title, g.date, g.allDay ? g.endDate : '', g.allDay ? '' : g.time, g.loc);
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+function rentLocal(text, t) {
+  if (!RENT_RE.test(text) && !/^(렌트|렌터|렌탈|렌트카|렌터카)/.test(t)) return false;
+  if (/(넣어|추가|잡아|만들어|지워|삭제|취소해|옮겨|바꿔|미뤄|당겨|예약해)/.test(t)) return false;
+  const v = rentals(), t0 = todayStr();
+  if (!v.length) return asSay('앞뒤 두 달 안에는 달력에 렌터카 일정이 없어요.'), true;
+  const cur = v.find(x => x.date <= t0 && x.end >= t0) || v.find(x => x.date > t0) || v[v.length - 1], now = cur.date <= t0 && cur.end >= t0;
+  asCtxSet({ day: cur.end, title: cur.title });
+  const dd = d => `${sayDay(d)}${Math.abs(diff(d)) < 7 && diff(d) > 2 ? `(${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일)` : ''}`;
+  const span = cur.end > cur.date ? `${dd(cur.date)}부터 ${dd(cur.end)}까지` : dd(cur.date), loc = cur.loc ? ` 장소는 ${jo(cur.loc.split(',')[0], '이에요', '예요')}.` : '';
+  let say;
+  if (/(반납|돌려|언제까지|끝나|마지막)/.test(t)) say = cur.end < t0 ? `렌터카는 ${sayDay(cur.end)}에 반납하셨어요.` : `렌터카 반납은 ${jo(dd(cur.end), '이에요', '예요')}.${cur.end === t0 ? ' 오늘 반납하셔야 해요.' : ''}${loc}`;
+  else if (/(픽업|받|인수|빌리|빌려|찾)/.test(t) && !now) say = `렌터카는 ${dd(cur.date)}${cur.time ? ' ' + sayHM(toMin(cur.time)) : ''}에 받으세요.${loc}`;
+  else say = `${now ? '지금 ' : ''}${jo(cur.title, '이', '가')} ${span}${now ? '예요' : ' 잡혀 있어요'}.${cur.end >= t0 && cur.end > cur.date ? ` 반납은 ${jo(dd(cur.end), '이에요', '예요')}.` : ''}${loc}`;
+  return asSay(say, v.length > 1 ? `<ul class="aslist">${v.map(x => `<li><b>${esc(fmtShort(x.date))}${x.end > x.date ? '~' + esc(fmtShort(x.end)) : ''}</b><span>${esc(x.title)}</span></li>`).join('')}</ul>` : ''), true;
 }
 // "낚시 준비물", "○○호 준비물 뭐야", "낚시 준비물에 핫팩 넣어", "○○호는 방어야", "다음 낚시 언제야"
 function fishLocal(text, t) {
