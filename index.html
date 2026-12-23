@@ -4026,7 +4026,12 @@ function aiStages(job, who) { const m = [...job.marks, [Date.now(), '끝']], sum
   return `${String(who || '').slice(0, 14)}·` + Object.entries(sum).filter(([, v]) => v >= 100).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join('·'); }
 /* Gemini only when I say yes: the reason first, then [물어보기] [안 물어요] [이 종류는 늘 바로]. Background asks (길 찾기, 뉴스, 새벽 준비…)
    wait in the same bar until I answer (an hour at most); in 비서모드 I can just say "응"/"아니". */
-const AIOK = { q: [], no: {} };
+const AIOK = { q: [], no: {}, act: Date.now() };
+// someone is at this screen: it is shown and was touched (or spoken to) within 10 minutes
+const aiSomeoneHere = () => document.visibilityState === 'visible' && !document.body.classList.contains('locked') && Date.now() - AIOK.act < 10 * 60000;
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { AIOK.act = Date.now(); }, { passive: true, capture: true });
+// the screen goes off while a question waits: nobody will answer it, so go ahead
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') for (const it of [...AIOK.q]) aiOkAnswer(it.id, true); });
 const AI_WHY = [[/^비서모드|^일정 명령/, '대시보드 자료로는 답할 수 없는 말이라서'], [/캡처|탑승권|사진|그림/, '그림 속 글자를 읽으려고'], [/메일 분석|다시 분석/, '메일에서 일정·할 일·답장할 것을 뽑으려고'],
   [/답장|조교 업무/, '답장 글을 쓰려고'], [/길 찾기/, '숙소·공항·역 사이 대중교통 길을 인터넷에서 찾으려고 (한 번 찾으면 저장해 두고 다시 묻지 않아요)'], [/출장/, '출장 일정에서 출발 시각·준비물을 정리하려고'],
   [/뉴스/, '오늘 뉴스 헤드라인을 가져오려고'], [/브리핑|말투|방식/, '지난 일정을 보고 브리핑 방식을 배우려고'], [/루틴/, '방금 대답에서 늘 하는 일(루틴)을 뽑으려고'], [/제목|읽기 좋게|말로/, '일정 제목을 소리 내 읽기 좋게 바꾸려고'], [/웹페이지|주소/, '공식 웹페이지 주소를 찾으려고'], [/프롬프트/, '다른 AI에 줄 글을 만들려고']];
@@ -4036,11 +4041,14 @@ function aiTypical(kind) { const v = lst('aiLog').filter(r => r.kind === kind &&
 function aiConsent(opts) {
   opts = opts || {}; if ((window.__aiStub && !window.__aiOkTest) || opts.ok) return Promise.resolve(true);
   const kind = aiKind(opts); if (aiAllowList().includes(kind)) return Promise.resolve(true);
+  // 이장님 12-23: 화면이 꺼져 있거나(대시보드가 안 보임) 한동안 만지지 않았으면 묻지 않고 바로 부른다 — 물어볼 사람이 없으니까
+  if (!aiSomeoneHere()) return Promise.resolve(true);
   // a background ask I turned down (or left unanswered) is not asked again for 6 hours
   if (!opts.ask && Date.now() - (AIOK.no[kind] || 0) < 6 * 3600000) return Promise.resolve(false);
   return new Promise(res => {
     const it = { id: uid(), kind, why: aiWhy(opts), what: String(opts.ask || opts.title || kind).slice(0, 60), mine: !!opts.ask, sec: aiTypical(kind), res };
-    it.to = setTimeout(() => aiOkAnswer(it.id, false, false, true), (it.mine ? 10 : 60) * 60000);
+    // no answer in 10 minutes: nobody is looking, so go ahead (이장님 12-23: 안 보고 있을 땐 묻지 말고 불러)
+    it.to = setTimeout(() => aiOkAnswer(it.id, true), 10 * 60000);
     AIOK.q.push(it); aiOkRender();
     if (it.mine && typeof AS !== 'undefined' && asVisible()) asSay(`${it.why} Gemini에게 물어봐야 해요.${it.sec ? ` 보통 ${it.sec}초쯤 걸려요.` : ''} 물어볼까요?`, '', true);
   });
@@ -8101,7 +8109,7 @@ async function gWait(ms) {
 }
 const asGNote = { k: '', at: 0 };
 async function asHandle(text) {
-  text = String(text || '').trim(); if (!text) return;
+  text = String(text || '').trim(); if (!text) return; AIOK.act = Date.now();
   speechStop();
   AS.log.push({ who: 'me', text, at: Date.now() }); asRenderLog(); asLogSave();
   // "물어볼까요?" for Gemini: "응·물어봐" → ask, "아니·됐어" → don't
