@@ -7412,7 +7412,7 @@ function briefAsk(on) {
 /* 말하기: iPhone throws away what is said while the microphone is being let go, or right after a cancel, and sometimes stays 'paused'.
    So: wait for the microphone, say it, and if no voice has started in 2.5 s try again once; after that the next touch says it. */
 const TTS = { n: 0, us: [], micAt: 0, again: '' };
-function speechStop() { TTS.n++; TTS.again = ''; TTS.us = []; try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } stopBtnShow(false); }
+function speechStop() { TTS.n++; TTS.again = ''; TTS.us = []; TTS.live = 0; try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} if (VP.used) { VP.used = false; vpCall('/stop', {}).catch(() => {}); } stopBtnShow(false); }
 // "말하고 있을 때 멈출 수 있는 버튼" (이장님 요구사항): a button while speaking; "그만"·"멈춰"도 같음
 const STOPB = { timer: 0, since: 0 };
 // while it speaks, keep the screen from locking by itself (iPhone stops the voice when the screen locks)
@@ -7430,8 +7430,10 @@ function stopBtnShow(on) {
   STOPB.since = Date.now();
   STOPB.timer = setInterval(async () => {
     if (Date.now() - STOPB.since < 1500) return;   // the voice program queues first
-    let busy = false;
-    try { busy = !!(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)); } catch {}
+    // really speaking = an utterance has started and the last one has not ended. iPhone's speaking/pending can stay true
+    // with no sound at all (이장님 12-23: "아무 말도 안 나오는데 말 멈추기가 나와 있어"), so they count only for the first 4 seconds
+    let busy = !!TTS.live && Date.now() - TTS.live < 3 * 60000;
+    try { if (!busy && Date.now() - STOPB.since < 4000) busy = !!(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending) && !speechSynthesis.paused); } catch {}
     if (!busy && VP.used) { try { busy = !!(await vpCall('/status')).speaking; } catch {} }
     if (!busy || Date.now() - STOPB.since > 10 * 60000) stopBtnShow(false);
   }, 800);
@@ -7452,7 +7454,7 @@ function asSpeakText(t, force, plain) {
     if (TTS.n !== me) return; let started = false;
     try {
       const v = asVoice(); try { speechSynthesis.resume(); } catch {}
-      TTS.us = parts.map(p => { const u = new SpeechSynthesisUtterance(p); u.lang = v ? v.lang : 'ko-KR'; if (v) u.voice = v; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; u.onstart = () => { started = true; }; return u; });   // (kept in TTS: Safari drops ones nobody holds)
+      TTS.us = parts.map(p => { const u = new SpeechSynthesisUtterance(p); u.lang = v ? v.lang : 'ko-KR'; if (v) u.voice = v; u.rate = +LAY.asRate || 1; u.pitch = +LAY.asPitch || 1; u.onstart = () => { started = true; TTS.live = Date.now(); }; u.onend = u.onerror = () => { if (u === TTS.us[TTS.us.length - 1] || TTS.n !== me) TTS.live = 0; }; return u; });   // (kept in TTS: Safari drops ones nobody holds)
       for (const u of TTS.us) speechSynthesis.speak(u);
     } catch {}
     setTimeout(() => {
@@ -8564,6 +8566,8 @@ async function tmAutoAsk() {
   const key = tr && tr.start <= addDays(t, 1) && tr.end >= t ? tr.key : 'day:' + t;
   if (st.offKey === key || (st.offKey && st.offKey === (tr && tr.key))) return;   // I turned it off for this trip: leave it off
   tmSet(true, true, true);
+  if (asSeen('tmOnSaid:' + key)) return;   // already told for this trip (or this day): switch on quietly
+  asSeen('tmOnSaid:' + key, true);
   const c = tr ? tmClock(tr) : null;
   asNotify(`${why} 출장모드로 바꿨어요. 이동·비행기·시차·근처 가게 위주로 도와드리고 루틴은 가려 둘게요.${c ? ' ' + c.say : ''}`, `<div class="row"><button class="btn" type="button" data-act="tmOff">평소 모드로</button></div>` + tmChipsHtml(), '출장모드');
 }
@@ -9876,9 +9880,14 @@ const AS_BOOT = Date.now();
 const AS_DEF = { briefOn: true, briefAt: '08:30', remindOn: true, remindMin: 10, weekOn: true, weekAt: '17:00', wake: false, newsOn: true, newsBrief: true, wakeWords: '비서야' };
 // (아이폰·아이패드: "비서야" means the microphone is on all the time — a setting of its own there, off at first)
 const asCfg = () => { const c = { ...AS_DEF, ...(LAY.asCfg || {}) }; if (isIOS()) c.wake = !!c.wakeIOS; return c; };
+const asSeenAt = k => { try { return +(JSON.parse(lsShared('dashAsSeen') || '{}')[k] || 0); } catch { return 0; } };
 const asSeen = (k, set) => { try { const o = JSON.parse(lsShared('dashAsSeen') || '{}'); if (set) { o[k] = Date.now(); for (const x of Object.keys(o)) if (Date.now() - o[x] > 3 * 86400000) delete o[x]; lsSharedSet('dashAsSeen', JSON.stringify(o)); } return !!o[k]; } catch { return false; } };
 // a message the assistant gives by itself: into the conversation, spoken, and as a toast in 업무모드
+// 이장님 12-23 "했던 말은 반복해서 하지 마": what it says by itself is said once — the same words (times and numbers aside)
+// within 12 hours are not said again, on any device (asSeen is shared)
+const saidKey = t => 'said:' + strHash(String(t).replace(/\d+|오전|오후|낮|밤|새벽|[\s.,·!?~]/g, ''));
 function asNotify(text, html, label) {
+  const k = saidKey(text); try { const at = asSeenAt(k); if (at && Date.now() - at < 12 * 3600000) return false; asSeen(k, true); } catch {}
   asSay(text, html);
   if (!asVisible()) { AS.unread = (AS.unread || 0) + 1; asBadge(); toast(`${label || '비서'}: ${text.slice(0, 140)}${text.length > 140 ? '…' : ''}`, { act: 'assistOpen' }); }
 }
