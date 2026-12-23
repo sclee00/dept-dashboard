@@ -107,7 +107,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .calnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .calnav h2{font-family:var(--display);font-size:1.45rem;margin:0 .2rem;font-weight:700}
 .calnav .grow{flex:1}
-.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(#askRoot):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#asStop):not(#briefAsk):not(#askRoot):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
+.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#aiOkBar):not(#asStop):not(#briefAsk):not(#askRoot):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script),.assist-on body>*:not(#assist):not(#dlgRoot):not(.toast):not(#toast):not(.winbar):not(.lockscreen):not(#tipBubble):not(#aiPill):not(#aiOkBar):not(#asStop):not(#briefAsk):not(#askRoot):not(.tkview):not(.lnview):not(#infoPane):not(#offPill):not(script) *{visibility:hidden!important;pointer-events:none!important}
 .keybar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:.35rem;padding:.35rem 2.6rem .35rem .6rem;padding-top:max(.35rem,env(safe-area-inset-top,0px));background:var(--surface);border-bottom:2px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.12)}.askeybar{display:flex;flex-wrap:wrap;gap:.35rem;margin:.1rem 0 .35rem;zoom:var(--asz,1)}.askeybar[hidden]{display:none}.kbitem{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .55rem;border:1px solid var(--accent);background:var(--bg);color:var(--ink);border-radius:12px;padding:.3rem .6rem;font:inherit;font-size:.95rem;cursor:pointer;text-align:left}.kbitem b{font-size:1rem}.kbp{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem}.kbp small{font-weight:400;font-size:.7rem;opacity:.65;margin-right:.15rem}.kbp.warn{color:#d0564c}
 .assist-on .scrim{z-index:46!important}.assist-on .dlg{z-index:47!important}.assist-on .sheet{z-index:47!important}.assist-on .toast{z-index:48!important}
 html:not(.assist-on) #assist{display:none!important}
@@ -188,6 +188,8 @@ html.infoonly body>*:not(#infoPane):not(#offPill):not(script){display:none!impor
 .aschips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
 .aschips .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.3rem .75rem;font:inherit;font-size:.85rem;cursor:pointer}
 .aschips .chip:hover{border-color:var(--accent)}
+.aiokbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:60;width:min(560px,calc(100vw - 24px));display:flex;flex-direction:column;gap:.5rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:.7rem .8rem}
+.aiokrow{display:flex;flex-direction:column;gap:.4rem}.aiokrow+.aiokrow{border-top:1px solid var(--line);padding-top:.5rem}.aiokrow .row{flex-wrap:wrap;gap:.4rem}
 .aipill{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:49;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:.35rem}
 .aipb{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.35rem .75rem;font:inherit;font-size:.8rem;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .aipb{flex-wrap:wrap;max-width:min(20rem,86vw)}.aipb.slow{border-color:#d39a2a}.aipb.ok b{color:#2e9d5b}.aipb.bad{border-color:#d0564c}.aipb.bad b{color:#d0564c}.aist small{opacity:.6;margin-left:.15rem}.aibar{display:block;height:3px;border-radius:3px;background:var(--line);overflow:hidden;width:100%}.aibar i{display:block;height:100%;background:var(--accent);transition:width .5s linear}.aibar.slow i{background:#d39a2a}.aipb .aibar.inpill{flex-basis:100%;margin-top:.1rem}.aibusy{display:flex;flex-direction:column;gap:.2rem;margin-top:.35rem;width:min(16rem,60vw)}.aibusy:empty{display:none}.aibusyt{font-size:.78rem;opacity:.7}.aipb b{color:var(--accent)}.aipb .spin{width:.8rem;height:.8rem}
@@ -4018,14 +4020,52 @@ function aiBusyInner() {
 }
 function aiBusyBars() { if (!AIQ.jobs.size) return; const h = aiBusyInner(); document.querySelectorAll('[data-aibusy]').forEach(e => { e.innerHTML = h; }); }
 setInterval(() => { if (AIQ.jobs.size || AIQ.last) { aiPillRender(); aiBusyBars(); if (AIQ.last && !AIQ.jobs.size && Date.now() - AIQ.last.at > 7500) AIQ.last = null; } }, 500);
+// where the time goes (이장님 12-23 "15초 안에 끝난 걸 본 적이 없어"): each status the path reports is a stage; the log keeps "길·열기 4.1·입력 1.3·답 대기 19.8·확인 2.6"
+function aiStageOf(t) { t = String(t || ''); return /맡기|크롬에서|Scriptable/.test(t) ? '넘기기' : /새 대화|여는|준비|입력 칸/.test(t) ? '열기' : /그림/.test(t) ? '그림' : /입력|보내는|보냄 ·|보내는 중/.test(t) && !/기다리/.test(t) ? '입력' : /기다리|답하는|답 쓰는|답 기다/.test(t) ? '답 대기' : /다시/.test(t) ? '다시 요청' : t ? '기타' : ''; }
+function aiStages(job, who) { const m = [...job.marks, [Date.now(), '끝']], sum = {}; for (let i = 0; i < m.length - 1; i++) sum[m[i][1]] = (sum[m[i][1]] || 0) + (m[i + 1][0] - m[i][0]);
+  return `${String(who || '').slice(0, 14)}·` + Object.entries(sum).filter(([, v]) => v >= 100).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join('·'); }
+/* Gemini only when I say yes: the reason first, then [물어보기] [안 물어요] [이 종류는 늘 바로]. Background asks (길 찾기, 뉴스, 새벽 준비…)
+   wait in the same bar until I answer (an hour at most); in 비서모드 I can just say "응"/"아니". */
+const AIOK = { q: [], no: {} };
+const AI_WHY = [[/^비서모드|^일정 명령/, '대시보드 자료로는 답할 수 없는 말이라서'], [/캡처|탑승권|사진|그림/, '그림 속 글자를 읽으려고'], [/메일 분석|다시 분석/, '메일에서 일정·할 일·답장할 것을 뽑으려고'],
+  [/답장|조교 업무/, '답장 글을 쓰려고'], [/길 찾기/, '숙소·공항·역 사이 대중교통 길을 인터넷에서 찾으려고 (한 번 찾으면 저장해 두고 다시 묻지 않아요)'], [/출장/, '출장 일정에서 출발 시각·준비물을 정리하려고'],
+  [/뉴스/, '오늘 뉴스 헤드라인을 가져오려고'], [/브리핑|말투|방식/, '지난 일정을 보고 브리핑 방식을 배우려고'], [/루틴/, '방금 대답에서 늘 하는 일(루틴)을 뽑으려고'], [/제목|읽기 좋게|말로/, '일정 제목을 소리 내 읽기 좋게 바꾸려고'], [/웹페이지|주소/, '공식 웹페이지 주소를 찾으려고'], [/프롬프트/, '다른 AI에 줄 글을 만들려고']];
+const aiWhy = o => { const t = String((o && o.title) || ''); return (AI_WHY.find(([re]) => re.test(t)) || [0, `"${aiKind(o)}"을(를) 하려고`])[1]; };
+const aiAllowList = () => { const v = shGet('aiAllow'); return Array.isArray(v) ? v : []; };
+function aiTypical(kind) { const v = lst('aiLog').filter(r => r.kind === kind && r.ms && !r.err).map(r => r.ms).sort((a, b) => a - b); return v.length >= 2 ? Math.round(v[v.length >> 1] / 1000) : 0; }
+function aiConsent(opts) {
+  opts = opts || {}; if ((window.__aiStub && !window.__aiOkTest) || opts.ok) return Promise.resolve(true);
+  const kind = aiKind(opts); if (aiAllowList().includes(kind)) return Promise.resolve(true);
+  // a background ask I turned down (or left unanswered) is not asked again for 6 hours
+  if (!opts.ask && Date.now() - (AIOK.no[kind] || 0) < 6 * 3600000) return Promise.resolve(false);
+  return new Promise(res => {
+    const it = { id: uid(), kind, why: aiWhy(opts), what: String(opts.ask || opts.title || kind).slice(0, 60), mine: !!opts.ask, sec: aiTypical(kind), res };
+    it.to = setTimeout(() => aiOkAnswer(it.id, false, false, true), (it.mine ? 10 : 60) * 60000);
+    AIOK.q.push(it); aiOkRender();
+    if (it.mine && typeof AS !== 'undefined' && asVisible()) asSay(`${it.why} Gemini에게 물어봐야 해요.${it.sec ? ` 보통 ${it.sec}초쯤 걸려요.` : ''} 물어볼까요?`, '', true);
+  });
+}
+function aiOkAnswer(id, ok, always, quiet) {
+  const i = AIOK.q.findIndex(x => x.id === id); if (i < 0) return null; const it = AIOK.q.splice(i, 1)[0]; clearTimeout(it.to);
+  if (ok && always) shSet('aiAllow', [...new Set([...aiAllowList(), it.kind])]);
+  if (!ok && !it.mine) AIOK.no[it.kind] = Date.now();
+  aiOkRender(); it.res(!!ok); if (!quiet && !ok) toast('Gemini에게 묻지 않았어요.'); return it;
+}
+function aiOkRender() {
+  let el = $('aiOkBar'); if (!AIOK.q.length) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'aiOkBar'; el.className = 'aiokbar'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Gemini에게 물어볼까요'); document.body.appendChild(el); }
+  el.innerHTML = AIOK.q.slice(0, 3).map(it => `<div class="aiokrow"><div><b>${ic('spark')}Gemini에게 물어볼까요?</b> <span class="count">${esc(it.what)}</span><div class="count">${esc(it.why)}${it.sec ? ` · 보통 ${it.sec}초` : ''}</div></div>
+    <div class="row"><button class="btn small primary" type="button" data-act="aiOkYes" data-id="${it.id}">물어보기</button><button class="btn small" type="button" data-act="aiOkNo" data-id="${it.id}">안 물어요</button><button class="btn small" type="button" data-act="aiOkAlways" data-id="${it.id}" title="${esc(it.kind)}은(는) 앞으로 묻지 않고 바로">이 종류는 늘 바로</button></div></div>`).join('')
+    + (AIOK.q.length > 3 ? `<div class="count">그 밖에 ${AIOK.q.length - 3}건 더 기다려요. <button class="linkish" type="button" data-act="aiOkAllNo">모두 안 물어요</button></div>` : '');
+}
 function aiProgress(title, run, json, who) {
   return new Promise((resolve, reject) => {
-    const id = uid(), job = { id, title: title || '', who, started: Date.now(), state: '', exp: aiDurOf(who) }; let done = false;
-    const close = (ok, msg) => { done = true; AIQ.jobs.delete(id); if (UI.gemCancel === job.cancel) UI.gemCancel = null; const sec = (Date.now() - job.started) / 1000; if (ok) aiDurAdd(who, sec); AIQ.last = ok == null ? null : { ok, sec, msg, at: Date.now() }; aiPillRender(); if (typeof AS !== 'undefined' && AS.open) asRenderLog(); };
+    const id = uid(), job = { id, title: title || '', who, started: Date.now(), state: '', exp: aiDurOf(who), marks: [[Date.now(), '시작']] }; let done = false;
+    const close = (ok, msg) => { done = true; AIQ.st = aiStages(job, who); AIQ.jobs.delete(id); if (UI.gemCancel === job.cancel) UI.gemCancel = null; const sec = (Date.now() - job.started) / 1000; if (ok) aiDurAdd(who, sec); AIQ.last = ok == null ? null : { ok, sec, msg, at: Date.now() }; aiPillRender(); if (typeof AS !== 'undefined' && AS.open) asRenderLog(); };
     job.cancel = () => { if (done) return; close(null); reject({ code: 'cancelled', message: '취소했습니다.' }); };
     UI.gemCancel = job.cancel; AIQ.jobs.set(id, job); aiPillRender();
     if (typeof AS !== 'undefined' && asVisible()) asRenderLog();
-    run(t => { job.state = t || ''; aiPillRender(); aiBusyBars(); })
+    run(t => { job.state = t || ''; const lb = aiStageOf(t); if (lb && job.marks[job.marks.length - 1][1] !== lb) job.marks.push([Date.now(), lb]); aiPillRender(); aiBusyBars(); })
       .then(text => { if (done) return; if (!json) { close(true); return resolve(text); } try { const o = parseLoose(text); close(true); resolve(o); } catch { close(false, '답을 읽지 못함'); reject({ code: 'badjson', message: '답에서 JSON을 찾지 못했습니다.', text }); } })
       .catch(e => { if (done) return; close(false, (e && (e.message || e.code)) || '실패'); reject(e); });
   });
@@ -4060,12 +4100,14 @@ async function aiRun(prompt, opts, json) {
   opts = opts || {};
   const k = !(opts.images || []).length && !opts.noMemo ? 'm' + strHash((json ? 'J' : 'T') + prompt) : '';
   if (k) { const m = aiMemo(k); if (m !== undefined) { try { glog('같은 질문이라 전에 받은 답을 씀: ' + (opts.title || '')); aiLogAdd(prompt, m, opts, { memo: true }); } catch {} return m; } }
+  // 이장님 12-23: Gemini는 왜 묻는지 먼저 말하고, 물어봐도 된다고 하셔야 묻는다 ("늘 바로"로 고른 종류만 그냥)
+  if (!(await aiConsent(opts))) { try { aiLogAdd(prompt, null, opts, { err: 'declined' }); } catch {} throw { code: 'cancelled', declined: true, message: 'Gemini에게 묻지 않았어요.' }; }
   const t0 = Date.now();
   let r;
   try { r = await aiRunRaw(prompt, opts, json); }
-  catch (e) { try { aiLogAdd(prompt, null, opts, { err: (e && (e.code || e.message)) || '실패', ms: Date.now() - t0 }); } catch {} throw e; }
+  catch (e) { try { aiLogAdd(prompt, null, opts, { err: (e && (e.code || e.message)) || '실패', ms: Date.now() - t0, st: AIQ.st, len: prompt.length }); } catch {} throw e; }
   if (k && r != null && (!json || typeof r === 'object')) aiMemo(k, r);
-  try { aiLogAdd(prompt, r, opts, { ms: Date.now() - t0 }); } catch {}
+  try { aiLogAdd(prompt, r, opts, { ms: Date.now() - t0, st: AIQ.st, len: prompt.length }); } catch {}
   return r;
 }
 /* ---------- Gemini 질문 기록 ----------
@@ -4078,7 +4120,7 @@ async function aiLogAdd(prompt, ans, opts, x) {
   x = x || {}; const kind = aiKind(opts), at = nowISO(), a = ans == null ? '' : typeof ans === 'string' ? ans : JSON.stringify(ans);
   const v = lst('aiLog').slice(-399);
   if (x.memo) { const last = [...v].reverse().find(r => r.h === strHash(prompt)); if (last) { last.reuse = (last.reuse || 0) + 1; lstSet('aiLog', v); return; } }
-  v.push({ at, kind, title: String((opts && opts.title) || '').slice(0, 80), q: (opts && opts.ask) ? String(opts.ask).slice(0, 300) : aiGist(prompt), ...(opts && opts.ask ? { mine: 1 } : {}), a: a.slice(0, 600), h: strHash(prompt), ...(x.ms ? { ms: x.ms } : {}), ...(x.err ? { err: String(x.err).slice(0, 80) } : {}), dev: devName() });
+  v.push({ at, kind, title: String((opts && opts.title) || '').slice(0, 80), q: (opts && opts.ask) ? String(opts.ask).slice(0, 300) : aiGist(prompt), ...(opts && opts.ask ? { mine: 1 } : {}), a: a.slice(0, 600), h: strHash(prompt), ...(x.ms ? { ms: x.ms } : {}), ...(x.st ? { st: String(x.st).slice(0, 160) } : {}), ...(x.len ? { len: x.len } : {}), ...(x.err ? { err: String(x.err).slice(0, 80) } : {}), dev: devName() });
   lstSet('aiLog', v);
   try { const full = (await kvGet('aiLogFull')) || []; full.push({ at, kind, title: (opts && opts.title) || '', prompt: String(prompt).slice(0, 20000), answer: a.slice(0, 20000), ...x }); await kvSet('aiLogFull', full.slice(-1000)); } catch {}
 }
@@ -4168,7 +4210,7 @@ function scriptableHtml() {
       <li><button class="btn small" type="button" data-act="widgetCopy">${ic('copy')}위젯 스크립트 복사</button> → Scriptable 앱에서 <b>+</b> → 붙여넣기 → 이름을 <b>대시보드위젯</b>으로 저장</li>
       <li>위 "Scriptable 연결"을 이미 했다면 그대로 연결됩니다. 아니면 Scriptable에서 이 스크립트를 한 번 실행해 연결 링크를 붙여넣으세요.</li>
       <li>홈 화면 빈 곳을 길게 눌러 왼쪽 위 <b>＋</b> → <b>Scriptable</b> → 크기 고르기 → <b>위젯 추가</b></li>
-      <li>추가된 위젯을 길게 눌러 <b>위젯 편집</b> → Script: <b>대시보드위젯</b>. 누르면 대시보드가 열립니다. 위젯을 누르면 대시보드와 같은 모양의 5주 캘린더가 크게 열리고, 날짜를 누르면 그날 일정이 아래에 나옵니다. 글씨 크기는 Parameter에 숫자(예: <b>16</b>)를 쓰면 바뀌고, 줄 수는 글씨 크기에 맞춰 저절로 정해집니다.</li>
+      <li>추가된 위젯을 길게 눌러 <b>위젯 편집</b> → Script: <b>대시보드위젯</b>. 위젯을 누르면 업무대시보드가 사파리로 열립니다(아이폰은 위젯에서 홈 화면 앱을 바로 열 수 없어요). 예전처럼 5주 캘린더를 크게 보려면 Parameter에 <b>달력</b>을 쓰세요(날짜를 누르면 그날 일정이 아래에 나옵니다). 글씨 크기는 Parameter에 숫자(예: <b>16</b>)를 쓰면 바뀌고, 줄 수는 글씨 크기에 맞춰 저절로 정해집니다.</li>
     </ol>
   </div>`;
 }
@@ -7645,7 +7687,7 @@ async function asCommand(text) {
     AS.busy = false;
     if (!acts.length) { if (!note) devNoteAdd(raw, 'unclear'); return asSay(note || '무엇을 해야 할지 알아듣지 못했습니다. 조금 다르게 말씀해 주세요. (이 말은 개발 메모에도 적어 두었습니다)'); }
     asSay((note ? note + ' ' : '') + (acts.length > 1 ? `${acts.length}건을 처리할까요?` : '이렇게 처리할까요?') + ' 확인하고 실행을 눌러 주세요.', asCard(acts, note));
-  } catch (e) { AS.busy = false; if (!(e && e.code === 'cancelled')) devNoteAdd(`${raw} → ${(e && (e.code || e.message)) || '실패'}`, 'fail'); asSay(e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e)); }
+  } catch (e) { AS.busy = false; if (e && e.declined) { asRenderLog(); return; } if (!(e && e.code === 'cancelled')) devNoteAdd(`${raw} → ${(e && (e.code || e.message)) || '실패'}`, 'fail'); asSay(e && e.code === 'cancelled' ? '취소했습니다.' : sampleErr(e)); }
 }
 /* ---------- 이장님이 알려 준 사실 기억하기 ----------
    "내 차는 ○○야", "조교 이름은 ○○야", "나는 아침에 커피 마셔. 기억해" → kept one by one in the data file (asKV 'fact:…',
@@ -8062,6 +8104,10 @@ async function asHandle(text) {
   text = String(text || '').trim(); if (!text) return;
   speechStop();
   AS.log.push({ who: 'me', text, at: Date.now() }); asRenderLog(); asLogSave();
+  // "물어볼까요?" for Gemini: "응·물어봐" → ask, "아니·됐어" → don't
+  { const it = [...AIOK.q].reverse().find(x => x.mine), w = text.replace(/[\s.,!?~…]+/g, '');
+    if (it && /^(응|어|네|예|그래|좋아|물어봐|물어|물어봐줘|해|해줘|해봐|ok|오케이|그렇게해)(요)?$/i.test(w)) { aiOkAnswer(it.id, true); return asSay('네, 물어볼게요.', '', false); }
+    if (it && /^(아니|아뇨|됐어|됐다|하지마|안해|안물어|묻지마|그만|괜찮아|필요없어)(요)?$/.test(w)) { aiOkAnswer(it.id, false, false, true); return asSay('알겠어요. 묻지 않을게요.', '', false); } }
   // "그만", "멈춰", "조용히 해": just stop talking (already stopped above), and say nothing aloud
   if (/^(그만|그만해|그만말해|그만읽어|말그만|멈춰|멈춰줘|스톱|stop|조용|조용히|조용히해|쉿)(요)?$/i.test(text.replace(/[\s.,!?~…]+/g, ''))) return asSay('네, 멈췄어요.', '', false);
   // "회식 날 다른 일정 있어?" → the date of that item, so the question is about that day
@@ -8107,6 +8153,9 @@ async function asHandle(text) {
   try { if (await phHandle(text, t)) return; } catch (e) { console.warn('photo', e); }
   try { if (factHandle(text, t)) return; } catch (e) { console.warn('fact', e); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
+  // "제미나이 다시 물어보고 해": every kind asks again ("늘 바로"로 고른 것을 모두 지움)
+  if (/^(제미나이|gemini|재미나이)(는|도|부를때)?(다시|늘|항상|전부|모두)?(물어보고|묻고|허락받고)/i.test(t)) { const n = aiAllowList().length; shSet('aiAllow', []); return asSay(n ? `알겠어요. "늘 바로"로 고르신 ${n}가지도 다시 물어보고 부를게요.` : '지금도 Gemini는 늘 물어보고 불러요.'); }
+  if (/^(제미나이|gemini|재미나이)(는|를)?(누가|뭐|어떤거|무엇)?(바로|허락|그냥)/i.test(t)) { const v = aiAllowList(); return asSay(v.length ? `묻지 않고 바로 부르는 것: ${v.join(', ')}. "제미나이 다시 물어보고 해"라고 하시면 모두 다시 물어요.` : 'Gemini는 늘 왜 부르는지 말씀드리고 물어본 뒤에 불러요.'); }
   if (/^(제미나이|gemini|재미나이|AI)(가|는|이)?(왜|자꾸|계속)?(안돼|안되|안됨|실패|상태|이상해|문제)/i.test(t) || /^(제미나이|gemini|재미나이)상태/i.test(t)) return asSay(aiDiag());
   if (/^(뉴스|속보)(언론사|사이트|출처|소스)/.test(t) || /^(언론사|뉴스사이트)(목록|보여|고르|선택|설정)/.test(t)) { newsSrcOpen(); return asSay('뉴스·속보를 가져오는 언론사 목록을 열었어요. 빼고 싶은 곳의 체크를 끄세요.'); }
   { const m = text.match(/^\s*학습\s*(?:메모)?\s*[:：]\s*(.+)$/s); if (m && m[1].trim().length > 1) { lnAdd(m[1].trim()); lnBadge(); return asSay(S.settings.learnCal ? '학습 메모로 남겼어요. 오늘 밤 Claude가 직접 읽고 처리해요.' : '학습 메모로 모아 뒀어요. 비서 설정에서 학습 캘린더를 정하면 Claude에게 전달돼요.'); } }
@@ -8301,15 +8350,16 @@ function asToks(text, more) {
     .filter(w => w.length >= 2 && !/^(출장|여행|중|동안|있는|있어|있나|있지|기간|일정|뭐|뭐야|언제|몇|시|가있는|가서|거기|그때|오늘|내일|모레|이번|다음|주|있을|가|잡힌|무슨|혹시)$/.test(w) && !(more && more.test(w)));
 }
 /* ── 비서 지능: 매일 새벽 Claude가 시험(tests/exam)을 쳐서 iq.json에 남긴 점수 70% + 이 대시보드에서 실제로 쓴 결과 30%.
-   점수를 손으로 정하지 않습니다. 떨어진 날도 그대로 보여 줍니다. */
+   점수를 손으로 정하지 않습니다. 떨어진 날도 그대로 보여 줍니다. 다만 이장님 기준이 더 엄해서(12-23) 모든 항목에서 iq.json의
+   penalty(10)점을 뺍니다: 시험 점수는 iq.json에 뺀 값으로 있고(원래 값은 raw), 실제 사용 점수는 여기서 뺍니다. */
 const IQ_AB = [['알아듣기', '여러 말투를 알아듣기'], ['정확도', '날짜·시각을 틀리지 않기'], ['실행력', '말로만 말고 처리하기'], ['기억력', '들은 것을 기억하기'], ['눈치', '먼저 챙기기'], ['대화력', '맥락 잇기·되묻기']];
 const IQ_RANKS = [[85, '비서실장'], [70, '수석 비서'], [55, '비서'], [40, '인턴'], [0, '새내기 인턴']];
 const iqRank = v => (IQ_RANKS.find(([m]) => v >= m) || IQ_RANKS[IQ_RANKS.length - 1])[1];
 const iqLv = v => Math.floor((+v || 0) / 10) + 1;
-const IQ = { hist: null, at: 0 };
+const IQ = { hist: null, at: 0, pen: 0 };
 async function iqLoad(force) {
   if (!force && IQ.hist && Date.now() - IQ.at < 3600000) return IQ.hist;
-  try { const j = await (await fetch('iq.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' })).json(); if (j && Array.isArray(j.history)) { IQ.hist = j.history.slice(-60); IQ.at = Date.now(); } } catch {}
+  try { const j = await (await fetch('iq.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' })).json(); if (j && Array.isArray(j.history)) { IQ.hist = j.history.slice(-60); IQ.pen = Math.max(0, +j.penalty || 0); IQ.at = Date.now(); } } catch {}
   return IQ.hist || [];
 }
 // how it actually went here in the last 7 days (both devices, since it is all shared)
@@ -8324,7 +8374,7 @@ function iqUsage() {
 function iqNow() {
   const h = IQ.hist || [], last = h[h.length - 1]; if (!last) return null;
   const u = iqUsage(), sc = {};
-  for (const [a] of IQ_AB) { const e = +(last.score || {})[a] || 0; sc[a] = u && u[a] != null ? Math.round(0.7 * e + 0.3 * u[a]) : e; }
+  for (const [a] of IQ_AB) { const e = +(last.score || {})[a] || 0; sc[a] = u && u[a] != null ? Math.max(0, Math.round(0.7 * e + 0.3 * Math.max(0, u[a] - IQ.pen))) : e; }
   const total = Math.round(IQ_AB.reduce((s, [a]) => s + sc[a], 0) / IQ_AB.length);
   const prev = h.length > 1 ? h[h.length - 2] : null, prevT = prev ? +prev.total : null;
   return { total, sc, examTotal: +last.total, d: last.d, learned: last.learned || '', delta: prevT == null ? null : +last.total - prevT, prevSc: prev ? prev.score || {} : {}, usage: u, hist: h };
@@ -11213,6 +11263,8 @@ function learnDigest() {
     ...(teach.length ? [`[정답 알려준 것 ${teach.length}] ("틀렸어"로 시작해 이장님이 직접 말한 원하는 답 — 비슷한 말도 이렇게 답하게)\n` + teach.map(x => `- ${x.t.slice(0, 300)}${x.ctx ? ' (' + String(x.ctx).slice(0, 120) + ')' : ''}`).join('\n')] : []),
     `[Gemini로 넘어간 내 말 ${gem.length}]\n` + gem.map(x => '- ' + x).join('\n'),
     `[못 한 것 ${gaps.filter(x => x.kind !== 'request' && x.kind !== 'teach').length}]\n` + gaps.filter(x => x.kind !== 'request' && x.kind !== 'teach').slice(0, 20).map(x => `- ${GAP_KIND[x.kind] || x.kind}: ${x.t.slice(0, 80)}${(x.n || 1) > 1 ? ' ×' + x.n : ''}`).join('\n'),
+    `[Gemini 시간] ` + (() => { const ok = ai.filter(r => r.ms && !r.err), by = {}; for (const r of ok) (by[r.kind] ||= []).push(r); const md = v => { const s = v.map(r => r.ms).sort((a, b) => a - b); return Math.round(s[s.length >> 1] / 1000); };
+      return ok.length ? Object.entries(by).sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([k, v]) => `${k} ${v.length}번 보통 ${md(v)}초${v[v.length - 1].len ? ` 질문 ${v[v.length - 1].len}자` : ''}${v[v.length - 1].st ? ` (${v[v.length - 1].st})` : ''}`).join(' / ') + ` · 묻지 않음 ${ai.filter(r => r.err === 'declined').length}` : '없음'; })(),
     `[그 밖의 Gemini ${ai.length - ai.filter(r => r.mine).length}] ` + Object.entries(byK).filter(([k]) => k !== '비서모드').sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', '),
     `[내가 한 말 ${mine.length}] ` + uniq.slice(-50).join(' / ')];
   // chunks of ~700 characters (the description goes through a web address)
@@ -12330,6 +12382,10 @@ document.addEventListener('click', async ev0 => {
       case 'aiMode': if (el.value === 'gemini' && !S.settings.aiKeySet) toast('먼저 Gemini API 키를 넣고 "키 저장·확인"을 눌러 주세요.'); if (el.value === 'web' && !bridgeOn()) toast('먼저 Gemini 연결 확장 프로그램을 설치해 주세요.'); await saveSettings({ ...S.settings, aiMode: ['web', 'gemini'].includes(el.value) ? el.value : 'copy' }); if (UI.dlg === 'settings') openSettings(); return;
       case 'gemCancel': return UI.gemCancel && UI.gemCancel();
       case 'aiPill': AIQ.open = !AIQ.open; aiPillRender(); return;
+      case 'aiOkYes': aiOkAnswer(el.dataset.id, true); return;
+      case 'aiOkNo': aiOkAnswer(el.dataset.id, false); return;
+      case 'aiOkAlways': aiOkAnswer(el.dataset.id, true, true); return;
+      case 'aiOkAllNo': for (const it of [...AIOK.q]) aiOkAnswer(it.id, false, false, true); toast('Gemini에게 묻지 않았어요.'); return;
       case 'aiJobStop': { const j = AIQ.jobs.get(el.dataset.id); if (j) j.cancel(); return; }
       case 'widgetCopy': {
         try { const t = await (await fetch('scriptable/DashboardWidget.js?t=' + Date.now(), { cache: 'no-store' })).text(); await navigator.clipboard.writeText(t); toast('위젯 스크립트를 복사했습니다. Scriptable에서 + 를 눌러 붙여넣고 이름을 "대시보드위젯"으로 저장하세요.'); }

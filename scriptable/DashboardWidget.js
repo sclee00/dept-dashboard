@@ -1,6 +1,7 @@
 // 업무대시보드 · 아이폰 바탕화면 위젯 (Scriptable)
 // 홈 화면을 길게 눌러 ＋ → Scriptable → 원하는 크기 추가 → 위젯을 길게 눌러 "위젯 편집" → Script에서 이 스크립트를 고르세요.
 // 크기별로: 작게 = 다음 일정·D-day / 중간 = 오늘 남은 일정·D-day / 크게 = 오늘·다가오는 일정·D-day·메일 / 잠금 화면 = 다음 일정·D-day
+// 누르면 업무대시보드가 열립니다(사파리). 예전처럼 큰 달력을 보려면 위젯 편집 → Parameter에 "달력".
 // 연결: "대시보드AI" 스크립트로 이미 연결했다면 그대로 씁니다. 아니면 이 스크립트를 앱에서 한 번 실행해 연결 링크를 붙여넣으세요.
 
 const DASH_URL = "https://sclee00.github.io/dept-dashboard/";
@@ -384,8 +385,9 @@ function accCircle(w, v) {
 // ---------- build ----------
 async function build(family) {
   const w = new ListWidget();
-  // a tap runs this script again inside Scriptable and shows the big view (no Safari)
-  w.url = URLScheme.forRunningScript() + "?big=1";
+  // a tap opens the dashboard (이장님 12-23). iOS cannot open the home-screen web app from a widget, so it opens in Safari.
+  // To get the big 5-week calendar instead, put "달력" in the widget's Parameter (with a font size: "달력 14").
+  w.url = /달력|calendar|big/i.test(String(args.widgetParameter || "")) ? URLScheme.forRunningScript() + "?big=1" : DASH_URL;
   const lock = /^accessory/.test(family);
   if (!lock) { w.backgroundColor = C.bg; }
   const data = await getData();
