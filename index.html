@@ -7629,7 +7629,7 @@ async function asCommand(text) {
     try {
       const fixed = normalizeCmd(raw), r = parseCommand(fixed);
       if (r.sure) { const acts = cleanActions([r]); if (acts.length) return asSay('이렇게 넣을까요? 확인하고 실행을 눌러 주세요.' + tripDayNote(acts[0].date || acts[0].due), asCard(acts), true); }
-      const learnt = cmdRuleUse(raw);
+      const learnt = (cmdRuleUse(raw) || []).filter(a => !/delete|skip/.test(a.type) || /지워|지우|삭제|빼|취소|없애/.test(raw));
       if (learnt && learnt.length) return asSay('전에 Gemini가 알려 준 방식대로 이해했습니다. 확인하고 실행을 눌러 주세요.', asCard(learnt), true);
     } catch {}
   }
@@ -7638,7 +7638,9 @@ async function asCommand(text) {
     const hist = asHistory(10), cl = asCtxLine();
     const pre = hist ? `아래는 지금까지 나와 비서가 나눈 대화야. 이번 말에 "그거·그날·거기·아까 그·그럼·대신" 같은 말이 있으면 이 대화에서 무엇을 가리키는지 찾아서 처리해. 대화 내용 자체를 다시 일정으로 만들지는 마.\n--- 대화 ---\n${hist}\n${cl ? '--- ' + cl + '\n' : ''}--- 이번 말 ---\n` : '';
     const j = await sample.json(pre + commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40), ask: raw });
-    const acts = cleanActions(j && j.actions), note = j && j.note ? String(j.note).slice(0, 1200) : '';
+    let acts = cleanActions(j && j.actions); const note = j && j.note ? String(j.note).slice(0, 1200) : '';
+    // a delete (or a day skipped) only when I said so: "기록해", "있어" must never come back as "일정 삭제"
+    if (!/지워|지우|삭제|빼|취소|없애|안\s*가|불참|건너뛰|스킵|중복/.test(raw)) acts = acts.filter(a => a.type !== 'delete' && a.type !== 'skip');
     if (!change) try { cmdRuleLearn(raw, acts); } catch {}
     AS.busy = false;
     if (!acts.length) { if (!note) devNoteAdd(raw, 'unclear'); return asSay(note || '무엇을 해야 할지 알아듣지 못했습니다. 조금 다르게 말씀해 주세요. (이 말은 개발 메모에도 적어 두었습니다)'); }
@@ -8085,6 +8087,23 @@ async function asHandle(text) {
   if (AS.pendingQ && AS.pendingQ.teach && Date.now() - AS.pendingQ.at < 15 * 60000) { const q = AS.pendingQ; AS.pendingQ = null; if (!/[?？]\s*$|(몇|뭐|언제|어디|어떻게|누구|왜)[가-힣]{0,6}$|(알려|보여|찾아|해)\s*(줘|줄래|주세요)\s*[.!]*$/.test(text.trim())) return teachAdd(q.q, q.ai, text); }
   // the same question as one I taught (until Claude's nightly fix makes it general)
   { const tq = teachFind(t); if (tq) return asSay(`지난번에 이렇게 알려 주셨어요. ${tq}`); }
+  // "일정 ○○ 학회 있어 기록해", "○○ 세미나 적어 둬": put it on the calendar. No day said → find it, else ask the day (never Gemini, never a delete)
+  if (AS.addWait && Date.now() - AS.addWait.at < 10 * 60000 && !/[?？]\s*$/.test(text)) { const w = AS.addWait; AS.addWait = null;
+    if (DAYWORD.test(text) || /\d{1,2}\s*[\/.]\s*\d{1,2}/.test(text)) { try { const r = parseCommand(normalizeCmd(`${text} ${w.title}`)); r.title = w.title; const acts = cleanActions([r]); if (acts.length) return asSay('이렇게 넣을까요? 확인하고 실행을 눌러 주세요.' + tripDayNote(acts[0].date || acts[0].due), asCard(acts), true); } catch (e) { console.warn('addWait', e); } } }
+  { const REC = /\s*(을|를|도)?\s*(일정\s*(으로|에)?\s*)?(기록|적어|메모|저장|기입)\s*(해|해줘|해\s*둬|해\s*놔|둬|놔|줘|해\s*주세요|해\s*줄래)?\s*[.!~]*$/;
+    if (REC.test(text) && !/기억|보관함|메일|사진|루틴|요구사항|학습|사야|예약해야/.test(t)) {
+      const title = text.replace(REC, '').replace(/^\s*(일정|스케줄)\s*[:：]?\s*/, '').replace(/\s*(이|가)?\s*(있어|있음|있다|있대|있어요|있습니다|잡혔어|잡혔대|생겼어)\s*[.,]?\s*$/, '').trim();
+      if (title && /일정|학회|회의|미팅|세미나|출장|행사|발표|약속|워크숍|워크샵|심사|면접|강의|수업|컨퍼런스|포럼|모임|마감|예약|여행|방문|병원|결혼|돌잔치|장례|conference|workshop|symposium/i.test(text)) {
+        if (DAYWORD.test(title) || /\d{1,2}\s*[\/.]\s*\d{1,2}/.test(title)) { try { const r = parseCommand(normalizeCmd(title)); if (r.sure || r.date) { const acts = cleanActions([r]); if (acts.length) return asSay('이렇게 넣을까요? 확인하고 실행을 눌러 주세요.' + tripDayNote(acts[0].date || acts[0].due), asCard(acts), true); } } catch (e) { console.warn('rec', e); } }
+        else {
+          const toks = title.split(/\s+/).filter(x => (/[a-z0-9]{3,}/i.test(x) || x.length >= 3) && !/^(학회|회의|일정|행사|미팅|세미나|학술대회|워크숍|컨퍼런스)$/.test(x)), fr = addDays(todayStr(), -7), to = addDays(todayStr(), 400), hit = evFind(title, fr, to, true)[0] || toks.map(k => evFind(k, fr, to, true)[0]).find(Boolean);
+          if (hit) { asCtxSet({ title: hit.title, day: hit.date }); const last = hit.o.endDate && hit.o.endDate > hit.date ? hit.o.endDate : '';
+            return asSay(`${jo(hit.title, '은', '는')} 이미 달력에 있어요. ${jo(`${sayDay(hit.date)}${last ? `부터 ${sayDay(last)}까지` : hit.s != null && hit.s >= 0 ? ' ' + sayHM(hit.s) : ''}`, '이에요', '예요')}. 날짜가 다르면 "그거 1월 20일로 옮겨"처럼 말씀해 주세요.`); }
+          AS.addWait = { title, at: Date.now() };
+          return asSay(`${jo(title, '은', '는')} 언제예요? "1월 20일부터 22일까지"처럼 날짜를 말씀해 주시면 달력에 넣을게요.`);
+        }
+      }
+    } }
   try { if (await phHandle(text, t)) return; } catch (e) { console.warn('photo', e); }
   try { if (factHandle(text, t)) return; } catch (e) { console.warn('fact', e); }
   if (/^(아니|아뇨|틀렸|그게아니|그거아니|잘못|엉뚱)/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); devNoteAdd(text, 'fix', prev ? '비서가 한 말: ' + String(prev.text).slice(0, 300) : ''); }
