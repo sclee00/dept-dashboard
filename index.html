@@ -8947,6 +8947,9 @@ async function tmLocal(text, t) {
   if (!tmOn()) return false;
   const tr = tmTrip(); if (!tr) return false;
   if (/(현지|여기|일본|한국|지금)?(시간|시각|몇시)(이야|야|지|\?)?$/.test(t) && /(현지|한국|시차|여기|지금몇시)/.test(t) || /^시차/.test(t)) return asSay(tmClock(tr).say), true;
+  // "비행기 내리면 몇 시야", "몇 시에 도착해": the landing time, not the boarding talk
+  if (/(비행기|비행편|항공편)?.*(내리|도착|착륙)/.test(t) && /(비행기|비행편|항공편|내리|착륙)/.test(t) && /몇시|언제|[?？]/.test(text + t) && !/(공항에|공항까지|공항으로|역에|날씨)/.test(t)) { const nowK = todayStr() + ' ' + fromMin(new Date().getHours() * 60 + new Date().getMinutes()), fl = tripFlights(tr), f = fl.find(x => (x.date + ' ' + x.time) >= nowK) || fl[fl.length - 1], en = f ? (f.endTime ? toMin(f.endTime) : (typeof f.e === "number" ? f.e : null)) : null;
+    if (f && en != null && en > toMin(f.time)) { asCtxSet({ day: f.date, title: f.title }); return asSay(`${sayDay(f.date)} ${sayHM(toMin(f.time))}에 떠나서 ${jo(sayHM(en), '에', '에')} 도착해요.`), true; } }
   if (/(게이트|탑승|비행기|비행편|항공편|체크인|출국|귀국)/.test(t) && !/날씨/.test(t)) return tmFlight(tr), true;
   if (/(호텔|숙소|여기)에서.*(공항|역)|(공항|(^|서울|부산|기차|열차)역)(으로|로|까지|에|에는)?(어떻게|가는|가는길|길|갈|가야|나가)|공항가는/.test(t) && !/(공항에서|도착)/.test(t)) return (!/(호텔|숙소)/.test(t) && await tmHomeLeg(tr)) || await tmRouteSay(tr, '', tripFlights(tr).length >= 2 ? 'back' : 'out'), true;
   if (/(공항|숙소|호텔).*(어떻게|가는|가는길|길|이동|교통)|(숙소|호텔)까지/.test(t) && !/(호텔에서|숙소에서).*(공항)/.test(t)) return await tmRouteSay(tr, '', 'out'), true;
@@ -9659,7 +9662,10 @@ async function asLocal(text, t, act) {
   if ((/몇시|언제|어디|있어\?|있나|있지|맞지|며칠|무슨요일/.test(t) || endQ) && !act && !/빈시간|비는시간|시간(이)?(언제)?(돼|되|비|나|괜찮)/.test(t)) {
     const d = dayOf(text), kw0 = kwOf(endQ ? text.replace(/(끝나|마치|종료)[가-힣]*|(몇\s*시|언제)(에|쯤)?/g, ' ') : text), kw = /^(일정|스케줄|약속|계획|할일|뭐|무슨일|일)$/.test(String(kw0).replace(/\s+/g, '')) ? '' : kw0;
     if (d && !kw) return asBrief(d), true;   // "그날 일정 있어?": the day itself
-    if (kw && kw.length >= 2) { let hits = evFind(kw, d || addDays(today, -1), d || addDays(today, 90));
+    // "다음 학생미팅 언제야?": "다음" is not part of the name — the nearest one still ahead
+    const nextQ = !d && /(^|\s)(다음|담|그\s*다음)\s*(?!(주|날|번|달|해|거|건|것)|(에|은|는)(?![가-힣]))[가-힣A-Za-z]{2}/.test(text);
+    if (kw && kw.length >= 2) { const kwN = nextQ ? kw.replace(/(^|\s)(그\s*)?(다음|담)(?=\s|$)/g, ' ').trim() : kw; let hits = evFind(kwN.length >= 2 ? kwN : kw, d || addDays(today, -1), d || addDays(today, 90));
+      if (nextQ) { const nm = new Date().getHours() * 60 + new Date().getMinutes(); hits = hits.filter(x => x.date > today || (x.date === today && (x.s == null || x.s < 0 || x.s >= nm))); }
       if (!hits.length) { const k2 = kw.replace(/(?<=[가-힣])(돼|되나|되지|되니|되는지|해|하나|하지|부터)(?=\s|$)/g, '').replace(/(^|\s)(부터|돼|되나)(?=\s|$)/g, ' ').trim(), k3 = k2.split(' ').length > 1 ? k2.split(' ').slice(0, -1).join(' ') : '';
         for (const k of [k2, k3]) if (k && k !== kw && normT(k).length >= 2) { hits = evFind(k, d || addDays(today, -1), d || addDays(today, 90)); if (hits.length) break; } }
       // "오늘 출조 몇 시에 끝나": 출조·낚시 means the boat day (its title is the boat's name)
