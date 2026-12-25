@@ -11343,6 +11343,10 @@ function rtFromText(txt) {
    Claude checks and improves 비서모드 once a week (a scheduled task). It can read my Google Calendar, so — only if
    I pick a calendar for it — each device leaves one all-day event a week ("비서 학습기록 · PC") whose description
    holds the week in short: what I said to 비서모드, what it could not handle, what went to Gemini. */
+// failed Gemini calls: why, after how long, and how far each got (the steps' times) — so the night check sees where the time goes
+function gemFail() { const since = Math.max(Date.now() - 7 * 86400000, learnLastAt()), bad = lst('aiLog').filter(r => Date.parse(r.at) > since && r.err && r.err !== 'declined'); if (!bad.length) return '';
+  const by = {}; for (const r of bad) { const k = `${r.kind} ${String(r.err).replace(/\(.*$/, '').slice(0, 40)}`; (by[k] ||= []).push(r); }
+  return ' · 실패 ' + Object.entries(by).sort((a, b) => b[1].length - a[1].length).slice(0, 4).map(([k, v]) => { const l = v[v.length - 1]; return `${k} ${v.length}번${l.ms ? ` ${Math.round(l.ms / 1000)}초 만에` : ''}${l.len ? ` 질문 ${l.len}자` : ''}${l.st ? ` (${l.st})` : ''}`; }).join(' / '); }
 function learnDigest() {
   const since = Math.max(Date.now() - 7 * 86400000, learnLastAt()), mine = AS.log.filter(m => m.who === 'me' && !m.p && m.at > since).map(m => String(m.text).replace(/\s+/g, ' ').slice(0, 60));
   const uniq = [...new Set(mine)], gaps = lst('devNotes').filter(x => Date.parse(x.last || x.at) > since);
@@ -11354,13 +11358,13 @@ function learnDigest() {
   const teach = gaps.filter(x => x.kind === 'teach');
   learnDigest.reqKeys = reqs.map(x => x.at + x.t.slice(0, 20));
   const parts = [
-    `기기: ${devName()} · 버전: ${(VER && VER.tag) || '?'} · 루틴 ${routines().length} · 보관함 ${blOpen().length} · 배운 규칙 ${lst('aiRules').length}`,
+    `기기: ${devName()} · 버전: ${(VER && VER.tag) || '?'} · 루틴 ${routines().length} · 보관함 ${blOpen().length} · 배운 규칙 ${lst('aiRules').length} · Gemini 방식: ${(() => { try { return aiWeb() ? '웹(크롬 확장)' : hostGemOn() || hostWebOn() ? 'PC 프로그램' : aiAuto() ? 'API' : !bridgeOn() && scriptableOn() && gasOn() ? 'Scriptable' : '복사'; } catch { return '?'; } })()}`,
     ...(reqs.length ? [`[요구사항 ${reqs.length}] (이장님이 직접 남긴 것 — 반영해 주세요)\n` + reqs.map(x => `- ${x.t.replace(/\s+/g, ' ').slice(0, 300)}`).join('\n')] : []),
     ...(teach.length ? [`[정답 알려준 것 ${teach.length}] ("틀렸어"로 시작해 이장님이 직접 말한 원하는 답 — 비슷한 말도 이렇게 답하게)\n` + teach.map(x => `- ${x.t.slice(0, 300)}${x.ctx ? ' (' + String(x.ctx).slice(0, 120) + ')' : ''}`).join('\n')] : []),
     `[Gemini로 넘어간 내 말 ${gem.length}]\n` + gem.map(x => '- ' + x).join('\n'),
     `[못 한 것 ${gaps.filter(x => x.kind !== 'request' && x.kind !== 'teach').length}]\n` + gaps.filter(x => x.kind !== 'request' && x.kind !== 'teach').slice(0, 20).map(x => `- ${GAP_KIND[x.kind] || x.kind}: ${x.t.slice(0, 80)}${(x.n || 1) > 1 ? ' ×' + x.n : ''}`).join('\n'),
     `[Gemini 시간] ` + (() => { const ok = ai.filter(r => r.ms && !r.err), by = {}; for (const r of ok) (by[r.kind] ||= []).push(r); const md = v => { const s = v.map(r => r.ms).sort((a, b) => a - b); return Math.round(s[s.length >> 1] / 1000); };
-      return ok.length ? Object.entries(by).sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([k, v]) => `${k} ${v.length}번 보통 ${md(v)}초${v[v.length - 1].len ? ` 질문 ${v[v.length - 1].len}자` : ''}${v[v.length - 1].st ? ` (${v[v.length - 1].st})` : ''}`).join(' / ') + ` · 묻지 않음 ${ai.filter(r => r.err === 'declined').length}` : '없음'; })(),
+      return ok.length ? Object.entries(by).sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([k, v]) => `${k} ${v.length}번 보통 ${md(v)}초${v[v.length - 1].len ? ` 질문 ${v[v.length - 1].len}자` : ''}${v[v.length - 1].st ? ` (${v[v.length - 1].st})` : ''}`).join(' / ') + ` · 묻지 않음 ${ai.filter(r => r.err === 'declined').length}` + gemFail() : '성공 없음' + gemFail(); })(),
     `[그 밖의 Gemini ${ai.length - ai.filter(r => r.mine).length}] ` + Object.entries(byK).filter(([k]) => k !== '비서모드').sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} ${n}`).join(', '),
     `[내가 한 말 ${mine.length}] ` + uniq.slice(-50).join(' / ')];
   // chunks of ~700 characters (the description goes through a web address)
