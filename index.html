@@ -4122,7 +4122,11 @@ const appleQuiet = () => { try { return localStorage.getItem('dashAppleQuiet') =
 const APPLE_QUIET_WAIT = 40;
 async function appleNotify(id, m) {
   // 12-26: 아이폰에서 바로 단축어가 열림(보내기 실패) → 답을 읽을 필요가 없으니 no-cors로 보냄(브라우저의 교차 출처 검사를 안 거침)
-  await fetch('https://ntfy.sh/' + encodeURIComponent(ntfyTopic()), { method: 'POST', mode: 'no-cors', body: `AIJOB ${id} ${m}` });
+  // 12-26: no-cors POST도 ntfy에 안 들어감(이장님 확인) → 먼저 보통 POST로 보내 이유를 알아내고, 안 되면 GET /publish(다른 길)로
+  const base = 'https://ntfy.sh/' + encodeURIComponent(ntfyTopic()), msg = `AIJOB ${id} ${m}`;
+  try { const r = await fetch(base, { method: 'POST', body: msg }); if (r.ok) return; throw new Error('ntfy 응답 ' + r.status); }
+  catch (e) { const w = (e && e.message) || String(e); glog('ntfy POST 실패: ' + w); toast('ntfy POST 실패(' + w.slice(0, 50) + ') — 다른 길로 다시 보냄');
+    await fetch(base + '/publish?message=' + encodeURIComponent(msg), { mode: 'no-cors', cache: 'no-store' }); }
 }
 function appleUnnotify() {}
 function appleAutoDesc() {
