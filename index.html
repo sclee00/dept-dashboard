@@ -4129,6 +4129,8 @@ async function appleNotify(id, m) {
     await fetch(base + '/publish?message=' + encodeURIComponent(msg), { mode: 'no-cors', cache: 'no-store' }); }
 }
 function appleUnnotify() {}
+// did my message reach ntfy? (reading my own channel back; ntfy allows that from a web page)
+async function ntfyCheck(id) { try { const r = await fetch('https://ntfy.sh/' + encodeURIComponent(ntfyTopic()) + '/json?poll=1&since=2m', { cache: 'no-store' }); const t = await r.text(); return t.includes('AIJOB ' + id); } catch { return null; } }
 function appleAutoDesc() {
   const g = S.settings.gasUrl || '<Apps Script 주소>', k = S.settings.gasKey || '<열쇠>', q = g + (g.includes('?') ? '&' : '?') + 'action=aiGet&key=' + encodeURIComponent(k) + '&id=';
   return `알림 본문은 "AIJOB 번호 모델" 형식이야(ntfy 앱 알림). 본문에서 AIJOB 다음의 번호와 그다음의 모델(device 또는 pcc)을 꺼내. 그리고 다음 텍스트를 만들어: {"u":"${q}번호","p":"${g}","k":"${k}","id":"번호","m":"모델"} (번호와 모델 자리에 꺼낸 값을 넣어). 그 텍스트를 입력으로 "${APPLE_SC}" 단축어를 실행해.`;
@@ -4150,11 +4152,12 @@ function appleAsk(prompt, title, json, mode, images) {
     const open = () => { if (window.__openUrl) window.__openUrl(go); else location.href = go; };
     let quiet = false; if (appleQuiet()) { try { await appleNotify(j.id, m); quiet = true; } catch (e) { const w = (e && e.message) || String(e); glog('조용히 부르기 알림 실패: ' + w); toast('조용히 부르기: ntfy로 못 보냈어요(' + w.slice(0, 60) + '). 단축어를 엽니다.'); } }
     if (!quiet) open();
+    let seen = null; if (quiet) setTimeout(async () => { seen = await ntfyCheck(j.id); glog('조용히 부르기: ntfy ' + (seen ? '도착' : seen === false ? '안 들어감' : '확인 못 함')); }, 4000);
     setStatus(quiet ? `알림으로 조용히 ${m === 'pcc' ? 'Private Cloud Compute' : '기기 안 모델'}에 묻고 답을 기다리는 중입니다.` : `단축어가 ${m === 'pcc' ? 'Private Cloud Compute' : '기기 안 모델'}에 묻고 답을 기다리는 중입니다. 끝나면 ◀︎로 돌아오세요.`);
     const t0 = Date.now(); let loud = !quiet;
     while (Date.now() - t0 < 5 * 60 * 1000) {
       await new Promise(r => setTimeout(r, document.hidden ? 3000 : 1500));
-      if (!loud && Date.now() - t0 > APPLE_QUIET_WAIT * 1000) { loud = true; glog('조용히 부르기: ' + APPLE_QUIET_WAIT + '초 동안 답이 없어 단축어를 직접 엶'); appleUnnotify(j.id); open(); setStatus('조용히 부르기가 안 돼서 단축어를 열었어요. 끝나면 ◀︎로 돌아오세요.'); }
+      if (!loud && Date.now() - t0 > APPLE_QUIET_WAIT * 1000) { loud = true; glog('조용히 부르기: ' + APPLE_QUIET_WAIT + '초 동안 답이 없어 단축어를 직접 엶'); toast(seen ? '조용히 부르기: ntfy에는 들어갔는데 자동화·단축어에서 답이 안 왔어요. ntfy 앱 알림과 자동화를 확인해 주세요.' : seen === false ? '조용히 부르기: ntfy에 메시지가 안 들어갔어요(대시보드에서 보내기 실패).' : '조용히 부르기: 답이 없어 단축어를 엽니다.'); appleUnnotify(j.id); open(); setStatus('조용히 부르기가 안 돼서 단축어를 열었어요. 끝나면 ◀︎로 돌아오세요.'); }
       let r; try { r = await gas({ action: 'aiResult', id: j.id }); } catch { continue; }
       if (r && r.done) { if (quiet) { appleUnnotify(j.id); if (!loud) glog('조용히 부르기 성공 ' + Math.round((Date.now() - t0) / 1000) + '초'); } if (r.error) throw { code: r.error, message: r.message || '단축어 처리 실패' }; if (!String(r.text || '').trim()) throw { code: 'empty', message: '단축어가 빈 답을 보냈습니다.' }; if (imgs.length && /NOIMG/.test(r.text)) throw { code: 'noimg', message: '단축어가 그림을 모델에 넘기지 못했습니다(설정 → AI의 그림 단계 확인).' }; return r.text; }
     }
