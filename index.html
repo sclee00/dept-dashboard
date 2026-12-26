@@ -4593,6 +4593,24 @@ ${cmdContext()}
 
 명령: ${text}`;
 }
+// 12-26: 아이폰 기기 안 모델(Apple)은 한 번에 2천 자쯤만 읽음 → 같은 일을 짧은 지시문 + 앞으로 7일 일정으로 (iCloud+ 없으면 이게 아니면 Gemini로 감)
+const appleShort = () => { try { return isIOS() && appleMode() === 'device' && !applePccOk() && gasOn() && !bridgeOn(); } catch { return false; } };
+function commandPromptShort(text, hist) {
+  const t0 = todayStr(), to = addDays(t0, 7), d = new Date();
+  const head = `너는 내 업무 대시보드 비서야. 내 말을 대시보드가 실행할 동작으로 바꿔. JSON 하나로만 답해: {"actions":[...],"note":"나한테 할 말"}
+동작: 새 일정 {"type":"event","title":"짧은 제목","date":"YYYY-MM-DD","time":"HH:MM 또는 null","endTime":"HH:MM 또는 null"} · 할 일 {"type":"task","title":"…","due":"YYYY-MM-DD 또는 null"} · 고치기 {"type":"update","ref":"아래 [ ] 번호","date":"…","time":"…"} · 지우기 {"type":"delete","ref":"…"}
+일정과 관계없는 질문이면 actions는 []로 두고 note에 한국어로 짧게 답해. 목록에 없는 일정은 지어내지 마. 애매하면 note에 물어봐. "3시"처럼 오전·오후가 없으면 1~7시는 오후.
+오늘: ${t0} (${WD[d.getDay()]}요일) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}
+`;
+  const tail = `${hist ? '최근 대화:\n' + hist + '\n' : ''}내 말: ${text}`;
+  const rows = [];
+  for (const e of expandEvents()) if (e.date >= t0 && e.date <= to && !offE(e)) rows.push([e.date + (e.time || ''), `- [e:${e.id}] ${e.date} ${e.time || '종일'} ${stripSt(e.title)}`]);
+  for (const g of (G.events || [])) if (g.date >= t0 && g.date <= to && !offG(g)) rows.push([g.date + (g.allDay ? '' : g.time), `- [${gKey(g)}] ${g.date} ${g.allDay ? '종일' : g.time} ${stripSt(g.title)}`]);
+  rows.sort((a, b) => a[0].localeCompare(b[0]));
+  let list = '앞으로 7일 일정:\n', room = 1700 - head.length - tail.length;
+  for (const [, l] of rows) { if (list.length + l.length + 1 > room) break; list += l + '\n'; }
+  return head + list + tail;
+}
 const CMD_TYPES = ['event', 'task', 'block', 'update', 'delete', 'done', 'skip'];
 function cleanRepeat(r) {
   if (!r || !Array.isArray(r.days)) return null;
@@ -7869,7 +7887,7 @@ async function asCommand(text) {
   try {
     const hist = asHistory(10), cl = asCtxLine();
     const pre = hist ? `아래는 지금까지 나와 비서가 나눈 대화야. 이번 말에 "그거·그날·거기·아까 그·그럼·대신" 같은 말이 있으면 이 대화에서 무엇을 가리키는지 찾아서 처리해. 대화 내용 자체를 다시 일정으로 만들지는 마.\n--- 대화 ---\n${hist}\n${cl ? '--- ' + cl + '\n' : ''}--- 이번 말 ---\n` : '';
-    const j = await sample.json(pre + commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40), ask: raw });
+    const j = await sample.json(appleShort() ? commandPromptShort(raw, asHistory(3)) : pre + commandPrompt(raw, 0), { title: '비서모드 · ' + raw.slice(0, 40), ask: raw });
     let acts = cleanActions(j && j.actions); const note = j && j.note ? String(j.note).slice(0, 1200) : '';
     // a delete (or a day skipped) only when I said so: "기록해", "있어" must never come back as "일정 삭제"
     if (!/지워|지우|삭제|빼|취소|없애|안\s*가|불참|건너뛰|스킵|중복/.test(raw)) acts = acts.filter(a => a.type !== 'delete' && a.type !== 'skip');
@@ -9643,7 +9661,9 @@ async function asLocal(text, t, act) {
     if (r && /안가|안해|쉴|쉬어|빠질|못가|건너|패스|안할|안갈|빼줘|빼$|빼둬/.test(t)) { const d = dayOf(text) || today; if (d === today) rtSkip(r.id); else { lstSet('routines', routines().map(x => x.id === r.id ? { ...x, off: [...(x.off || []), d] } : x)); asSay(`${dayLab(d)} ${jo(r.t, '은', '는')} 빼 둘게요.`); } return true; }
     if (r && /몇시|언제|시간/.test(t) && !act) return asSay(`${jo(r.t, '은', '는')} 보통 ${rtDays(r.days)} ${sayHM(r.s)}${r.e && r.e < 1440 ? `부터 ${sayHM(r.e)}까지` : ''}예요.${r.place ? ` 장소는 ${r.place}이고요.` : ''}`), true; }
   // weather: a day at home, or a place (the trip's or one named)
-  if (/날씨|비와|비오|비올|우산|추워|추울|더워|더울|기온|눈와|눈오|미세먼지/.test(t) && !act) {
+  // 12-26 이장님 "내일 추운가?"가 Gemini(Scriptable)로 감 → 춥다·덥다·따뜻하다·쌀쌀하다·몇 도의 여러 꼴도 날씨로
+  const WX_Q = /날씨|비와|비오|비올|우산|추워|추울|추운|춥|더워|더울|더운|덥|따뜻|따듯|쌀쌀|선선|포근|기온|몇도|영하|눈와|눈오|미세먼지/;
+  if (WX_Q.test(t) && !act && !/(일정|회의|미팅|약속)(추가|넣|잡)/.test(t)) {
     if (navigator.geolocation && !LAY.geoOn && !devIsPC()) { LAY.geoOn = true; saveLayout(); GEO.at = 0; }
     const tr = (() => { try { return tripsSoon(30, 0).filter(x => x.end >= today)[0]; } catch { return null; } })();
     const named = (text.match(/([가-힣A-Za-z]{2,10})\s*(날씨|은|는|에|쪽)/) || [])[1];
@@ -9655,6 +9675,10 @@ async function asLocal(text, t, act) {
       if (!w) return asSay(`${place} 날씨는 ${dayLab(d)}까지 예보가 아직 없어요. 보통 16일 앞까지만 나와요.`), true;
       return asSay(weatherSay(w, dayLab(d)) + (isTrip && d === tr.start ? ' 출발하시는 날 기준이에요.' : '')), true;
     }
+    // "이번 주말 따뜻해?": Saturday and Sunday
+    if (!d && /주말/.test(t)) { const wd = parse(today).getDay(), sat = addDays(wd === 0 ? addDays(today, -1) : addDays(today, 6 - wd), /다음주말|담주말/.test(t) ? 7 : 0), days = [sat, addDays(sat, 1)].filter(x => x >= today);
+      const out = []; for (const x of days) { const w = await dayWeather(x); if (w) out.push(weatherSay(w, dayLab(x))); }
+      return asSay(out.length ? out.join(' ') : '주말 날씨는 아직 예보가 없어요.'), true; }
     if (!d) d = new Date().getHours() >= 18 ? addDays(today, 1) : today;
     const w = await dayWeather(d); return asSay(w ? weatherSay(w, dayLab(d)) : `${dayLab(d)} 날씨는 아직 예보가 없어요.`), true;
   }
@@ -13419,7 +13443,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { commandPromptShort: (a, b) => commandPromptShort(a, b), appleShort: () => appleShort(), appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
 })();
 </script>
 
