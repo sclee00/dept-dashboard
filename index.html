@@ -3997,9 +3997,12 @@ function aiDurOf(who) { try { const v = (JSON.parse(localStorage.getItem('dashAi
 function aiDurAdd(who, sec) { try { const o = JSON.parse(localStorage.getItem('dashAiDur') || '{}'); o[who || ''] = [...(o[who || ''] || []), Math.round(sec * 10) / 10].slice(-20); localStorage.setItem('dashAiDur', JSON.stringify(o)); } catch {} }
 // 0..1: reaches about 85% at the usual time, then creeps toward 97% (never pretends to be done)
 const aiPct = (t, exp) => t <= exp ? 0.85 * t / exp : 0.85 + 0.12 * (1 - Math.exp(-(t - exp) / exp));
+// who is answering, for the words on screen (이장님 12-26: Apple로 물어도 "Gemini에게 묻는 중"이라고 나옴)
+const aiNameOf = j => /Apple/.test(String((j && j.who) || '')) ? 'Apple Intelligence' : 'Gemini';
+const aiNameNow = () => aiNameOf([...AIQ.jobs.values()].pop() || AIQ.last);
 function aiJobView(j) {
   const t = (Date.now() - j.started) / 1000, exp = j.exp || 15, slow = t > exp * 2;
-  const stage = j.state ? String(j.state).replace(/\s+/g, ' ').slice(0, 28) : t < 1.5 ? '보내는 중' : slow ? '평소보다 오래 걸려요' : 'Gemini가 답 쓰는 중';
+  const stage = j.state ? String(j.state).replace(/\s+/g, ' ').slice(0, 28) : t < 1.5 ? '보내는 중' : slow ? '평소보다 오래 걸려요' : (aiNameOf(j) === 'Gemini' ? 'Gemini가' : 'Apple Intelligence가') + ' 답 쓰는 중';
   return { t, exp, slow, stage, pct: Math.round(aiPct(t, exp) * 100) };
 }
 const aiBarHtml = (v, cls) => `<span class="aibar ${cls || ''}${v.slow ? ' slow' : ''}"><i style="width:${v.pct}%"></i></span>`;
@@ -4008,15 +4011,15 @@ function aiPillRender() {
   if (!jobs.length && !last) { if (el) el.remove(); AIQ.open = false; return; }
   if (!el) { el = document.createElement('div'); el.id = 'aiPill'; el.className = 'aipill'; document.body.appendChild(el); }
   el.classList.toggle('open', AIQ.open && !!jobs.length);
-  if (!jobs.length) { el.innerHTML = `<div class="aipb ${last.ok ? 'ok' : 'bad'}" role="status"><b>Gemini</b><span>${last.ok ? `✓ ${last.sec.toFixed(1)}초` : '✕ ' + esc(String(last.msg || '실패').slice(0, 40))}</span></div>`; return; }
+  if (!jobs.length) { el.innerHTML = `<div class="aipb ${last.ok ? 'ok' : 'bad'}" role="status"><b>${aiNameOf(last) === 'Gemini' ? 'Gemini' : 'Apple AI'}</b><span>${last.ok ? `✓ ${last.sec.toFixed(1)}초` : '✕ ' + esc(String(last.msg || '실패').slice(0, 40))}</span></div>`; return; }
   const j = jobs[jobs.length - 1], v = aiJobView(j);
-  el.innerHTML = `<button type="button" class="aipb${v.slow ? ' slow' : ''}" data-act="aiPill" title="Gemini에게 묻는 중 · 누르면 자세히" role="status"><span class="spin"></span><b>Gemini</b><span class="aist">${jobs.length > 1 ? jobs.length + '건 · ' : ''}${esc(v.stage)} · ${Math.round(v.t)}초<small>/평소 ${Math.round(v.exp)}초</small></span>${aiBarHtml(v, 'inpill')}</button>${AIQ.open ? `<div class="aipd">${jobs.map(x => { const w = aiJobView(x); return `<div><b>${esc(x.title || '질문')}</b><span class="count">${esc(x.who || '')} · ${esc(w.stage)} · ${Math.round(w.t)}초 (평소 ${Math.round(w.exp)}초)</span>${aiBarHtml(w)}<button class="btn small" type="button" data-act="aiJobStop" data-id="${x.id}">✕ 그만 묻기</button></div>`; }).join('')}</div>` : ''}`;
+  el.innerHTML = `<button type="button" class="aipb${v.slow ? ' slow' : ''}" data-act="aiPill" title="${aiNameOf(j)}에게 묻는 중 · 누르면 자세히" role="status"><span class="spin"></span><b>${aiNameOf(j) === 'Gemini' ? 'Gemini' : 'Apple AI'}</b><span class="aist">${jobs.length > 1 ? jobs.length + '건 · ' : ''}${esc(v.stage)} · ${Math.round(v.t)}초<small>/평소 ${Math.round(v.exp)}초</small></span>${aiBarHtml(v, 'inpill')}</button>${AIQ.open ? `<div class="aipd">${jobs.map(x => { const w = aiJobView(x); return `<div><b>${esc(x.title || '질문')}</b><span class="count">${esc(x.who || '')} · ${esc(w.stage)} · ${Math.round(w.t)}초 (평소 ${Math.round(w.exp)}초)</span>${aiBarHtml(w)}<button class="btn small" type="button" data-act="aiJobStop" data-id="${x.id}">✕ 그만 묻기</button></div>`; }).join('')}</div>` : ''}`;
 }
 // the waiting bubble in 비서모드 has its own small bar; update it in place (no re-render of the chat)
 function aiBusyInner() {
   const jobs = [...AIQ.jobs.values()]; if (!jobs.length) return '';
   const v = aiJobView(jobs[jobs.length - 1]);
-  return `${aiBarHtml(v)}<span class="aibusyt">${esc(v.stage)} · ${Math.round(v.t)}초${v.slow ? ' · 오래 걸리면 오른쪽 아래 Gemini를 눌러 그만 물을 수 있어요' : ''}</span>`;
+  return `${aiBarHtml(v)}<span class="aibusyt">${esc(v.stage)} · ${Math.round(v.t)}초${v.slow ? ` · 오래 걸리면 오른쪽 아래 ${aiNameOf(jobs[jobs.length - 1]) === 'Gemini' ? 'Gemini' : 'Apple AI'}를 눌러 그만 물을 수 있어요` : ''}</span>`;
 }
 function aiBusyBars() { if (!AIQ.jobs.size) return; const h = aiBusyInner(); document.querySelectorAll('[data-aibusy]').forEach(e => { e.innerHTML = h; }); }
 setInterval(() => { if (AIQ.jobs.size || AIQ.last) { aiPillRender(); aiBusyBars(); if (AIQ.last && !AIQ.jobs.size && Date.now() - AIQ.last.at > 7500) AIQ.last = null; } }, 500);
@@ -4069,7 +4072,7 @@ function aiOkRender() {
 function aiProgress(title, run, json, who) {
   return new Promise((resolve, reject) => {
     const id = uid(), job = { id, title: title || '', who, started: Date.now(), state: '', exp: aiDurOf(who), marks: [[Date.now(), '시작']] }; let done = false;
-    const close = (ok, msg) => { done = true; AIQ.st = aiStages(job, who); AIQ.jobs.delete(id); if (UI.gemCancel === job.cancel) UI.gemCancel = null; const sec = (Date.now() - job.started) / 1000; if (ok) aiDurAdd(who, sec); AIQ.last = ok == null ? null : { ok, sec, msg, at: Date.now() }; aiPillRender(); if (typeof AS !== 'undefined' && AS.open) asRenderLog(); };
+    const close = (ok, msg) => { done = true; AIQ.st = aiStages(job, who); AIQ.jobs.delete(id); if (UI.gemCancel === job.cancel) UI.gemCancel = null; const sec = (Date.now() - job.started) / 1000; if (ok) aiDurAdd(who, sec); AIQ.last = ok == null ? null : { ok, sec, msg, at: Date.now(), who }; aiPillRender(); if (typeof AS !== 'undefined' && AS.open) asRenderLog(); };
     job.cancel = () => { if (done) return; close(null); reject({ code: 'cancelled', message: '취소했습니다.' }); };
     UI.gemCancel = job.cancel; AIQ.jobs.set(id, job); aiPillRender();
     if (typeof AS !== 'undefined' && asVisible()) asRenderLog();
@@ -4116,8 +4119,8 @@ function appleAsk(prompt, title, json, mode, images) {
   const imgs = (images || []).map(d => String(d).replace(/^data:[^,]*,/, '')).filter(Boolean);
   // pictures: the shortcut turns them back into images and gives them to the model with the question; if they did not arrive, the model says NOIMG and Gemini takes over
   if (imgs.length) prompt += `\n\n(그림 ${imgs.length}장을 함께 보냈어. 그림이 보이지 않으면 다른 말 없이 NOIMG 라고만 답해.)`;
-  // the on-device model reads about 4 thousand tokens in all: a long question goes to Private Cloud Compute this time
-  const m = mode === 'device' && (prompt.length > 6000 || imgs.length) ? 'pcc' : mode;
+  // the on-device model reads about 4 thousand tokens in all (Korean is about a token a letter): a longer question goes to Private Cloud Compute this time
+  const m = mode === 'device' && (prompt.length > 2000 || imgs.length) ? 'pcc' : mode; // 12-26: 기기 안 모델이 "요청이 허용된 최대 길이를 초과" → 짧은 것만
   if (m !== mode) glog((imgs.length ? '그림이 있어' : '질문이 길어') + ' 이번만 Private Cloud Compute로: ' + (title || ''));
   return aiProgress(title, async setStatus => {
     setStatus('질문을 맡기는 중…');
@@ -4142,7 +4145,7 @@ function appleHtml() {
   const md = appleMode(), r = (v, lab) => `<label class="chk"><input type="radio" name="appleMode" value="${v}" data-act="appleMode" ${md === v ? 'checked' : ''}> ${lab}</label>`;
   return `<div class="bsec"><b>${ic('phone')} 아이폰에서 Apple Intelligence 쓰기 (단축어)</b>
     <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상, 설정 → Apple Intelligence 및 Siri 켜기. 질문과 답이 Apps Script를 거치므로 어느 쪽이든 인터넷은 필요). 그림이 있는 질문은 Private Cloud Compute로 보냅니다. 뉴스·길 찾기·출장 준비처럼 웹이 필요한 것은 그대로 Gemini가 맡습니다.</span>
-    <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·내용이 아이폰 밖 Apple 서버로 안 감, 긴 질문은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·Apple 서버에서 처리)')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·내용이 아이폰 밖 Apple 서버로 안 감, 2천 자 넘는 질문과 그림은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·Apple 서버에서 처리)')}</div>
     <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
       <li><b>iOS 27 이상(쉬움):</b> 단축어 앱 → <b>+</b> → 맨 위 이름을 <b>${APPLE_SC}</b>로 → 아래 "단축어 설명" 칸에 <button class="btn small" type="button" data-act="appleDescCopy">${ic('copy')}설명 복사</button>한 글을 붙여 넣기 → 만들어지면 맨 아래 "시험해 보기". 2~8번은 손으로 만들 때만(이름은 똑같이).</li>
       <li><b>입력에서 사전 가져오기</b> → 파란 <b>입력</b>을 눌러 <b>단축어 입력</b> 고르기 → 맨 위에 생긴 "입력 받기" 칸에서 종류 <b>텍스트</b>, 입력이 없는 경우 <b>계속</b> (칸이 안 생기면 ⓘ → 공유 시트에서 보기 켜기)</li>
@@ -7589,7 +7592,7 @@ function asRenderLog() {
   { const other = AS.open ? $('qAsLog') : $('asLog'); if (other) other.innerHTML = ''; }
   const box = asLogBox(); if (!box) return;
   box.innerHTML = AS.log.map((m, i) => `<div class="asmsg ${m.who}" data-mi="${i}">${m.who === 'ai' ? `<span class="asav">${ic('spark')}</span>` : ''}<div class="asbub">${m.html && /data-act=/.test(m.html) ? `<button class="asx" type="button" data-act="asMsgX" data-i="${i}" title="버튼 닫기" aria-label="버튼 닫기">✕</button>` : ''}${m.text ? `<div class="astx">${esc(m.text)}</div>` : ''}${m.html ? `<div class="ashtml">${m.html}</div>` : ''}</div></div>`).join('')
-    + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asbusy"><span class="asdots"><i></i><i></i><i></i></span>${AIQ.jobs.size ? (['Gemini에게 잠깐 물어보고 있어요. 조금만 기다려 주세요.', '잠시만요, Gemini한테 확인하고 있어요.', '물어보는 중이에요. 그동안 다른 거 하셔도 돼요.', 'Gemini 답을 기다리고 있어요.'][Math.floor(Date.now() / 60000) % 4]) + `<span class="aibusy" data-aibusy>${aiBusyInner()}</span>` : ''}</span></div></div>` : '');
+    + (AS.busy ? `<div class="asmsg ai"><span class="asav">${ic('spark')}</span><div class="asbub"><span class="asbusy"><span class="asdots"><i></i><i></i><i></i></span>${AIQ.jobs.size ? ((n => [`${n}에게 잠깐 물어보고 있어요. 조금만 기다려 주세요.`, `잠시만요, ${n}한테 확인하고 있어요.`, '물어보는 중이에요. 그동안 다른 거 하셔도 돼요.', `${n} 답을 기다리고 있어요.`])(aiNameNow())[Math.floor(Date.now() / 60000) % 4]) + `<span class="aibusy" data-aibusy>${aiBusyInner()}</span>` : ''}</span></div></div>` : '');
   box.scrollTop = box.scrollHeight;
 }
 const DUE_RE = /마감|제출|기한|deadline|due\b/i;
