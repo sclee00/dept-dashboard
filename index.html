@@ -4135,6 +4135,8 @@ function appleAsk(prompt, title, json, mode, images) {
     throw { code: 'timeout', message: '단축어 답을 기다리다 시간이 지났습니다.' };
   }, json, '아이폰 ' + appleLab(m));
 }
+// iOS 27 단축어 앱은 말로 설명하면 단축어를 만들어 준다 (이장님 12-26 화면): 붙여 넣을 설명
+const APPLE_DESC = '단축어 입력(텍스트)을 사전으로 읽어. 사전의 u 주소에서 URL 콘텐츠를 가져와서, 그 안의 job 안의 prompt를 질문으로 써. job 안의 images 목록에 항목이 있으면 각 항목을 Base64 디코딩해서 JPEG 이미지로 만들어. 사전의 m 값이 pcc이면 Private Cloud Compute 모델로, 아니면 기기 내 모델로 질문과 이미지를 물어봐(후속 질문 없이). 그 답을 사전의 p 주소로 POST 해. 본문은 JSON이고 action은 aiDone, key는 사전의 k, id는 사전의 id, text는 모델의 답이야.';
 function appleHtml() {
   if (!isIOS() && !appleMode()) return '';
   const md = appleMode(), r = (v, lab) => `<label class="chk"><input type="radio" name="appleMode" value="${v}" data-act="appleMode" ${md === v ? 'checked' : ''}> ${lab}</label>`;
@@ -4142,7 +4144,7 @@ function appleHtml() {
     <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상, 설정 → Apple Intelligence 및 Siri 켜기. 질문과 답이 Apps Script를 거치므로 어느 쪽이든 인터넷은 필요). 그림이 있는 질문은 Private Cloud Compute로 보냅니다. 뉴스·길 찾기·출장 준비처럼 웹이 필요한 것은 그대로 Gemini가 맡습니다.</span>
     <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·내용이 아이폰 밖 Apple 서버로 안 감, 긴 질문은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·Apple 서버에서 처리)')}</div>
     <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
-      <li>단축어 앱 → <b>+</b> → 이름을 <b>${APPLE_SC}</b>로</li>
+      <li><b>iOS 27 이상(쉬움):</b> 단축어 앱 → <b>+</b> → 맨 위 이름을 <b>${APPLE_SC}</b>로 → 아래 "단축어 설명" 칸에 <button class="btn small" type="button" data-act="appleDescCopy">${ic('copy')}설명 복사</button>한 글을 붙여 넣기 → 만들어지면 맨 아래 "시험해 보기". 2~8번은 손으로 만들 때만(이름은 똑같이).</li>
       <li><b>입력에서 사전 가져오기</b> → 파란 <b>입력</b>을 눌러 <b>단축어 입력</b> 고르기 → 맨 위에 생긴 "입력 받기" 칸에서 종류 <b>텍스트</b>, 입력이 없는 경우 <b>계속</b> (칸이 안 생기면 ⓘ → 공유 시트에서 보기 켜기)</li>
       <li>그 사전에서 <b>사전 값 가져오기</b> + <b>변수 설정</b>을 다섯 번: u→<b>주소</b>, p→<b>보낼곳</b>, k→<b>열쇠</b>, id→<b>번호</b>, m→<b>모델</b></li>
       <li><b>URL의 콘텐츠 가져오기</b>(URL = 주소) → <b>사전 값 가져오기</b> 키 <b>job</b> → 변수 <b>작업</b>으로 설정</li>
@@ -12589,6 +12591,7 @@ document.addEventListener('click', async ev0 => {
       case 'scriptSetup': if (!gasOn()) return toast('먼저 Apps Script를 연결해 주세요.'); try { localStorage.setItem('dashScriptable', '1'); } catch {} location.href = scriptableUrl({ setup: 1, gas: S.settings.gasUrl, key: S.settings.gasKey }); setTimeout(() => { if (UI.dlg === 'settings') openSettings(); }, 1500); return;
       case 'scriptTest': location.href = scriptableUrl({ test: 1 }); return;
       case 'appleMode': try { localStorage.setItem('dashApple', el.value || ''); } catch {} toast(el.value ? appleLab(el.value) + '로 묻습니다. 단축어 "' + APPLE_SC + '"를 만들어 두세요.' : 'Apple Intelligence를 쓰지 않습니다.'); if (UI.dlg === 'settings') openSettings(); return;
+      case 'appleDescCopy': try { await navigator.clipboard.writeText(APPLE_DESC); toast('설명을 복사했어요. 단축어 앱의 "단축어 설명" 칸에 붙여 넣으세요.'); } catch { prompt('아래 글을 복사하세요', APPLE_DESC); } return;
       case 'appleTest': if (!appleMode() || !gasOn()) return toast('먼저 Apple Intelligence 방식을 고르고 Apps Script를 연결해 주세요.');
         appleAsk('"연결됐어요"라고만 한국어로 답해 줘.', 'Apple Intelligence 연결 시험', false, appleMode()).then(t => toast('Apple Intelligence 답: ' + String(t).trim().slice(0, 60)), e => toast('시험 실패: ' + ((e && e.message) || e)));
         return;
