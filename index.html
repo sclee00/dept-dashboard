@@ -4109,25 +4109,28 @@ function scriptableAsk(prompt, title, json, images) {
 const APPLE_SC = '대시보드AI애플';
 const appleMode = () => { try { const v = localStorage.getItem('dashApple') || ''; return v === 'device' || v === 'pcc' ? v : ''; } catch { return ''; } };
 const appleLab = m => m === 'pcc' ? 'Apple Intelligence (Private Cloud Compute)' : 'Apple Intelligence (기기 안 모델)';
-// the web is not reachable from the Apple model: news, routes, addresses, trip research and pictures stay with Gemini
-const appleFits = (opts, images) => !(images && images.length) && !(opts && opts.search) && !/뉴스|헤드라인|속보|길\s*찾기|→|주소|링크|사이트|웹|출장\s*준비|날씨|항공편/.test(String((opts && opts.title) || ''));
-function appleAsk(prompt, title, json, mode) {
+// the web is not reachable from the Apple model: news, routes, addresses and trip research stay with Gemini (pictures go to Private Cloud Compute, 이장님 12-26)
+const appleFits = (opts, images) => !(opts && opts.search) && !/뉴스|헤드라인|속보|길\s*찾기|→|주소|링크|사이트|웹|출장\s*준비|날씨|항공편/.test(String((opts && opts.title) || ''));
+function appleAsk(prompt, title, json, mode, images) {
   prompt = String(prompt).replace(/^\(먼저\) 이 대화에서는 도구나 확장 기능[^\n]*\n\n/, '');
+  const imgs = (images || []).map(d => String(d).replace(/^data:[^,]*,/, '')).filter(Boolean);
+  // pictures: the shortcut turns them back into images and gives them to the model with the question; if they did not arrive, the model says NOIMG and Gemini takes over
+  if (imgs.length) prompt += `\n\n(그림 ${imgs.length}장을 함께 보냈어. 그림이 보이지 않으면 다른 말 없이 NOIMG 라고만 답해.)`;
   // the on-device model reads about 4 thousand tokens in all: a long question goes to Private Cloud Compute this time
-  const m = mode === 'device' && prompt.length > 6000 ? 'pcc' : mode;
-  if (m !== mode) glog('질문이 길어 이번만 Private Cloud Compute로: ' + (title || ''));
+  const m = mode === 'device' && (prompt.length > 6000 || imgs.length) ? 'pcc' : mode;
+  if (m !== mode) glog((imgs.length ? '그림이 있어' : '질문이 길어') + ' 이번만 Private Cloud Compute로: ' + (title || ''));
   return aiProgress(title, async setStatus => {
     setStatus('질문을 맡기는 중…');
-    const j = await gasPost({ action: 'aiPut', prompt, json: !!json, images: [], title: title || '' });
+    const j = await gasPost({ action: 'aiPut', prompt, json: !!json, images: imgs, title: title || '' });
     if (!j || !j.id) throw { code: 'apple', message: '작업을 맡기지 못했습니다.' };
     const base = S.settings.gasUrl, u = base + (base.includes('?') ? '&' : '?') + new URLSearchParams({ action: 'aiGet', id: j.id, key: S.settings.gasKey });
-    const go = 'shortcuts://run-shortcut?name=' + encodeURIComponent(APPLE_SC) + '&input=text&text=' + encodeURIComponent(JSON.stringify({ u, p: base, k: S.settings.gasKey, id: j.id, m })); if (window.__openUrl) window.__openUrl(go); else location.href = go;
+    const go = 'shortcuts://run-shortcut?name=' + encodeURIComponent(APPLE_SC) + '&input=text&text=' + encodeURIComponent(JSON.stringify({ u, p: base, k: S.settings.gasKey, id: j.id, m, n: imgs.length })); if (window.__openUrl) window.__openUrl(go); else location.href = go;
     setStatus(`단축어가 ${m === 'pcc' ? 'Private Cloud Compute' : '기기 안 모델'}에 묻고 답을 기다리는 중입니다. 끝나면 ◀︎로 돌아오세요.`);
     const t0 = Date.now();
     while (Date.now() - t0 < 5 * 60 * 1000) {
       await new Promise(r => setTimeout(r, document.hidden ? 3000 : 1500));
       let r; try { r = await gas({ action: 'aiResult', id: j.id }); } catch { continue; }
-      if (r && r.done) { if (r.error) throw { code: r.error, message: r.message || '단축어 처리 실패' }; if (!String(r.text || '').trim()) throw { code: 'empty', message: '단축어가 빈 답을 보냈습니다.' }; return r.text; }
+      if (r && r.done) { if (r.error) throw { code: r.error, message: r.message || '단축어 처리 실패' }; if (!String(r.text || '').trim()) throw { code: 'empty', message: '단축어가 빈 답을 보냈습니다.' }; if (imgs.length && /NOIMG/.test(r.text)) throw { code: 'noimg', message: '단축어가 그림을 모델에 넘기지 못했습니다(설정 → AI의 그림 단계 확인).' }; return r.text; }
     }
     throw { code: 'timeout', message: '단축어 답을 기다리다 시간이 지났습니다.' };
   }, json, '아이폰 ' + appleLab(m));
@@ -4136,14 +4139,17 @@ function appleHtml() {
   if (!isIOS() && !appleMode()) return '';
   const md = appleMode(), r = (v, lab) => `<label class="chk"><input type="radio" name="appleMode" value="${v}" data-act="appleMode" ${md === v ? 'checked' : ''}> ${lab}</label>`;
   return `<div class="bsec"><b>${ic('phone')} 아이폰에서 Apple Intelligence 쓰기 (단축어)</b>
-    <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상, 설정 → Apple Intelligence 및 Siri 켜기. 질문과 답이 Apps Script를 거치므로 어느 쪽이든 인터넷은 필요). 사진·뉴스·길 찾기·출장 준비처럼 웹이나 그림이 필요한 것은 그대로 Gemini가 맡습니다.</span>
+    <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상, 설정 → Apple Intelligence 및 Siri 켜기. 질문과 답이 Apps Script를 거치므로 어느 쪽이든 인터넷은 필요). 그림이 있는 질문은 Private Cloud Compute로 보냅니다. 뉴스·길 찾기·출장 준비처럼 웹이 필요한 것은 그대로 Gemini가 맡습니다.</span>
     <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·내용이 아이폰 밖 Apple 서버로 안 감, 긴 질문은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·Apple 서버에서 처리)')}</div>
     <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
       <li>단축어 앱 → <b>+</b> → 이름을 <b>${APPLE_SC}</b>로</li>
-      <li><b>사전 가져오기</b>: 입력 = <b>단축어 입력</b> (단축어 설정 ⓘ에서 "공유 시트에서 보기"는 꺼도 됨, 입력 없을 때 "계속")</li>
-      <li><b>사전 값 가져오기</b>: 키 <b>u</b> → <b>URL의 콘텐츠 가져오기</b> → <b>사전 값 가져오기</b>: 키 <b>job</b> → <b>사전 값 가져오기</b>: 키 <b>prompt</b> (이 결과를 변수 <b>질문</b>으로 설정)</li>
-      <li><b>사전 값 가져오기</b>: 키 <b>m</b> → <b>만약</b> 사전 값이 <b>pcc</b>이면 <b>모델 사용</b>(Private Cloud Compute, 요청 = 질문) · <b>그렇지 않으면</b> <b>모델 사용</b>(기기 내 모델, 요청 = 질문) · 두 곳 모두 <b>후속 질문</b>은 끔</li>
-      <li><b>URL의 콘텐츠 가져오기</b>: URL = 사전의 <b>p</b>, 방법 <b>POST</b>, 본문 <b>JSON</b> — action: <b>aiDone</b>, key: 사전의 <b>k</b>, id: 사전의 <b>id</b>, text: <b>만약 결과</b></li>
+      <li><b>입력에서 사전 가져오기</b> → 파란 <b>입력</b>을 눌러 <b>단축어 입력</b> 고르기 → 맨 위에 생긴 "입력 받기" 칸에서 종류 <b>텍스트</b>, 입력이 없는 경우 <b>계속</b> (칸이 안 생기면 ⓘ → 공유 시트에서 보기 켜기)</li>
+      <li>그 사전에서 <b>사전 값 가져오기</b> + <b>변수 설정</b>을 다섯 번: u→<b>주소</b>, p→<b>보낼곳</b>, k→<b>열쇠</b>, id→<b>번호</b>, m→<b>모델</b></li>
+      <li><b>URL의 콘텐츠 가져오기</b>(URL = 주소) → <b>사전 값 가져오기</b> 키 <b>job</b> → 변수 <b>작업</b>으로 설정</li>
+      <li>작업에서 <b>사전 값 가져오기</b> 키 <b>prompt</b> → 변수 <b>질문</b></li>
+      <li>그림: 작업에서 <b>사전 값 가져오기</b> 키 <b>images</b> → <b>각 항목을 반복</b> 안에 <b>Base64 인코딩</b>(모드 <b>디코딩</b>, 입력 = 반복 항목) → <b>이미지 변환</b>(JPEG) → 반복 끝(반복 결과 = 그림)</li>
+      <li><b>만약</b> 모델 = <b>pcc</b>: <b>모델 사용</b>(Private Cloud Compute) · <b>그렇지 않으면</b>: <b>모델 사용</b>(기기 내 모델). 두 곳 모두 요청 칸에 <b>질문</b>과 <b>반복 결과</b>를 넣고 <b>후속 질문</b>은 끔 (그림이 있으면 대시보드가 알아서 PCC로 보냄)</li>
+      <li><b>URL의 콘텐츠 가져오기</b>: URL = <b>보낼곳</b>, 방법 <b>POST</b>, 본문 <b>JSON</b>(모두 텍스트) — action: <b>aiDone</b>, key: <b>열쇠</b>, id: <b>번호</b>, text: <b>만약 결과</b></li>
       <li><button class="btn small" type="button" data-act="appleTest" ${md && gasOn() ? '' : 'disabled'}>${ic('spark')}시험해 보기</button> (단축어가 열렸다 끝나면 ◀︎로 돌아오기)</li>
     </ol>
   </div>`;
@@ -4182,7 +4188,7 @@ function aiGist(p) { p = String(p || ''); const m = p.match(/(?:명령|질문|�
 // "제미나이 왜 안 돼?": which way this device uses, and the reasons of the recent failures (from the shared Gemini log)
 function aiDiag() {
   const v = lst('aiLog').slice(-60), mine = v.filter(r => r.dev === devName()), bad = v.filter(r => r.err && r.err !== 'cancelled');
-  const way = aiWeb() ? 'Gemini 웹(크롬 확장)' : hostGemOn() || hostWebOn() ? 'PC 프로그램의 Gemini 창' : aiAuto() ? `Gemini API(${S.settings.aiModel || 'gemini-2.5-flash'})` : !bridgeOn() && isIOS() && appleMode() && gasOn() ? appleLab(appleMode()) + '(웹·사진이 필요한 건 Gemini)' : !bridgeOn() && scriptableOn() && gasOn() ? 'Scriptable' : '복사해서 붙여넣기 창(자동 처리 방법이 없음)';
+  const way = aiWeb() ? 'Gemini 웹(크롬 확장)' : hostGemOn() || hostWebOn() ? 'PC 프로그램의 Gemini 창' : aiAuto() ? `Gemini API(${S.settings.aiModel || 'gemini-2.5-flash'})` : !bridgeOn() && isIOS() && appleMode() && gasOn() ? appleLab(appleMode()) + '(웹이 필요한 건 Gemini)' : !bridgeOn() && scriptableOn() && gasOn() ? 'Scriptable' : '복사해서 붙여넣기 창(자동 처리 방법이 없음)';
   const out = [`이 기기(${devName()})는 지금 ${way}로 물어요.`];
   if (!aiAuto() && !aiWeb() && !hostGemOn() && !hostWebOn()) out.push(isIOS() ? 'PC의 Gemini 웹이 이 기기엔 없어요. 아이폰·아이패드에선 설정 → AI의 "아이폰에서 Gemini 쓰기(Scriptable)"를 켜면 PC 없이 내 Gemini 계정으로 무료로 물을 수 있어요.' : '이 기기엔 Gemini 연결 확장이 없어요. 크롬에 확장을 설치하면 자동으로 물어요.');
   const n = mine.length, nb = mine.filter(r => r.err).length, ms = mine.filter(r => r.ms && !r.err).map(r => r.ms).sort((a, b) => a - b);
@@ -4237,7 +4243,7 @@ async function aiRunRaw(prompt, opts, json) {
     catch (e) { if (e && e.code === 'cancelled') throw e; why = 'Gemini API 실패: ' + ((e && e.message) || ''); }
   }
   if (!bridgeOn() && isIOS() && appleMode() && gasOn() && appleFits(opts, images)) {
-    try { return await appleAsk(prompt, title, json, appleMode()); }
+    try { return await appleAsk(prompt, title, json, appleMode(), images); }
     catch (e) { if (e && e.code === 'cancelled') throw e; why = '아이폰 Apple Intelligence(단축어) 실패: ' + ((e && e.message) || ''); }
   }
   if (!bridgeOn() && scriptableOn() && gasOn()) {
