@@ -4142,6 +4142,42 @@ async function appleNotify(id, m) {
 }
 function appleUnnotify() {}
 // what happened last time (stays in 설정 → AI, a toast is easy to miss under the progress pill)
+// 이장님 12-26: "AI에게 묻는 건 좋은데 Scriptable(다른 앱)이 뜨지 않게 하려던 거잖아" → 조용히 부르기를 켠 아이폰에서는
+// 다른 앱(Scriptable·단축어)을 절대 띄우지 않는다. Apple이 못 하는 것(웹이 필요한 것, 긴 질문·그림인데 iCloud+ 없음)은 PC 대시보드에 맡긴다:
+// 공유 자료(asKV)에 'aiPend:<id>'로 넣으면, Gemini가 되는 PC 대시보드가 동기화 때 집어서 묻고 'aiDone:<id>'로 돌려준다.
+const noPopup = () => { try { return isIOS() && !!appleMode() && appleQuiet(); } catch { return false; } };
+function shDel(k) { if (lst('asKV').some(y => y.k === k)) lstQuiet('asKV', lst('asKV').filter(y => y.k !== k)); }
+function pcAsk(prompt, title, json, images) {
+  return aiProgress(title, async setStatus => {
+    const id = uid(); shSet('aiPend:' + id, { id, at: Date.now(), title: String(title || '').slice(0, 120), prompt, json: !!json, images: (images || []).slice(0, 3), dev: devName() });
+    try { syncNow(); } catch {}
+    setStatus('PC 대시보드에 맡기고 답을 기다리는 중입니다(PC가 켜져 있으면 1~2분).');
+    const t0 = Date.now();
+    while (Date.now() - t0 < 6 * 60 * 1000) {
+      await new Promise(r => setTimeout(r, 5000));
+      if ((Date.now() - t0) % 20000 < 5000) { try { syncNow(); } catch {} }
+      const d = shGet('aiDone:' + id);
+      if (d) { shDel('aiDone:' + id); shDel('aiPend:' + id); if (d.err) throw { code: 'pc', message: 'PC에서 실패: ' + d.err }; return json && typeof d.r === 'object' ? JSON.stringify(d.r) : d.r; }
+    }
+    shDel('aiPend:' + id);
+    throw { code: 'timeout', message: 'PC에서 답이 오지 않았어요(PC 대시보드가 꺼져 있는 것 같아요).' };
+  }, json, '아이폰 → PC Gemini');
+}
+// on a PC that can ask Gemini: take what the phone left
+let PC_TAKING = false;
+async function pcTakeJobs() {
+  if (PC_TAKING || isIOS() || !devIsPC() || !(aiWeb() || hostGemOn() || hostWebOn() || aiAuto())) return;
+  const jobs = lst('asKV').filter(y => /^aiPend:/.test(y.k) && y.v && Date.now() - y.v.at < 6 * 60 * 1000 && !shGet('aiDone:' + y.v.id) && !shGet('aiTake:' + y.v.id));
+  if (!jobs.length) return;
+  PC_TAKING = true;
+  try { for (const { v } of jobs) {
+    shSet('aiTake:' + v.id, devName()); try { syncNow(); } catch {}
+    let out; try { out = { r: await aiRunRaw(v.prompt, { title: '(' + (v.dev || '아이폰') + ') ' + v.title, images: v.images || [], noMemo: true }, v.json) }; }
+    catch (e) { out = { err: String((e && (e.message || e.code)) || '실패').slice(0, 120) }; }
+    shSet('aiDone:' + v.id, out); shDel('aiTake:' + v.id); try { syncNow(); } catch {}
+  } } finally { PC_TAKING = false; }
+}
+setInterval(() => { pcTakeJobs().catch(() => {}); }, 15000);
 function quietNote(t) { try { const o = localStorage.getItem('dashQuietLast') || '', now = new Date().toTimeString().slice(0, 5), keep = Date.now() - (+localStorage.getItem('dashQuietAt') || 0) < 90000 && o ? o + ' / ' : now + ' '; localStorage.setItem('dashQuietLast', keep + t); localStorage.setItem('dashQuietAt', String(Date.now())); } catch {} toast(t); }
 function appleAutoDesc() {
   const g = S.settings.gasUrl || '<Apps Script 주소>', k = S.settings.gasKey || '<열쇠>', q = g + (g.includes('?') ? '&' : '?') + 'action=aiGet&key=' + encodeURIComponent(k) + '&id=';
@@ -4169,7 +4205,8 @@ function appleAsk(prompt, title, json, mode, images) {
     const t0 = Date.now(); let loud = !quiet;
     while (Date.now() - t0 < 5 * 60 * 1000) {
       await new Promise(r => setTimeout(r, document.hidden ? 3000 : 1500));
-      if (!loud && Date.now() - t0 > APPLE_QUIET_WAIT * 1000) { loud = true; glog('조용히 부르기: ' + APPLE_QUIET_WAIT + '초 동안 답이 없어 단축어를 직접 엶'); quietNote(seen ? '텔레그램으로는 보냈는데 자동화·단축어에서 답이 안 왔어요. 텔레그램 알림이 왔는지, 자동화의 앱이 텔레그램인지 확인해 주세요.' : '답이 없어 단축어를 엽니다.'); appleUnnotify(j.id); open(); setStatus('조용히 부르기가 안 돼서 단축어를 열었어요. 끝나면 ◀︎로 돌아오세요.'); }
+      if (!loud && Date.now() - t0 > APPLE_QUIET_WAIT * 1000 && noPopup()) { if (Date.now() - t0 > 120000) { appleUnnotify(j.id); quietNote('2분 동안 Apple 답이 오지 않았어요(다른 앱은 띄우지 않음). 텔레그램 알림이 왔는지 봐 주세요.'); throw { code: 'timeout', message: 'Apple 답이 오지 않았어요.' }; } }
+      else if (!loud && Date.now() - t0 > APPLE_QUIET_WAIT * 1000) { loud = true; glog('조용히 부르기: ' + APPLE_QUIET_WAIT + '초 동안 답이 없어 단축어를 직접 엶'); quietNote(seen ? '텔레그램으로는 보냈는데 자동화·단축어에서 답이 안 왔어요. 텔레그램 알림이 왔는지, 자동화의 앱이 텔레그램인지 확인해 주세요.' : '답이 없어 단축어를 엽니다.'); appleUnnotify(j.id); open(); setStatus('조용히 부르기가 안 돼서 단축어를 열었어요. 끝나면 ◀︎로 돌아오세요.'); }
       let r; try { r = await gas({ action: 'aiResult', id: j.id }); } catch { continue; }
       if (r && r.done) { if (quiet) { appleUnnotify(j.id); if (!loud) { glog('조용히 부르기 성공 ' + Math.round((Date.now() - t0) / 1000) + '초'); try { localStorage.setItem('dashQuietLast', new Date().toTimeString().slice(0, 5) + ' 조용히 부르기 성공 ' + Math.round((Date.now() - t0) / 1000) + '초'); } catch {} } } if (r.error) throw { code: r.error, message: r.message || '단축어 처리 실패' }; if (!String(r.text || '').trim()) throw { code: 'empty', message: '단축어가 빈 답을 보냈습니다.' }; if (imgs.length && /NOIMG/.test(r.text)) throw { code: 'noimg', message: '단축어가 그림을 모델에 넘기지 못했습니다(설정 → AI의 그림 단계 확인).' }; return r.text; }
     }
@@ -4197,7 +4234,7 @@ function appleHtml() {
       <li><button class="btn small" type="button" data-act="appleTest" ${md && gasOn() ? '' : 'disabled'}>${ic('spark')}Apple 시험해 보기</button> (단축어가 열렸다 끝나면 ◀︎로 돌아오기)</li>
     </ol>
     <b style="margin-top:.4rem">${ic('alarm')} 단축어 앱으로 안 넘어가고 조용히 (시험 · iOS 27 · 텔레그램)</b>
-    <span class="count">내 텔레그램 봇이 나에게 "AIJOB …" 메시지를 보내면 단축어 자동화가 뒤에서 위 단축어를 돌립니다. 텔레그램에는 작업 번호와 모델 이름만 갑니다(질문·열쇠는 안 감). ${APPLE_QUIET_WAIT}초 안에 답이 없으면 예전처럼 단축어를 엽니다.</span>
+    <span class="count">내 텔레그램 봇이 나에게 "AIJOB …" 메시지를 보내면 단축어 자동화가 뒤에서 위 단축어를 돌립니다. 텔레그램에는 작업 번호와 모델 이름만 갑니다(질문·열쇠는 안 감). 이걸 켜면 이 아이폰은 <b>다른 앱(Scriptable·단축어)을 띄우지 않아요</b>. Apple이 못 하는 것(뉴스·길 찾기·출장 준비, iCloud+ 없을 때 긴 질문·사진)은 켜져 있는 PC 대시보드가 대신 Gemini에 물어 돌려줘요(1~2분).</span>
     <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
       <li>App Store에서 <b>텔레그램</b> 설치·가입 → 알림 허용</li>
       <li>텔레그램에서 <b>@BotFather</b> 검색 → 대화 시작 → <b>/newbot</b> 보내기 → 봇 이름(아무거나) → 봇 아이디(끝이 bot, 예: <b>dashai_○○_bot</b>) → 받은 <b>토큰</b>(숫자:글자)을 복사해서 여기에: <input type="password" id="tgTokenIn" placeholder="123456:ABC…" value="${esc(tgToken())}" style="width:12rem" autocomplete="off"> ${tgToken() ? '(저장됨)' : ''}</li>
@@ -4298,6 +4335,11 @@ async function aiRunRaw(prompt, opts, json) {
   if (!bridgeOn() && isIOS() && appleMode() && gasOn() && appleFits(opts, images) && appleTakes(prompt, images)) {
     try { return await appleAsk(prompt, title, json, appleMode(), images); }
     catch (e) { if (e && e.code === 'cancelled') throw e; why = '아이폰 Apple Intelligence(단축어) 실패: ' + ((e && e.message) || ''); }
+  }
+  // no other app on this phone: what Apple cannot take goes to the PC; work nobody asked for right now is left to the PC itself
+  if (!bridgeOn() && noPopup()) {
+    if (!opts.ask && !images.length && !/사진|그림|캡처|탑승권/.test(title)) throw { code: 'cancelled', message: '아이폰에선 하지 않아요(PC가 해요).' };
+    return await pcAsk(prompt, title, json, images);
   }
   if (!bridgeOn() && scriptableOn() && gasOn()) {
     try { return await scriptableAsk(prompt, title, json, images); }
@@ -13443,7 +13485,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { commandPromptShort: (a, b) => commandPromptShort(a, b), appleShort: () => appleShort(), appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { shSet: (k, v) => shSet(k, v), shGet: k => shGet(k), kvKeys: () => lst('asKV').map(y => y.k), commandPromptShort: (a, b) => commandPromptShort(a, b), appleShort: () => appleShort(), appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
 })();
 </script>
 
