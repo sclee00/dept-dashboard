@@ -4046,11 +4046,11 @@ function aiConsent(opts) {
   // a background ask I turned down (or left unanswered) is not asked again for 6 hours
   if (!opts.ask && Date.now() - (AIOK.no[kind] || 0) < 6 * 3600000) return Promise.resolve(false);
   return new Promise(res => {
-    const it = { id: uid(), kind, why: aiWhy(opts), what: String(opts.ask || opts.title || kind).slice(0, 60), mine: !!opts.ask, sec: aiTypical(kind), res };
+    const it = { id: uid(), kind, who: (typeof appleMode === 'function' && isIOS() && appleMode() && !bridgeOn() && gasOn() && appleFits(opts, opts.images)) ? 'Apple Intelligence' : 'Gemini', why: aiWhy(opts), what: String(opts.ask || opts.title || kind).slice(0, 60), mine: !!opts.ask, sec: aiTypical(kind), res };
     // no answer in 10 minutes: nobody is looking, so go ahead (이장님 12-23: 안 보고 있을 땐 묻지 말고 불러)
     it.to = setTimeout(() => aiOkAnswer(it.id, true), 10 * 60000);
     AIOK.q.push(it); aiOkRender();
-    if (it.mine && typeof AS !== 'undefined' && asVisible()) asSay(`${it.why} Gemini에게 물어봐야 해요.${it.sec ? ` 보통 ${it.sec}초쯤 걸려요.` : ''} 물어볼까요?`, '', true);
+    if (it.mine && typeof AS !== 'undefined' && asVisible()) asSay(`${it.why} ${it.who}에게 물어봐야 해요.${it.sec ? ` 보통 ${it.sec}초쯤 걸려요.` : ''} 물어볼까요?`, '', true);
   });
 }
 function aiOkAnswer(id, ok, always, quiet) {
@@ -4062,7 +4062,7 @@ function aiOkAnswer(id, ok, always, quiet) {
 function aiOkRender() {
   let el = $('aiOkBar'); if (!AIOK.q.length) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'aiOkBar'; el.className = 'aiokbar'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Gemini에게 물어볼까요'); document.body.appendChild(el); }
-  el.innerHTML = AIOK.q.slice(0, 3).map(it => `<div class="aiokrow"><div><b>${ic('spark')}Gemini에게 물어볼까요?</b> <span class="count">${esc(it.what)}</span><div class="count">${esc(it.why)}${it.sec ? ` · 보통 ${it.sec}초` : ''}</div></div>
+  el.innerHTML = AIOK.q.slice(0, 3).map(it => `<div class="aiokrow"><div><b>${ic('spark')}${it.who || 'Gemini'}에게 물어볼까요?</b> <span class="count">${esc(it.what)}</span><div class="count">${esc(it.why)}${it.sec ? ` · 보통 ${it.sec}초` : ''}</div></div>
     <div class="row"><button class="btn small primary" type="button" data-act="aiOkYes" data-id="${it.id}">물어보기</button><button class="btn small" type="button" data-act="aiOkNo" data-id="${it.id}">안 물어요</button><button class="btn small" type="button" data-act="aiOkAlways" data-id="${it.id}" title="${esc(it.kind)}은(는) 앞으로 묻지 않고 바로">이 종류는 늘 바로</button></div></div>`).join('')
     + (AIOK.q.length > 3 ? `<div class="count">그 밖에 ${AIOK.q.length - 3}건 더 기다려요. <button class="linkish" type="button" data-act="aiOkAllNo">모두 안 물어요</button></div>` : '');
 }
@@ -4103,6 +4103,51 @@ function scriptableAsk(prompt, title, json, images) {
     throw { code: 'timeout', message: 'Scriptable 답을 기다리다 시간이 지났습니다.' };
   }, json, '아이폰 Gemini (Scriptable)');
 }
+/* ---------- iPhone: Apple Intelligence through a Shortcut ("모델 사용"), the job passes through my Apps Script (이장님 12-26) ----------
+   The shortcut gets {u: the job's address, p: where to put the answer, k, id, m: "device"|"pcc"} as its text input,
+   reads the question, asks the model the user picked (on-device or Private Cloud Compute) and posts the answer (aiDone). */
+const APPLE_SC = '대시보드AI애플';
+const appleMode = () => { try { const v = localStorage.getItem('dashApple') || ''; return v === 'device' || v === 'pcc' ? v : ''; } catch { return ''; } };
+const appleLab = m => m === 'pcc' ? 'Apple Intelligence (Private Cloud Compute)' : 'Apple Intelligence (기기 안 모델)';
+// the web is not reachable from the Apple model: news, routes, addresses, trip research and pictures stay with Gemini
+const appleFits = (opts, images) => !(images && images.length) && !(opts && opts.search) && !/뉴스|헤드라인|속보|길\s*찾기|→|주소|링크|사이트|웹|출장\s*준비|날씨|항공편/.test(String((opts && opts.title) || ''));
+function appleAsk(prompt, title, json, mode) {
+  prompt = String(prompt).replace(/^\(먼저\) 이 대화에서는 도구나 확장 기능[^\n]*\n\n/, '');
+  // the on-device model reads about 4 thousand tokens in all: a long question goes to Private Cloud Compute this time
+  const m = mode === 'device' && prompt.length > 6000 ? 'pcc' : mode;
+  if (m !== mode) glog('질문이 길어 이번만 Private Cloud Compute로: ' + (title || ''));
+  return aiProgress(title, async setStatus => {
+    setStatus('질문을 맡기는 중…');
+    const j = await gasPost({ action: 'aiPut', prompt, json: !!json, images: [], title: title || '' });
+    if (!j || !j.id) throw { code: 'apple', message: '작업을 맡기지 못했습니다.' };
+    const base = S.settings.gasUrl, u = base + (base.includes('?') ? '&' : '?') + new URLSearchParams({ action: 'aiGet', id: j.id, key: S.settings.gasKey });
+    const go = 'shortcuts://run-shortcut?name=' + encodeURIComponent(APPLE_SC) + '&input=text&text=' + encodeURIComponent(JSON.stringify({ u, p: base, k: S.settings.gasKey, id: j.id, m })); if (window.__openUrl) window.__openUrl(go); else location.href = go;
+    setStatus(`단축어가 ${m === 'pcc' ? 'Private Cloud Compute' : '기기 안 모델'}에 묻고 답을 기다리는 중입니다. 끝나면 ◀︎로 돌아오세요.`);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 5 * 60 * 1000) {
+      await new Promise(r => setTimeout(r, document.hidden ? 3000 : 1500));
+      let r; try { r = await gas({ action: 'aiResult', id: j.id }); } catch { continue; }
+      if (r && r.done) { if (r.error) throw { code: r.error, message: r.message || '단축어 처리 실패' }; if (!String(r.text || '').trim()) throw { code: 'empty', message: '단축어가 빈 답을 보냈습니다.' }; return r.text; }
+    }
+    throw { code: 'timeout', message: '단축어 답을 기다리다 시간이 지났습니다.' };
+  }, json, '아이폰 ' + appleLab(m));
+}
+function appleHtml() {
+  if (!isIOS() && !appleMode()) return '';
+  const md = appleMode(), r = (v, lab) => `<label class="chk"><input type="radio" name="appleMode" value="${v}" data-act="appleMode" ${md === v ? 'checked' : ''}> ${lab}</label>`;
+  return `<div class="bsec"><b>${ic('phone')} 아이폰에서 Apple Intelligence 쓰기 (단축어)</b>
+    <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상). 사진·뉴스·길 찾기·출장 준비처럼 웹이나 그림이 필요한 것은 그대로 Gemini가 맡습니다.</span>
+    <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·인터넷 없이, 긴 질문은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·인터넷 필요)')}</div>
+    <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
+      <li>단축어 앱 → <b>+</b> → 이름을 <b>${APPLE_SC}</b>로</li>
+      <li><b>사전 가져오기</b>: 입력 = <b>단축어 입력</b> (단축어 설정 ⓘ에서 "공유 시트에서 보기"는 꺼도 됨, 입력 없을 때 "계속")</li>
+      <li><b>사전 값 가져오기</b>: 키 <b>u</b> → <b>URL의 콘텐츠 가져오기</b> → <b>사전 값 가져오기</b>: 키 <b>job</b> → <b>사전 값 가져오기</b>: 키 <b>prompt</b> (이 결과를 변수 <b>질문</b>으로 설정)</li>
+      <li><b>사전 값 가져오기</b>: 키 <b>m</b> → <b>만약</b> 사전 값이 <b>pcc</b>이면 <b>모델 사용</b>(Private Cloud Compute, 요청 = 질문) · <b>그렇지 않으면</b> <b>모델 사용</b>(기기 내 모델, 요청 = 질문) · 두 곳 모두 <b>후속 질문</b>은 끔</li>
+      <li><b>URL의 콘텐츠 가져오기</b>: URL = 사전의 <b>p</b>, 방법 <b>POST</b>, 본문 <b>JSON</b> — action: <b>aiDone</b>, key: 사전의 <b>k</b>, id: 사전의 <b>id</b>, text: <b>만약 결과</b></li>
+      <li><button class="btn small" type="button" data-act="appleTest" ${md && gasOn() ? '' : 'disabled'}>${ic('spark')}시험해 보기</button> (단축어가 열렸다 끝나면 ◀︎로 돌아오기)</li>
+    </ol>
+  </div>`;
+}
 const imgOK = () => { const v = bridgeVer(); return v[0] > 1 || (v[0] === 1 && v[1] >= 2); }; // 1.2.1+ uses Gemini's own file input
 async function aiRun(prompt, opts, json) {
   opts = opts || {};
@@ -4137,7 +4182,7 @@ function aiGist(p) { p = String(p || ''); const m = p.match(/(?:명령|질문|�
 // "제미나이 왜 안 돼?": which way this device uses, and the reasons of the recent failures (from the shared Gemini log)
 function aiDiag() {
   const v = lst('aiLog').slice(-60), mine = v.filter(r => r.dev === devName()), bad = v.filter(r => r.err && r.err !== 'cancelled');
-  const way = aiWeb() ? 'Gemini 웹(크롬 확장)' : hostGemOn() || hostWebOn() ? 'PC 프로그램의 Gemini 창' : aiAuto() ? `Gemini API(${S.settings.aiModel || 'gemini-2.5-flash'})` : !bridgeOn() && scriptableOn() && gasOn() ? 'Scriptable' : '복사해서 붙여넣기 창(자동 처리 방법이 없음)';
+  const way = aiWeb() ? 'Gemini 웹(크롬 확장)' : hostGemOn() || hostWebOn() ? 'PC 프로그램의 Gemini 창' : aiAuto() ? `Gemini API(${S.settings.aiModel || 'gemini-2.5-flash'})` : !bridgeOn() && isIOS() && appleMode() && gasOn() ? appleLab(appleMode()) + '(웹·사진이 필요한 건 Gemini)' : !bridgeOn() && scriptableOn() && gasOn() ? 'Scriptable' : '복사해서 붙여넣기 창(자동 처리 방법이 없음)';
   const out = [`이 기기(${devName()})는 지금 ${way}로 물어요.`];
   if (!aiAuto() && !aiWeb() && !hostGemOn() && !hostWebOn()) out.push(isIOS() ? 'PC의 Gemini 웹이 이 기기엔 없어요. 아이폰·아이패드에선 설정 → AI의 "아이폰에서 Gemini 쓰기(Scriptable)"를 켜면 PC 없이 내 Gemini 계정으로 무료로 물을 수 있어요.' : '이 기기엔 Gemini 연결 확장이 없어요. 크롬에 확장을 설치하면 자동으로 물어요.');
   const n = mine.length, nb = mine.filter(r => r.err).length, ms = mine.filter(r => r.ms && !r.err).map(r => r.ms).sort((a, b) => a - b);
@@ -4191,6 +4236,10 @@ async function aiRunRaw(prompt, opts, json) {
     try { return await geminiAsk(prompt, opts.title, json, images, opts.search); }
     catch (e) { if (e && e.code === 'cancelled') throw e; why = 'Gemini API 실패: ' + ((e && e.message) || ''); }
   }
+  if (!bridgeOn() && isIOS() && appleMode() && gasOn() && appleFits(opts, images)) {
+    try { return await appleAsk(prompt, title, json, appleMode()); }
+    catch (e) { if (e && e.code === 'cancelled') throw e; why = '아이폰 Apple Intelligence(단축어) 실패: ' + ((e && e.message) || ''); }
+  }
   if (!bridgeOn() && scriptableOn() && gasOn()) {
     try { return await scriptableAsk(prompt, title, json, images); }
     catch (e) { if (e && e.code === 'cancelled') throw e; why = '아이폰 Gemini(Scriptable) 실패: ' + ((e && e.message) || '') + (e && e.code === 'action' ? ' (Apps Script를 버전 14로 배포해야 합니다)' : ''); }
@@ -4224,7 +4273,7 @@ function scriptableHtml() {
 }
 function aiSettingsHtml(s) {
   const on = s.aiMode === 'gemini', models = s.aiModels || [];
-  return `${scriptableHtml()}<div class="bsec"><b>${ic('spark')} AI 분석</b>
+  return `${appleHtml()}${scriptableHtml()}<div class="bsec"><b>${ic('spark')} AI 분석</b>
     <div class="row" style="flex-wrap:wrap;gap:.8rem">
       <label class="chk"><input type="radio" name="aiMode" value="web" data-act="aiMode" ${aiWeb() || (!bridgeOn() && s.aiMode === 'web') ? 'checked' : ''}> Gemini 웹 자동 (크롬 확장 · Pro 플랜 그대로)</label>
       <label class="chk"><input type="radio" name="aiMode" value="gemini" data-act="aiMode" ${on ? 'checked' : ''}> Gemini API 자동 (API 키)</label>
@@ -12533,6 +12582,10 @@ document.addEventListener('click', async ev0 => {
       }
       case 'scriptSetup': if (!gasOn()) return toast('먼저 Apps Script를 연결해 주세요.'); try { localStorage.setItem('dashScriptable', '1'); } catch {} location.href = scriptableUrl({ setup: 1, gas: S.settings.gasUrl, key: S.settings.gasKey }); setTimeout(() => { if (UI.dlg === 'settings') openSettings(); }, 1500); return;
       case 'scriptTest': location.href = scriptableUrl({ test: 1 }); return;
+      case 'appleMode': try { localStorage.setItem('dashApple', el.value || ''); } catch {} toast(el.value ? appleLab(el.value) + '로 묻습니다. 단축어 "' + APPLE_SC + '"를 만들어 두세요.' : 'Apple Intelligence를 쓰지 않습니다.'); if (UI.dlg === 'settings') openSettings(); return;
+      case 'appleTest': if (!appleMode() || !gasOn()) return toast('먼저 Apple Intelligence 방식을 고르고 Apps Script를 연결해 주세요.');
+        appleAsk('"연결됐어요"라고만 한국어로 답해 줘.', 'Apple Intelligence 연결 시험', false, appleMode()).then(t => toast('Apple Intelligence 답: ' + String(t).trim().slice(0, 60)), e => toast('시험 실패: ' + ((e && e.message) || e)));
+        return;
       case 'scriptOn': try { localStorage.setItem('dashScriptable', el.checked ? '1' : '0'); } catch {} return;
       case 'gemEmbed': UI.gemFrameBad = false; if (!el.checked) { gemDock(false); const ff = $('gemFrame'); if (ff) ff.remove(); } await saveSettings({ ...S.settings, gemEmbed: el.checked }); if (UI.dlg === 'settings') openSettings(); return;
       case 'gemDockOpen': if (UI.qtab === 'gem') qTab('auto'); else gemDock(true); return;
@@ -13296,7 +13349,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
 })();
 </script>
 
