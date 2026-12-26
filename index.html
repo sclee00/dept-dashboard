@@ -4121,8 +4121,8 @@ const ntfyTopic = (make) => { try { let t = localStorage.getItem('dashNtfyTopic'
 const appleQuiet = () => { try { return localStorage.getItem('dashAppleQuiet') === '1' && !!ntfyTopic(); } catch { return false; } };
 const APPLE_QUIET_WAIT = 40;
 async function appleNotify(id, m) {
-  const r = await fetch('https://ntfy.sh/' + ntfyTopic(), { method: 'POST', body: `AIJOB ${id} ${m}` });
-  if (!r.ok) throw new Error('ntfy ' + r.status);
+  // 12-26: 아이폰에서 바로 단축어가 열림(보내기 실패) → 답을 읽을 필요가 없으니 no-cors로 보냄(브라우저의 교차 출처 검사를 안 거침)
+  await fetch('https://ntfy.sh/' + encodeURIComponent(ntfyTopic()), { method: 'POST', mode: 'no-cors', body: `AIJOB ${id} ${m}` });
 }
 function appleUnnotify() {}
 function appleAutoDesc() {
@@ -4144,7 +4144,7 @@ function appleAsk(prompt, title, json, mode, images) {
     const base = S.settings.gasUrl, u = base + (base.includes('?') ? '&' : '?') + new URLSearchParams({ action: 'aiGet', id: j.id, key: S.settings.gasKey });
     const go = 'shortcuts://run-shortcut?name=' + encodeURIComponent(APPLE_SC) + '&input=text&text=' + encodeURIComponent(JSON.stringify({ u, p: base, k: S.settings.gasKey, id: j.id, m, n: imgs.length }));
     const open = () => { if (window.__openUrl) window.__openUrl(go); else location.href = go; };
-    let quiet = false; if (appleQuiet()) { try { await appleNotify(j.id, m); quiet = true; } catch (e) { glog('조용히 부르기 알림 실패: ' + ((e && e.message) || e)); } }
+    let quiet = false; if (appleQuiet()) { try { await appleNotify(j.id, m); quiet = true; } catch (e) { const w = (e && e.message) || String(e); glog('조용히 부르기 알림 실패: ' + w); toast('조용히 부르기: ntfy로 못 보냈어요(' + w.slice(0, 60) + '). 단축어를 엽니다.'); } }
     if (!quiet) open();
     setStatus(quiet ? `알림으로 조용히 ${m === 'pcc' ? 'Private Cloud Compute' : '기기 안 모델'}에 묻고 답을 기다리는 중입니다.` : `단축어가 ${m === 'pcc' ? 'Private Cloud Compute' : '기기 안 모델'}에 묻고 답을 기다리는 중입니다. 끝나면 ◀︎로 돌아오세요.`);
     const t0 = Date.now(); let loud = !quiet;
