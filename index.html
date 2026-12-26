@@ -4114,18 +4114,20 @@ const appleMode = () => { try { const v = localStorage.getItem('dashApple') || '
 const appleLab = m => m === 'pcc' ? 'Apple Intelligence (Private Cloud Compute)' : 'Apple Intelligence (기기 안 모델)';
 // the web is not reachable from the Apple model: news, routes, addresses and trip research stay with Gemini (pictures go to Private Cloud Compute, 이장님 12-26)
 const appleFits = (opts, images) => !(opts && opts.search) && !/뉴스|헤드라인|속보|길\s*찾기|→|주소|링크|사이트|웹|출장\s*준비|날씨|항공편/.test(String((opts && opts.title) || ''));
-// 조용히 부르기(시험, 이장님 12-26 "단축어로 안 넘어가고 백그라운드에서"): the dashboard shows a small notification "AIJOB <id> <model>";
-// an iOS 27 Shortcuts automation (when a notification from 대시보드 contains AIJOB) runs 대시보드AI애플 without opening the Shortcuts app.
-// If no answer comes back in a while, the usual way (opening the shortcut) takes over.
-const appleQuiet = () => { try { return localStorage.getItem('dashAppleQuiet') === '1' && 'Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator; } catch { return false; } };
+// 조용히 부르기(시험, 이장님 12-26 "단축어로 안 넘어가고 백그라운드에서"): the dashboard sends "AIJOB <id> <model>" to my own ntfy channel;
+// the ntfy app shows it, and an iOS 27 Shortcuts automation (a notification from ntfy containing AIJOB) runs 대시보드AI애플 without opening the Shortcuts app.
+// Only the job number and the model name pass through ntfy.sh (not the question, not the key). No answer in a while → the usual way (opening the shortcut).
+const ntfyTopic = (make) => { try { let t = localStorage.getItem('dashNtfyTopic') || ''; if (!t && make) { const a = new Uint8Array(12); crypto.getRandomValues(a); t = 'dd-' + [...a].map(x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); localStorage.setItem('dashNtfyTopic', t); } return t; } catch { return ''; } };
+const appleQuiet = () => { try { return localStorage.getItem('dashAppleQuiet') === '1' && !!ntfyTopic(); } catch { return false; } };
 const APPLE_QUIET_WAIT = 40;
 async function appleNotify(id, m) {
-  const r = await navigator.serviceWorker.ready; await r.showNotification('대시보드 AI', { body: `AIJOB ${id} ${m}`, tag: 'aijob-' + id, silent: true });
+  const r = await fetch('https://ntfy.sh/' + ntfyTopic(), { method: 'POST', body: `AIJOB ${id} ${m}` });
+  if (!r.ok) throw new Error('ntfy ' + r.status);
 }
-async function appleUnnotify(id) { try { const r = await navigator.serviceWorker.ready; for (const n of await r.getNotifications({ tag: 'aijob-' + id })) n.close(); } catch {} }
+function appleUnnotify() {}
 function appleAutoDesc() {
   const g = S.settings.gasUrl || '<Apps Script 주소>', k = S.settings.gasKey || '<열쇠>', q = g + (g.includes('?') ? '&' : '?') + 'action=aiGet&key=' + encodeURIComponent(k) + '&id=';
-  return `알림 본문은 "AIJOB 번호 모델" 형식이야. 본문에서 AIJOB 다음의 번호와 그다음의 모델(device 또는 pcc)을 꺼내. 그리고 다음 텍스트를 만들어: {"u":"${q}번호","p":"${g}","k":"${k}","id":"번호","m":"모델"} (번호와 모델 자리에 꺼낸 값을 넣어). 그 텍스트를 입력으로 "${APPLE_SC}" 단축어를 실행해.`;
+  return `알림 본문은 "AIJOB 번호 모델" 형식이야(ntfy 앱 알림). 본문에서 AIJOB 다음의 번호와 그다음의 모델(device 또는 pcc)을 꺼내. 그리고 다음 텍스트를 만들어: {"u":"${q}번호","p":"${g}","k":"${k}","id":"번호","m":"모델"} (번호와 모델 자리에 꺼낸 값을 넣어). 그 텍스트를 입력으로 "${APPLE_SC}" 단축어를 실행해.`;
 }
 function appleAsk(prompt, title, json, mode, images) {
   prompt = String(prompt).replace(/^\(먼저\) 이 대화에서는 도구나 확장 기능[^\n]*\n\n/, '');
@@ -4174,11 +4176,12 @@ function appleHtml() {
       <li><b>URL의 콘텐츠 가져오기</b>: URL = <b>보낼곳</b>, 방법 <b>POST</b>, 본문 <b>JSON</b>(모두 텍스트) — action: <b>aiDone</b>, key: <b>열쇠</b>, id: <b>번호</b>, text: <b>만약 결과</b></li>
       <li><button class="btn small" type="button" data-act="appleTest" ${md && gasOn() ? '' : 'disabled'}>${ic('spark')}시험해 보기</button> (단축어가 열렸다 끝나면 ◀︎로 돌아오기)</li>
     </ol>
-    <b style="margin-top:.4rem">${ic('alarm')} 단축어 앱으로 안 넘어가고 조용히 (시험 · iOS 27)</b>
-    <span class="count">대시보드가 작은 알림("AIJOB …")을 띄우면 단축어 자동화가 뒤에서 위 단축어를 돌립니다. ${APPLE_QUIET_WAIT}초 안에 답이 없으면 예전처럼 단축어를 엽니다.</span>
+    <b style="margin-top:.4rem">${ic('alarm')} 단축어 앱으로 안 넘어가고 조용히 (시험 · iOS 27 · ntfy 앱)</b>
+    <span class="count">대시보드가 ntfy 앱으로 작은 알림("AIJOB …")을 보내면 단축어 자동화가 뒤에서 위 단축어를 돌립니다. ntfy에는 작업 번호와 모델 이름만 갑니다(질문·열쇠는 안 감). ${APPLE_QUIET_WAIT}초 안에 답이 없으면 예전처럼 단축어를 엽니다.</span>
     <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
-      <li><button class="btn small" type="button" data-act="appleNotiPerm">${ic('alarm')}대시보드 알림 허용</button> ${'Notification' in window ? (Notification.permission === 'granted' ? '(허용됨)' : Notification.permission === 'denied' ? '(거부됨 — 설정 → 알림 → 대시보드에서 켜기)' : '') : '(이 화면에선 알림을 못 씀 — 홈 화면의 대시보드에서 열어 주세요)'}</li>
-      <li>단축어 앱 → <b>자동화</b> → <b>＋</b> → <b>알림</b> → 앱: <b>대시보드</b>, 본문에 <b>AIJOB</b> 포함 → <b>즉시 실행</b>(실행 전에 묻기 끔) → 동작 설명 칸에 <button class="btn small" type="button" data-act="appleAutoCopy" ${gasOn() ? '' : 'disabled'}>${ic('copy')}자동화 설명 복사</button>한 글 붙여 넣기 (열쇠가 들어 있으니 다른 사람에게 보내지 마세요)</li>
+      <li>App Store에서 <b>ntfy</b> 설치 → 알림 허용</li>
+      <li>ntfy 앱 → <b>＋</b> → 주제(Topic)에 <b>${esc(ntfyTopic(true))}</b> <button class="btn small" type="button" data-act="ntfyCopy">${ic('copy')}복사</button> 붙여 넣기 → 구독(Subscribe). 서버는 기본(ntfy.sh) 그대로</li>
+      <li>단축어 앱 → <b>자동화</b> → <b>＋</b> → <b>알림</b> → 앱: <b>ntfy</b>, 본문에 <b>AIJOB</b> 포함 → <b>즉시 실행</b>(실행 전에 묻기 끔) → 동작 설명 칸에 <button class="btn small" type="button" data-act="appleAutoCopy" ${gasOn() ? '' : 'disabled'}>${ic('copy')}자동화 설명 복사</button>한 글 붙여 넣기 (열쇠가 들어 있으니 다른 사람에게 보내지 마세요)</li>
       <li><label class="chk"><input type="checkbox" data-act="appleQuiet" ${localStorage.getItem('dashAppleQuiet') === '1' ? 'checked' : ''}> 조용히 부르기 쓰기</label> → 위 "시험해 보기"</li>
     </ol>
   </div>`;
@@ -12618,9 +12621,9 @@ document.addEventListener('click', async ev0 => {
       case 'scriptSetup': if (!gasOn()) return toast('먼저 Apps Script를 연결해 주세요.'); try { localStorage.setItem('dashScriptable', '1'); } catch {} location.href = scriptableUrl({ setup: 1, gas: S.settings.gasUrl, key: S.settings.gasKey }); setTimeout(() => { if (UI.dlg === 'settings') openSettings(); }, 1500); return;
       case 'scriptTest': location.href = scriptableUrl({ test: 1 }); return;
       case 'appleMode': try { localStorage.setItem('dashApple', el.value || ''); } catch {} toast(el.value ? appleLab(el.value) + '로 묻습니다. 단축어 "' + APPLE_SC + '"를 만들어 두세요.' : 'Apple Intelligence를 쓰지 않습니다.'); if (UI.dlg === 'settings') openSettings(); return;
-      case 'appleNotiPerm': if (!('Notification' in window)) return toast('이 화면에선 알림을 못 써요. 홈 화면의 대시보드에서 열어 주세요.'); try { const r = await Notification.requestPermission(); toast(r === 'granted' ? '알림을 허용했어요.' : '알림이 허용되지 않았어요. 설정 → 알림 → 대시보드에서 켜 주세요.'); } catch {} if (UI.dlg === 'settings') openSettings(); return;
+      case 'ntfyCopy': { const t = ntfyTopic(true); try { await navigator.clipboard.writeText(t); toast('주제 이름을 복사했어요. ntfy 앱에서 + 를 눌러 붙여 넣으세요.'); } catch { prompt('아래 주제 이름을 복사하세요', t); } return; }
       case 'appleAutoCopy': { const d = appleAutoDesc(); try { await navigator.clipboard.writeText(d); toast('자동화 설명을 복사했어요. 단축어 앱 자동화의 동작 설명 칸에 붙여 넣으세요.'); } catch { prompt('아래 글을 복사하세요', d); } return; }
-      case 'appleQuiet': try { localStorage.setItem('dashAppleQuiet', el.checked ? '1' : '0'); } catch {} if (el.checked && !appleQuiet()) toast('먼저 "대시보드 알림 허용"을 눌러 주세요.'); return;
+      case 'appleQuiet': try { localStorage.setItem('dashAppleQuiet', el.checked ? '1' : '0'); } catch {} if (el.checked) ntfyTopic(true); return;
       case 'appleDescCopy': try { await navigator.clipboard.writeText(APPLE_DESC); toast('설명을 복사했어요. 단축어 앱의 "단축어 설명" 칸에 붙여 넣으세요.'); } catch { prompt('아래 글을 복사하세요', APPLE_DESC); } return;
       case 'appleTest': if (!appleMode() || !gasOn()) return toast('먼저 Apple Intelligence 방식을 고르고 Apps Script를 연결해 주세요.');
         appleAsk('"연결됐어요"라고만 한국어로 답해 줘.', 'Apple Intelligence 연결 시험', false, appleMode()).then(t => toast('Apple Intelligence 답: ' + String(t).trim().slice(0, 60)), e => toast('시험 실패: ' + ((e && e.message) || e)));
