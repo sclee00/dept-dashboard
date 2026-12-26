@@ -9902,7 +9902,8 @@ async function asLocal(text, t, act) {
     if (part) hits = hits.filter(x => x.s != null && x.s >= part[0] && x.s < part[1]);
     if (!hits.length && d && (generic || kw)) return asSay(`${dayLab(d)}${part ? (part[0] === 0 ? ' 오전' : ' 오후') : ''}에는 ${generic ? kw : `"${kw}"`} 일정이 없어요.`), true;
     if (!hits.length || (generic && !d)) return false;
-    const all = /다|전부|모두|싹/.test(t) || generic;
+    // "다" as in 다 취소 — not the 다 of 다음 주·다른·the item's own name
+    const all = /다|전부|모두|싹/.test(t.replace(normT(kw), '').replace(/다음|다른|담주/g, '')) || generic;
     const pickHits = all ? hits.filter(x => !d || x.date === d).slice(0, 8) : [hits[0]];
     const move = /옮겨|미뤄|당겨|연기|바꿔|늦춰|늦추|늦게|일찍/.test(t);
     let acts;
@@ -9962,6 +9963,12 @@ async function asLocal(text, t, act) {
     return asSay(parts.length ? `${lab}${part ? (part[0] === 0 ? ' 오전' : part[0] === 720 ? ' 오후' : ' 저녁') : ''}에 비는 시간이에요. ${parts.slice(0, 4).join('. ')}.` : `${lab}${part ? (part[0] === 0 ? ' 오전' : part[0] === 720 ? ' 오후' : ' 저녁') : ''}에는 비는 시간이 없어요.`, html.join('')), true;
   }
   if (/^(오늘|내일|모레|글피|그날|[월화수목금토일]요일|다음주[월화수목금토일]요일|\d{1,2}월\d{1,2}일)(은|는|엔|에는)?[?？]?$/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === today); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html), true; } }
+  // "올해 남은 일정", "연말까지 일정", "이번 달 남은 일정": every day from today to the end of the month/year
+  if (!act && !/브리핑|빈시간|비어|마감/.test(t) && /(올해|연말까지|이번달|이달)(남은|에남은|안에|중)?(일정|스케줄|약속|뭐)/.test(t)) {
+    const y = +today.slice(0, 4), m = +today.slice(5, 7), end = /이번달|이달/.test(t) ? `${y}-${String(m).padStart(2, '0')}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}` : `${y}-12-31`;
+    const days = []; for (let d = today; d <= end && days.length < 40; d = addDays(d, 1)) days.push(d);
+    return asDaysSay(days, /이번달|이달/.test(t) ? '이번 달 남은 기간' : '올해 남은 기간'), true;
+  }
   // a plain list for "오늘 일정", "내일 뭐 있어" (the full briefing is for "브리핑")
   if (!act && !/브리핑/.test(t) && /(일정|스케줄|뭐있|뭐해|무슨일)/.test(t) && !/이번주|다음주|주간|빈/.test(t)) {
     if (partOf(t)) return asDaysSay([dayOf(text) || today], '', partOf(t)), true;
