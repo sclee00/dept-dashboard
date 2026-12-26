@@ -4136,8 +4136,8 @@ function appleHtml() {
   if (!isIOS() && !appleMode()) return '';
   const md = appleMode(), r = (v, lab) => `<label class="chk"><input type="radio" name="appleMode" value="${v}" data-act="appleMode" ${md === v ? 'checked' : ''}> ${lab}</label>`;
   return `<div class="bsec"><b>${ic('phone')} 아이폰에서 Apple Intelligence 쓰기 (단축어)</b>
-    <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상). 사진·뉴스·길 찾기·출장 준비처럼 웹이나 그림이 필요한 것은 그대로 Gemini가 맡습니다.</span>
-    <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·인터넷 없이, 긴 질문은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·인터넷 필요)')}</div>
+    <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상, 설정 → Apple Intelligence 및 Siri 켜기. 질문과 답이 Apps Script를 거치므로 어느 쪽이든 인터넷은 필요). 사진·뉴스·길 찾기·출장 준비처럼 웹이나 그림이 필요한 것은 그대로 Gemini가 맡습니다.</span>
+    <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·내용이 아이폰 밖 Apple 서버로 안 감, 긴 질문은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·Apple 서버에서 처리)')}</div>
     <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
       <li>단축어 앱 → <b>+</b> → 이름을 <b>${APPLE_SC}</b>로</li>
       <li><b>사전 가져오기</b>: 입력 = <b>단축어 입력</b> (단축어 설정 ⓘ에서 "공유 시트에서 보기"는 꺼도 됨, 입력 없을 때 "계속")</li>
