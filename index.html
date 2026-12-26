@@ -4111,6 +4111,11 @@ function scriptableAsk(prompt, title, json, images) {
    reads the question, asks the model the user picked (on-device or Private Cloud Compute) and posts the answer (aiDone). */
 const APPLE_SC = '대시보드AI애플';
 const appleMode = () => { try { const v = localStorage.getItem('dashApple') || ''; return v === 'device' || v === 'pcc' ? v : ''; } catch { return ''; } };
+// 12-26: Cloud Pro(PCC)는 iCloud+ 계정이 있어야 됨(이장님 아이폰에서 "iCloud+ 계정에 로그인해야" 오류) → 켜 둔 사람만 씀
+const applePccOk = () => { try { return localStorage.getItem('dashApplePcc') === '1'; } catch { return false; } };
+const appleBig = (prompt, images) => String(prompt || '').replace(/^\(먼저\) 이 대화에서는 도구나 확장 기능[^\n]*\n\n/, '').length > 2000 || !!(images && images.length);
+// this question can go to Apple: on-device takes short text only; long ones and pictures need Cloud Pro (iCloud+)
+const appleTakes = (prompt, images) => { const md = appleMode(); return md === 'pcc' ? applePccOk() : md === 'device' && (!appleBig(prompt, images) || applePccOk()); };
 const appleLab = m => m === 'pcc' ? 'Apple Intelligence (Private Cloud Compute)' : 'Apple Intelligence (기기 안 모델)';
 // the web is not reachable from the Apple model: news, routes, addresses and trip research stay with Gemini (pictures go to Private Cloud Compute, 이장님 12-26)
 const appleFits = (opts, images) => !(opts && opts.search) && !/뉴스|헤드라인|속보|길\s*찾기|→|주소|링크|사이트|웹|출장\s*준비|날씨|항공편/.test(String((opts && opts.title) || ''));
@@ -4178,7 +4183,8 @@ function appleHtml() {
   const md = appleMode(), r = (v, lab) => `<label class="chk"><input type="radio" name="appleMode" value="${v}" data-act="appleMode" ${md === v ? 'checked' : ''}> ${lab}</label>`;
   return `<div class="bsec"><b>${ic('phone')} 아이폰에서 Apple Intelligence 쓰기 (단축어)</b>
     <span class="count">Gemini 대신 이 아이폰의 Apple Intelligence가 답합니다(iOS 26 이상, 아이폰 15 Pro 이상, 설정 → Apple Intelligence 및 Siri 켜기. 질문과 답이 Apps Script를 거치므로 어느 쪽이든 인터넷은 필요). 그림이 있는 질문은 Private Cloud Compute로 보냅니다. 뉴스·길 찾기·출장 준비처럼 웹이 필요한 것은 그대로 Gemini가 맡습니다.</span>
-    <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·내용이 아이폰 밖 Apple 서버로 안 감, 2천 자 넘는 질문과 그림은 PCC로)')}${r('pcc', 'Private Cloud Compute (더 똑똑함·Apple 서버에서 처리)')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:.8rem">${r('', '쓰지 않음')}${r('device', '기기 안 모델 (빠름·내용이 아이폰 밖 Apple 서버로 안 감, 2천 자까지 글만)')}${r('pcc', 'Cloud Pro (더 똑똑함·Apple 서버, iCloud+ 필요)')}</div>
+    <label class="chk"><input type="checkbox" data-act="applePcc" ${applePccOk() ? 'checked' : ''}> iCloud+를 쓰고 있어요 — 긴 질문·그림도 Cloud Pro로 (끄면 긴 질문·그림은 Gemini가 맡음)</label>
     <ol class="count" style="margin:.2rem 0 .2rem 1.1rem;padding:0;line-height:1.7">
       <li><b>iOS 27 이상(쉬움):</b> 단축어 앱 → <b>+</b> → 맨 위 이름을 <b>${APPLE_SC}</b>로 → 아래 "단축어 설명" 칸에 <button class="btn small" type="button" data-act="appleDescCopy">${ic('copy')}설명 복사</button>한 글을 붙여 넣기 → 만들어지면 맨 아래 "시험해 보기". 2~8번은 손으로 만들 때만(이름은 똑같이).</li>
       <li><b>입력에서 사전 가져오기</b> → 파란 <b>입력</b>을 눌러 <b>단축어 입력</b> 고르기 → 맨 위에 생긴 "입력 받기" 칸에서 종류 <b>텍스트</b>, 입력이 없는 경우 <b>계속</b> (칸이 안 생기면 ⓘ → 공유 시트에서 보기 켜기)</li>
@@ -4289,7 +4295,7 @@ async function aiRunRaw(prompt, opts, json) {
     try { return await geminiAsk(prompt, opts.title, json, images, opts.search); }
     catch (e) { if (e && e.code === 'cancelled') throw e; why = 'Gemini API 실패: ' + ((e && e.message) || ''); }
   }
-  if (!bridgeOn() && isIOS() && appleMode() && gasOn() && appleFits(opts, images)) {
+  if (!bridgeOn() && isIOS() && appleMode() && gasOn() && appleFits(opts, images) && appleTakes(prompt, images)) {
     try { return await appleAsk(prompt, title, json, appleMode(), images); }
     catch (e) { if (e && e.code === 'cancelled') throw e; why = '아이폰 Apple Intelligence(단축어) 실패: ' + ((e && e.message) || ''); }
   }
@@ -12644,6 +12650,7 @@ document.addEventListener('click', async ev0 => {
         catch (e) { toast('대화방을 못 찾았어요: ' + ((e && e.message) || e)); }
         if (UI.dlg === 'settings') openSettings(); return; }
       case 'appleAutoCopy': { const d = appleAutoDesc(); try { await navigator.clipboard.writeText(d); toast('자동화 설명을 복사했어요. 단축어 앱 자동화의 동작 설명 칸에 붙여 넣으세요.'); } catch { prompt('아래 글을 복사하세요', d); } return; }
+      case 'applePcc': try { localStorage.setItem('dashApplePcc', el.checked ? '1' : '0'); } catch {} return;
       case 'appleQuiet': try { localStorage.setItem('dashAppleQuiet', el.checked ? '1' : '0'); } catch {} if (el.checked && !appleQuiet()) toast('봇 토큰과 대화방을 먼저 준비해 주세요.'); return;
       case 'appleDescCopy': try { await navigator.clipboard.writeText(APPLE_DESC); toast('설명을 복사했어요. 단축어 앱의 "단축어 설명" 칸에 붙여 넣으세요.'); } catch { prompt('아래 글을 복사하세요', APPLE_DESC); } return;
       case 'appleTest': if (!appleMode() || !gasOn()) return toast('먼저 Apple Intelligence 방식을 고르고 Apps Script를 연결해 주세요.');
