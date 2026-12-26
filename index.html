@@ -4125,15 +4125,20 @@ const APPLE_QUIET_WAIT = 40;
 const ntfyToken = () => { try { return (localStorage.getItem('dashNtfyToken') || '').trim(); } catch { return ''; } };
 const ntfyAuthQ = () => { const t = ntfyToken(); return t ? '&auth=' + encodeURIComponent(btoa('Bearer ' + t).replace(/=+$/, '')) : ''; };
 async function appleNotify(id, m) {
-  const base = 'https://ntfy.sh/' + encodeURIComponent(ntfyTopic()), msg = `AIJOB ${id} ${m}`;
-  try { await gas({ action: 'webGet', url: base + '/publish?message=' + encodeURIComponent(msg) + ntfyAuthQ() }); return; }
-  catch (e) { const w = (e && e.message) || String(e); glog('ntfy(Apps Script) 실패: ' + w); quietNote((/429/.test(w) ? 'ntfy가 요청이 너무 많다고 막음(429)' + (ntfyToken() ? '' : ' — ntfy 토큰을 넣어 주세요') : 'Apps Script로 ntfy 보내기 실패(' + w.slice(0, 50) + ')') + ' — 브라우저에서 직접 보냄'); }
-  const r = await fetch(base, { method: 'POST', body: msg, headers: ntfyToken() ? { Authorization: 'Bearer ' + ntfyToken() } : {} });
-  if (!r.ok) throw new Error('ntfy 응답 ' + r.status);
+  // 12-26: 토큰을 넣어도 Apps Script(구글 서버)로 보내면 429 → 토큰이 있으면 이 아이폰에서 내 계정으로 먼저 보내고, 안 되면 Apps Script로
+  const base = 'https://ntfy.sh/' + encodeURIComponent(ntfyTopic()), msg = `AIJOB ${id} ${m}`, tk = ntfyToken(), errs = [];
+  const direct = async () => { const r = await fetch(base, { method: 'POST', body: msg, headers: tk ? { Authorization: 'Bearer ' + tk } : {} }); if (!r.ok) throw new Error('응답 ' + r.status); };
+  const viaGas = () => gas({ action: 'webGet', url: base + '/publish?message=' + encodeURIComponent(msg) + ntfyAuthQ() });
+  for (const [name, f] of tk ? [['아이폰에서', direct], ['Apps Script로', viaGas]] : [['Apps Script로', viaGas], ['아이폰에서', direct]]) {
+    try { await f(); if (errs.length) quietNote(errs.join(' · ') + ' → ' + name + ' 보냄'); return; }
+    catch (e) { const w = (e && e.message) || String(e); errs.push(name + ' 실패(' + (/429/.test(w) ? '429 요청이 너무 많음' : w.replace(/페이지를 열지 못했습니다\s*/, '').slice(0, 40)) + ')'); glog('ntfy ' + name + ' 실패: ' + w); }
+  }
+  quietNote('ntfy로 못 보냄: ' + errs.join(' · ') + (tk ? '' : ' — ntfy 토큰을 넣어 주세요'));
+  throw new Error(errs.join(' · '));
 }
 function appleUnnotify() {}
 // what happened last time (stays in 설정 → AI, a toast is easy to miss under the progress pill)
-function quietNote(t) { try { localStorage.setItem('dashQuietLast', new Date().toTimeString().slice(0, 5) + ' ' + t); } catch {} toast(t); }
+function quietNote(t) { try { const o = localStorage.getItem('dashQuietLast') || '', now = new Date().toTimeString().slice(0, 5), keep = Date.now() - (+localStorage.getItem('dashQuietAt') || 0) < 90000 && o ? o + ' / ' : now + ' '; localStorage.setItem('dashQuietLast', keep + t); localStorage.setItem('dashQuietAt', String(Date.now())); } catch {} toast(t); }
 // did my message reach ntfy? (reading my own channel back; ntfy allows that from a web page)
 async function ntfyCheck(id) { try { const r = await fetch('https://ntfy.sh/' + encodeURIComponent(ntfyTopic()) + '/json?poll=1&since=2m' + ntfyAuthQ(), { cache: 'no-store' }); if (!r.ok) return null; const t = await r.text(); return t.includes('AIJOB ' + id); } catch { return null; } }
 function appleAutoDesc() {
