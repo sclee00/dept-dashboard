@@ -4615,7 +4615,7 @@ ${cmdContext()}
 동작 종류
 1) 새로 만들기: {"type": "event | task | block", "title": "짧은 제목", "date": "YYYY-MM-DD 또는 null (반복이면 첫 날짜, 모르면 null)", "time": "HH:MM 또는 null", "endTime": "HH:MM 또는 null", "allDay": true/false, "repeat": 반복 또는 null, "due": "할 일 기한 YYYY-MM-DD 또는 null", "kind": "회의 | 행사 | 마감 | 학사 | 개인", "important": true/false, "location": "장소 또는 null", "notes": "메모(편 번호·좌석 등) 또는 null"}
    event는 일정, task는 할 일, block은 내가 안 되는 시간(불가 시간).
-2) 기존 항목 고치기: {"type": "update", "ref": "위 목록의 번호 (예: e:abc, t:xyz, g:...)", 바뀌는 필드만: "title", "date", "time", "endTime", "allDay", "due", "important", "repeat"}
+2) 기존 항목 고치기: {"type": "update", "ref": "위 목록의 번호 (예: e:abc, t:xyz, g:...)", 바뀌는 필드만: "title", "date", "time", "endTime", "endDate"(여러 날 일정의 마지막 날, "○○까지로 늘려"), "allDay", "due", "important", "repeat"}
 3) 지우기: {"type": "delete", "ref": "e:… 또는 t:… 또는 g:…"} — 구글 캘린더 일정(g:)도 지울 수 있어 (실행 전에 내가 한 번 더 확인해).
 4) 반복 일정에서 하루만 빼기: {"type": "skip", "ref": "e:…", "date": "YYYY-MM-DD"}
 5) 할 일 완료: {"type": "done", "ref": "t:…"}
@@ -4643,7 +4643,7 @@ const appleShort = () => { try { return isIOS() && appleMode() === 'device' && !
 function commandPromptShort(text, hist) {
   const t0 = todayStr(), to = addDays(t0, 7), d = new Date();
   const head = `너는 내 업무 대시보드 비서야. 내 말을 대시보드가 실행할 동작으로 바꿔. JSON 하나로만 답해: {"actions":[...],"note":"나한테 할 말"}
-동작: 새 일정 {"type":"event","title":"짧은 제목","date":"YYYY-MM-DD","time":"HH:MM 또는 null","endTime":"HH:MM 또는 null"} · 할 일 {"type":"task","title":"…","due":"YYYY-MM-DD 또는 null"} · 고치기 {"type":"update","ref":"아래 [ ] 번호","date":"…","time":"…"} · 지우기 {"type":"delete","ref":"…"}
+동작: 새 일정 {"type":"event","title":"짧은 제목","date":"YYYY-MM-DD","time":"HH:MM 또는 null","endTime":"HH:MM 또는 null"} · 할 일 {"type":"task","title":"…","due":"YYYY-MM-DD 또는 null"} · 고치기 {"type":"update","ref":"아래 [ ] 번호","date":"…","time":"…","endDate":"여러 날이면 마지막 날"} · 지우기 {"type":"delete","ref":"…"}
 일정과 관계없는 질문이면 actions는 []로 두고 note에 한국어로 짧게 답해. 목록에 없는 일정은 지어내지 마. 애매하면 note에 물어봐. "3시"처럼 오전·오후가 없으면 1~7시는 오후.
 오늘: ${t0} (${WD[d.getDay()]}요일) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}
 `;
@@ -4675,6 +4675,7 @@ function cleanChange(a) {
   if (hmRe.test(a.time || '')) ch.time = a.time;
   if (hmRe.test(a.endTime || '')) ch.endTime = a.endTime;
   if (typeof a.allDay === 'boolean') ch.allDay = a.allDay;
+  if (isDate(a.endDate)) ch.endDate = a.endDate;
   if (isDate(a.due)) ch.due = a.due;
   if (typeof a.important === 'boolean') ch.imp = a.important ? 'high' : 'normal';
   if (['회의', '행사', '마감', '학사', '개인'].includes(a.kind)) ch.kind = a.kind;
@@ -4697,6 +4698,8 @@ function cleanRefAction(a) {
   if (it.kind === 't') x.ch = Object.fromEntries(Object.entries(x.ch).filter(([k]) => ['title', 'due', 'imp'].includes(k)));
   if (it.kind === 'g' && it.o.recurring) x.notes.push('구글 반복 일정 — 실행하면 이 날만/전체 중 묻습니다');
   if (it.kind === 'g' && !gasOn()) x.notes.push('구글 일정을 고치려면 Apps Script 연결이 필요합니다');
+  // a longer span is kept as an all-day span (as in the edit dialog): say so when the item had times
+  if (x.ch.endDate && (it.kind === 'g' ? it.o.spanTimed || !it.o.allDay : !!it.o.time) && x.ch.endDate > (x.ch.date || it.o.date)) x.notes.push('여러 날 일정이라 종일 일정으로 바뀝니다');
   if (x.ch.time && !x.ch.endTime && it.kind !== 't') { const o = it.o, len = it.kind === 'g' ? (o.allDay ? 60 : toMin(o.endTime) - toMin(o.time)) : (o.time ? evEnd(o) - toMin(o.time) : 60); x.ch.endTime = fromMin(Math.min(toMin(x.ch.time) + (len > 0 ? len : 60), 1439)); }
   return Object.keys(x.ch).length ? x : null;
 }
@@ -4708,6 +4711,7 @@ function describeRef(a) {
   const c = a.ch || {}, parts = [];
   if (c.title && it && c.title !== it.title) parts.push(`이름 → ${c.title}`);
   if (c.date) parts.push(`${it ? fmtShort(it.o.date) : ''} → ${fmtShort(c.date)}`);
+  if (c.endDate) parts.push(`마지막 날 → ${fmtShort(c.endDate)}${it && (it.kind === 'g' ? it.o.spanTimed || !it.o.allDay : !!it.o.time) ? ' (종일로)' : ''}`);
   if (c.allDay) parts.push('종일로'); else if (c.time) parts.push(`${c.time}–${c.endTime || ''}`);
   if (c.due) parts.push(`기한 → ${fmtShort(c.due)}`);
   if (c.imp) parts.push(c.imp === 'high' ? '중요로' : '일반으로');
@@ -4740,17 +4744,21 @@ async function applyRefAction(a) {
     if (c.title) upd.title = c.title; if (c.kind) upd.kind = c.kind; if (c.imp) upd.imp = c.imp; if (typeof c.absent === 'boolean') upd.absent = c.absent;
     if (c.date) { const len = isDate(e.endDate) && e.endDate > e.date ? Math.round((parse(e.endDate) - parse(e.date)) / 86400000) : 0; upd.date = c.date; upd.endDate = len ? addDays(c.date, len) : (e.endDate || ''); }
     if (c.allDay) { upd.time = ''; upd.endTime = ''; } else if (c.time) { upd.time = c.time; upd.endTime = c.endTime || fromMin(Math.min(toMin(c.time) + 60, 1439)); }
+    // "○○ 1/15까지로 늘려": a new last day (several days → an all-day span, as in the edit dialog)
+    if (c.endDate) { const sd = upd.date || e.date; if (c.endDate > sd) { upd.endDate = c.endDate; upd.time = ''; upd.endTime = ''; } else upd.endDate = ''; }
     if (c.repeat) { await patch('events', id, { repeat: null }); if (c.repeat !== 'none') { upd.repeat = c.repeat; if (!repMatch({ date: upd.date || e.date, repeat: c.repeat }, upd.date || e.date)) upd.date = nextOccurrences({ date: upd.date || e.date, repeat: c.repeat }, 1)[0] || upd.date || e.date; } }
     await patch('events', id, upd);
-    const g = e.googleId && (upd.title || upd.date || upd.time != null) ? await gUpdate(e.googleCal, e.googleId, { ...e, ...upd }) : '';
+    const g = e.googleId && (upd.title || upd.date || upd.time != null || upd.endDate !== undefined) ? await gUpdate(e.googleCal, e.googleId, { ...e, ...upd }) : '';
     return { n: 1, date: upd.date || e.date, g };
   }
   const g = it.o;
   if (c.imp) setMark(a.ref, { imp: c.imp });
   if (typeof c.absent === 'boolean') setMark(a.ref, { absent: c.absent });
-  if (!(c.title || c.date || c.time || c.allDay)) return { n: 1 };
+  if (!(c.title || c.date || c.time || c.allDay || c.endDate)) return { n: 1 };
   const nd = c.date || g.date, len = g.allDay && g.endDate > g.date ? Math.round((parse(g.endDate) - parse(g.date)) / 86400000) : 0;
-  const doc = (c.allDay || (g.allDay && !c.time)) ? { title: c.title || g.title, date: nd, endDate: len ? addDays(nd, len) : '', location: g.loc || '' }
+  const doc = c.endDate && c.endDate > nd ? { title: c.title || g.title, date: nd, endDate: c.endDate, location: g.loc || '' }
+    : c.endDate && g.allDay ? { title: c.title || g.title, date: nd, endDate: '', location: g.loc || '' }
+    : (c.allDay || (g.allDay && !c.time)) ? { title: c.title || g.title, date: nd, endDate: len ? addDays(nd, len) : '', location: g.loc || '' }
     : { title: c.title || g.title, date: nd, time: c.time || g.time, endTime: c.time ? c.endTime : (g.endTime === '24:00' ? '23:59' : g.endTime), location: g.loc || '' };
   if (g.recurring) {
     const cf = await gConfirmChange(g, doc, '바꿀'); if (!cf.ok) return { n: 0 };
@@ -9891,6 +9899,26 @@ async function asLocal(text, t, act) {
       return asSay(off ? `네, ${evSay(x)} ${jo(x.title, '은', '는')} 취소로 표시돼 있어요.` : st === 'absent' || m[4] || m[1] === '불참' ? `${evSay(x)} ${jo(x.title, '은', '는')} 불참으로 표시돼 있어요. 취소 표시는 없어요.` : `아니요, ${evSay(x)} ${jo(x.title, '은', '는')} 그대로 있어요. 취소 표시는 없어요.`), true; }
     if (kw.length >= 2) return asSay(`${d ? dayLab(d) + '에는' : '달력에서'} "${kw}" 일정을 찾지 못했어요.`), true;
   }
+  // "스키 1/15까지로 늘려", "학회 금요일까지로 변경", "스키 하루 연장": a new last day for a (multi-day) item
+  if ((/까지(로|으로)?(변경|늘려|늘리|연장|바꿔|바꾸|수정|고쳐|해줘|해)/.test(t) || /(하루|이틀|사흘|\d{1,2}일)(더)?(연장|늘려|늘리)/.test(t)) && !/일정(을|를)?(추가|넣)|언제|몇시|[?？]$/.test(t)) {
+    const cut = text.lastIndexOf('까지'), pre = cut > 0 ? text.slice(0, cut) : '', dm = [...pre.matchAll(new RegExp(DAYWORD.source, 'g'))].pop();
+    const relM = t.match(/(하루|이틀|사흘|(\d{1,2})일)(더)?(연장|늘려|늘리)/);
+    let src = text; if (dm && cut > 0) src = text.slice(0, dm.index) + ' ' + text.slice(cut + 2); if (relM) src = src.replace(/(하루|이틀|사흘|\d{1,2}\s*일)\s*(더)?\s*(연장|늘려|늘리)/, ' ');
+    src = src.replace(/(?<![\d/])\d{1,2}\s*\/\s*\d{1,2}\s*[-~–]\s*\d{1,2}(\s*\/\s*\d{1,2})?/g, ' ').replace(/(으로|로)?\s*(변경|늘려|늘리|연장|바꿔|바꾸|수정|고쳐|해줘|해)[가-힣]*/g, ' ');
+    const kw = kwOf(src), hits = kw.length >= 2 ? evFind(kw, addDays(today, -30), addDays(today, 180)) : [];
+    const x = hits.find(h => ((h.o.endDate && h.o.endDate > h.date ? h.o.endDate : h.date)) >= today) || hits[0];
+    if (kw.length >= 2 && !x) return asSay(`달력에서 "${kw}" 일정을 찾지 못했어요.`), true;
+    if (x) {
+      const last0 = x.o.endDate && x.o.endDate > x.date ? x.o.endDate : x.date;
+      const n = relM ? ({ 하루: 1, 이틀: 2, 사흘: 3 }[relM[1]] || +relM[2]) : 0, nl = relM ? addDays(last0, n) : dm ? dayOf(dm[0]) : '';
+      if (nl) {
+        if (nl <= x.date) return asSay(`${jo(x.title, '은', '는')} ${fmtShort(x.date)}에 시작해요. 마지막 날은 그 뒤로 말씀해 주세요.`), true;
+        if (nl === last0) return asSay(`${jo(x.title, '은', '는')} 이미 ${fmtShort(nl)}까지예요.`), true;
+        const acts = cleanActions([{ type: 'update', ref: x.ref, endDate: nl }]);
+        if (acts.length) { asCtxSet({ title: x.title, day: x.date }); return asSay(`${jo(x.title, '을', '를')} ${fmtShort(x.date)}부터 ${fmtShort(nl)}까지로 바꿀까요?${(x.src === 'g' ? x.o.spanTimed || !x.o.allDay : !!x.o.time) ? ' 시각이 있던 일정이라 종일 일정으로 바뀌어요.' : ''} 확인하고 실행을 눌러 주세요.`, asCard(acts), true), true; }
+      }
+    }
+  }
   // change or cancel an item by name: "교수회의 취소해", "교수회의 5시로 옮겨", "내일 오전 회의 다 취소"
   if ((/취소|지워|지우|삭제|빼줘|빼$|옮겨|미뤄|당겨|연기/.test(t) || /\d(분|시간)(만|정도|쯤)?(더)?(늦춰|늦추|늦게|일찍|뒤로|앞으로)/.test(t)) && !/일정(을|를)?(추가|넣)/.test(t) && !/(취소|삭제)(됐|된|되었|됬|인|야|이야|예요|인가)[가-힣]*[?？]*$/.test(t)) {
     // how far to move ("하루", "다음 주로") is not part of the item's name
@@ -13495,7 +13523,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { shSet: (k, v) => shSet(k, v), shGet: k => shGet(k), kvKeys: () => lst('asKV').map(y => y.k), commandPromptShort: (a, b) => commandPromptShort(a, b), appleShort: () => appleShort(), appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { openEdit: (k, i) => openEdit(k, i), gKey: g => gKey(g), shSet: (k, v) => shSet(k, v), shGet: k => shGet(k), kvKeys: () => lst('asKV').map(y => y.k), commandPromptShort: (a, b) => commandPromptShort(a, b), appleShort: () => appleShort(), appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
 })();
 </script>
 
