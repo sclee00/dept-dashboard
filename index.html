@@ -8495,6 +8495,11 @@ function kwOf(text) {
     .replace(/(을|를|은|는|이|가|에|도|좀|요|줘|주세요|해)(?=\s|$)/g, ' ').replace(/(?<=[가-힣])(을|를|은|는|에서|에)(?=\s|$)/g, ' ').replace(/(^|\s)(해|가야|가|가요|가지|하나|돼|되나|할까)(?=\s|[?？]|$)/g, ' ').replace(/[?？!.,~]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 const normT = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+// "다음달 스키일정" → "스키": a month word and a glued 일정 are not part of the item's name
+const MON_W = /(?<![가-힣])(다다음|이번|이|다음|담|지난|저번)\s*달(에|의)?/;
+const kwTrim = s => String(s).replace(new RegExp(MON_W.source, 'g'), ' ').replace(/(?<![가-힣])(이번|다음|담|지난|저번)\s*주(?!말)(에|의)?(?![가-힣])/g, ' ').replace(/(?<=[가-힣A-Za-z0-9]{2})\s*일정(?=[을를은는이가에]?(?:\s|$))/g, (m0, i, all) => /\s/.test(m0) && DAYWORD.test(all.slice(Math.max(0, i - 6), i)) ? m0 : ' ');
+// the month (YYYY-MM) a month word points at, or ''
+function monOf(s) { const m = String(s).match(MON_W); if (!m) return ''; const k = /다다음/.test(m[1]) ? 2 : /다음|담/.test(m[1]) ? 1 : /지난|저번/.test(m[1]) ? -1 : 0; const [y, mm] = todayStr().split('-').map(Number), t = new Date(y, mm - 1 + k, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }
 // calendar items whose title has the keyword, in a day range (local + Google), nearest first
 function evFind(kw, from, to, withOff) {
   const k = normT(kw); if (!k || k.length < 2) return [];
@@ -9526,6 +9531,19 @@ function fwSettingsHtml() {
 }
 async function asLocal(text, t, act) {
   if (/(탑승권|보딩패스|티켓|항공권|e티켓|이티켓)(보여|띄워|열어|꺼내|어디)/.test(t) || /^(탑승권|보딩패스|티켓|항공권|e티켓|이티켓|비행기표|비행기티켓)(좀)?(보여줘|줘)?[?？.!]*$/i.test(t)) return await ticketShow(), true;
+  // "회식 끝나고 일정 있어?", "회의 끝나고 뭐 있어?": what comes after a named item that day
+  if (!act && /(끝나고|끝난(뒤|후|다음)|마치고|마친(뒤|후)|다음에|뒤에|후에)(다른)?(일정|약속|뭐|무슨|또|있)/.test(t) && /있|뭐|무슨/.test(t) && !/전에|전까지|넣|추가|잡아/.test(t)) {
+    const m = String(text).replace(/\s+/g, ' ').match(/([가-힣A-Za-z0-9 ]+?)\s*(?:이|가)?\s*(?:끝나고|끝난\s*(?:뒤|후|다음)(?:에)?|마치고|마친\s*(?:뒤|후)(?:에)?|다음에|뒤에|후에)/);
+    const today = todayStr(), d0 = dayOf(text), from = d0 || today, to = d0 || addDays(today, 14);
+    const ws = m ? String(m[1]).replace(DAYWORD, ' ').replace(/^(그날|그때)\s*/, '').trim().split(' ').filter(Boolean) : [];
+    let As = []; for (let i = 0; i < ws.length && !As.length; i++) { const k = ws.slice(i).join(' '); if (k.length >= 2) As = evFind(k, from, to).filter(x => x.s != null && x.s >= 0 && (x.date > today || (x.src === 'e' ? evEnd(x.o) : x.o.e) > new Date().getHours() * 60 + new Date().getMinutes())); }
+    if (As.length) {
+      const A = As[0], endA = Math.min(A.src === 'e' ? evEnd(A.o) : A.o.e, 1439), rows = asDayList(A.date, false).filter(x => x.s >= 0 && x.s >= endA - 5 && normT(x.title) !== normT(A.title));
+      asCtxSet({ day: A.date, title: rows.length === 1 ? rows[0].title : '' });
+      const lab = `${dayLab(A.date)} ${A.title}${jo(A.title, '이', '가').slice(A.title.length)} ${sayHM(endA)}에 끝나고`;
+      return asSay(rows.length ? `${lab} 그 뒤로 ${rows.length}개 있어요. ${rows.map(asLine).join(', ')}.` : `${lab} 그 뒤로는 일정이 없어요.`, asListHtml(rows)), true;
+    }
+  }
   // "이번 주말 비어 있어?", "다음 주말 일정 있어?": Saturday and Sunday — what is on them (weekends are not working hours)
   if (!act && /주말/.test(t) && /빈시간|비는시간|비어|한가|시간(이)?(언제)?(되|돼|비|나|있|괜찮)|여유|일정|뭐있|약속/.test(t) && !/추가|넣어|넣|잡아|옮겨|지워|삭제/.test(t)) {
     const td0 = todayStr(), wd = parse(td0).getDay(), sat0 = wd === 0 ? addDays(td0, -1) : addDays(td0, 6 - wd), sat = /다음주말|담주말/.test(t) ? addDays(sat0, 7) : sat0;
@@ -9905,7 +9923,7 @@ async function asLocal(text, t, act) {
     const relM = t.match(/(하루|이틀|사흘|(\d{1,2})일)(더)?(연장|늘려|늘리)/);
     let src = text; if (dm && cut > 0) src = text.slice(0, dm.index) + ' ' + text.slice(cut + 2); if (relM) src = src.replace(/(하루|이틀|사흘|\d{1,2}\s*일)\s*(더)?\s*(연장|늘려|늘리)/, ' ');
     src = src.replace(/(?<![\d/])\d{1,2}\s*\/\s*\d{1,2}\s*[-~–]\s*\d{1,2}(\s*\/\s*\d{1,2})?/g, ' ').replace(/(으로|로)?\s*(변경|늘려|늘리|연장|바꿔|바꾸|수정|고쳐|해줘|해)[가-힣]*/g, ' ');
-    const kw = kwOf(src), hits = kw.length >= 2 ? evFind(kw, addDays(today, -30), addDays(today, 180)) : [];
+    const mo = monOf(src), kw = kwOf(kwTrim(src)), hits = (kw.length >= 2 ? evFind(kw, addDays(today, -30), addDays(today, 180)) : []).filter(h => !mo || h.date.slice(0, 7) === mo || (h.o.endDate || h.date).slice(0, 7) === mo);
     const x = hits.find(h => ((h.o.endDate && h.o.endDate > h.date ? h.o.endDate : h.date)) >= today) || hits[0];
     if (kw.length >= 2 && !x) return asSay(`달력에서 "${kw}" 일정을 찾지 못했어요.`), true;
     if (x) {
@@ -9925,7 +9943,7 @@ async function asLocal(text, t, act) {
     const relW = /(^|\s)((하루|이틀|사흘|일주일|한\s*주|이\s*주|\d{1,2}\s*(일|주))(만|정도|쯤)?\s*(뒤로|후로|앞으로|더)?|(다음|담)\s*주(로|에)?|\d{1,3}\s*(분|시간)(만|정도|쯤)?\s*(더\s*)?(뒤로|늦게|앞으로|일찍)?)\s*(?=미뤄|미루|연기|당겨|앞당겨|옮겨|늦춰|늦추|늦게|일찍)/;
     // nor is the day it goes to ("송년회 12월 30일로 옮겨" — the 30th is where it goes, not where it is)
     const toW = /(다음\s*주\s*[월화수목금토일]요일|[월화수목금토일]요일|오늘|내일|모레|글피|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*일)\s*(으로|로)(?=\s|$)/, src = text.replace(relW, ' ').replace(toW, ' ');
-    const d = dayOf(src), kw = kwOf(src), part = /오전/.test(t) ? [0, 720] : /오후/.test(t) ? [720, 1440] : null;
+    const d = dayOf(src), kw = kwOf(kwTrim(src)), part = /오전/.test(t) ? [0, 720] : /오후/.test(t) ? [720, 1440] : null;
     const generic = /^(회의|미팅|일정|약속|면담|수업|강의)$/.test(kw);
     // "내일 일정 취소해": which one? (never all of a day on its own)
     if (d && /^(일정|약속)$/.test(kw)) { const rows = asDayList(d, d === today); if (rows.length) { asCtxSet({ day: d, title: rows.length === 1 ? rows[0].title : '' }); return asSay(`${dayLab(d)} 일정은 ${rows.length}개예요. 어느 것을 ${/옮겨|미뤄|당겨|연기/.test(t) ? '옮길까요' : '취소할까요'}? 이름을 함께 말씀해 주세요.`, asListHtml(rows)), true; } return asSay(`${dayLab(d)}에는 ${d === today ? '남은 ' : ''}일정이 없어요.`), true; }
