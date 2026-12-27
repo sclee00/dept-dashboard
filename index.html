@@ -1474,6 +1474,7 @@ Object.assign(IP, {
   bed: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/><circle cx="6.5" cy="11.5" r="1.6"/>',
   plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
   train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/>',
+  travel: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 7v13M16 7v13"/>',
   car: '<path d="M3 13l2-6h14l2 6v4H3z"/><path d="M5 17v2M19 17v2M7.5 14h.01M16.5 14h.01"/>',
   rental: '<path d="M2 14l1.6-5h10.8l1.6 5v3H2z"/><path d="M4 17v2M14 17v2M5.5 14.5h.01M12.5 14.5h.01"/><circle cx="19.5" cy="6.5" r="2.5"/><path d="M19.5 9v6M19.5 12.5h1.8M19.5 14.5h1.2"/>',
   hospital: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>',
@@ -1512,6 +1513,8 @@ const ICON_RULES = [
   [/결재|서명|날인|승인/, 'pen'],
   // 숙박 — but a meeting or dinner held at a hotel keeps its own icon
   [/^(?!.*(회의|미팅|세미나|학회|만찬|식사|면담|발표|meeting)).*(숙박|숙소|호텔|hotel|체크\s*인|체크\s*아웃|check-?\s?(in|out)|료칸|게스트하우스|airbnb|에어비앤비|\binn\b|resort|리조트)/i, 'bed'],
+  // 여행 (출장이 아닌 것): 가방 아이콘 — 출장 날처럼 달력 칸 색칠도 고를 수 있음 (이장님 12-27)
+  [/^(?!.*출장).*(여행|관광|투어|휴양|travel|vacation|\btour\b)/i, 'travel'],
   [/출장|항공|비행|공항|해외|flight/i, 'plane'],
   [/ktx|srt|기차|열차|예매/i, 'train'],
   [/운전|차량|자동차|주차/, 'car'],
@@ -1557,7 +1560,7 @@ const ICON_GROUP = {
   개인: 'kc-개인',
   interview: 'kc-회의', hire: 'kc-회의', users: 'kc-회의', chat: 'kc-회의', 회의: 'kc-회의', video: 'kc-회의', phone: 'kc-회의',
   lecture: 'kc-학사', mic: 'kc-학사', paper: 'kc-학사', exam: 'kc-학사', grade: 'kc-학사', 학사: 'kc-학사', door: 'kc-학사', book: 'kc-학사', flask: 'kc-학사', medal: 'kc-학사',
-  plane: 'kc-행사', alarm: 'kc-마감', bed: 'kc-행사', train: 'kc-행사', car: 'kc-행사', rental: 'kc-행사', 행사: 'kc-행사',
+  plane: 'kc-행사', alarm: 'kc-마감', bed: 'kc-행사', train: 'kc-행사', car: 'kc-행사', rental: 'kc-행사', travel: 'kc-행사', 행사: 'kc-행사',
   hospital: 'kc-p', cake: 'kc-p', food: 'kc-p', sun: 'kc-p', home: 'kc-p', sword: 'kc-p', dumbbell: 'kc-p', fish: 'kc-p',
   won: 'kc-adm', pen: 'kc-adm', shield: 'kc-adm', doc: 'kc-adm', gavel: 'kc-adm', vote: 'kc-adm', server: 'kc-adm',
   마감: 'kc-마감'
@@ -1571,7 +1574,7 @@ function iconFor(text, fallback) {
   for (const [re, k] of ICON_RULES) if (re.test(t)) return k;
   return fallback;
 }
-const ICON_LEGEND = [['alarm', '알람 (아이폰)'], ['개인', '개인 일정'], ['interview', '면접'], ['hire', '채용'], ['회의', '회의'], ['gavel', '위원회'], ['video', '온라인'], ['lecture', '강의'], ['mic', '학회·세미나'], ['paper', '논문·심사'], ['exam', '시험'], ['grade', '성적'], ['학사', '졸업·학위'], ['door', '입시'], ['medal', '장학·시상'], ['users', '학생'], ['chat', '상담'], ['book', '교육'], ['flask', '연구'], ['doc', '제출·보고'], ['pen', '결재'], ['won', '예산·정산'], ['shield', '보험·세금'], ['server', '전산'], ['vote', '선거'], ['plane', '출장'], ['bed', '숙박'], ['train', '기차'], ['car', '차량'], ['rental', '렌터카'], ['hospital', '병원'], ['food', '식사'], ['cake', '축하'], ['sun', '휴가'], ['home', '가족'], ['sword', '검도'], ['dumbbell', '운동'], ['fish', '낚시'], ['phone', '전화'], ['행사', '행사'], ['마감', '마감'], ['할일', '할 일'], ['reply', '답장 기한'], ['lock', '불가 시간']];
+const ICON_LEGEND = [['alarm', '알람 (아이폰)'], ['개인', '개인 일정'], ['interview', '면접'], ['hire', '채용'], ['회의', '회의'], ['gavel', '위원회'], ['video', '온라인'], ['lecture', '강의'], ['mic', '학회·세미나'], ['paper', '논문·심사'], ['exam', '시험'], ['grade', '성적'], ['학사', '졸업·학위'], ['door', '입시'], ['medal', '장학·시상'], ['users', '학생'], ['chat', '상담'], ['book', '교육'], ['flask', '연구'], ['doc', '제출·보고'], ['pen', '결재'], ['won', '예산·정산'], ['shield', '보험·세금'], ['server', '전산'], ['vote', '선거'], ['plane', '출장'], ['travel', '여행'], ['bed', '숙박'], ['train', '기차'], ['car', '차량'], ['rental', '렌터카'], ['hospital', '병원'], ['food', '식사'], ['cake', '축하'], ['sun', '휴가'], ['home', '가족'], ['sword', '검도'], ['dumbbell', '운동'], ['fish', '낚시'], ['phone', '전화'], ['행사', '행사'], ['마감', '마감'], ['할일', '할 일'], ['reply', '답장 기한'], ['lock', '불가 시간']];
 
 /* ---------- event importance: 중요 / 일반 ---------- */
 const IMP_HIGH = /면접|채용|임용|공개\s*발표|위원회|심의|평의원|이사회|총장|학장|교무처|기획처|본부|감사|평가|인증|공청회|교수회의|학과회의|마감|제출|심사|예산|입시|학위|디펜스|defense|발표|출장|병원|진료|수술|장례|조문|결혼식|시험|성적|감독|입학식|졸업식|deadline/i;
@@ -6176,7 +6179,7 @@ function freeBadge(day) {
   return `<span class="free ${cls}" title="근무시간 중 빈 시간 ${durKo(n)}">${lab}</span>`;
 }
 /* ---------- trip days: a day holding an item whose icon is 출장 (or other chosen icons) gets a tinted cell ---------- */
-const TRIP_DEF = { on: true, color: '#2f6fb3', strength: 32, icons: ['plane'] };
+const TRIP_DEF = { on: true, color: '#2f6fb3', strength: 32, icons: ['plane', 'travel'] };
 const tripCfg = () => ({ ...TRIP_DEF, ...((S.settings && S.settings.trip) || {}) });
 function tripDay(day) {
   const c = tripCfg(); if (!c.on || !(c.icons || []).length) return false;
@@ -6193,7 +6196,7 @@ function tripSettingsHtml(s) {
   const c = tripCfg(), set = new Set(c.icons || []);
   const all = [['plane', '출장'], ...ICON_LEGEND.filter(([k]) => k !== 'plane')];
   return `<div class="bsec"><b>${ic('plane')} 출장 날짜 칸 색</b>
-    <span class="count">아이콘이 아래에서 고른 것(기본: 출장)인 일정·불가 시간이 있는 날은 달력 칸 전체에 색을 칠합니다. 여러 날짜에 걸친 출장은 그 날들 모두 칠합니다.</span>
+    <span class="count">아이콘이 아래에서 고른 것(기본: 출장·여행)인 일정·불가 시간이 있는 날은 달력 칸 전체에 색을 칠합니다. 여러 날짜에 걸친 출장은 그 날들 모두 칠합니다.</span>
     <div class="row" style="align-items:center;flex-wrap:wrap;gap:.8rem">
       <label class="chk"><input type="checkbox" id="tripOn" ${c.on ? 'checked' : ''}> 날짜 칸에 색 칠하기</label>
       <label>색 <input type="color" id="tripColor" value="${esc(c.color)}"></label>
@@ -7041,13 +7044,13 @@ function keySchedule(days) {
     if (e.date < from || e.date > to || absentOfEvent(e)) continue;
     const trip = trips.has(iconOfEvent(e)), imp = impOfEvent(e) === 'high'; if (!trip && !imp) continue;
     const t = toMin(e.time), allDay = t == null || e.span;
-    push(e.date, allDay ? null : t, allDay ? null : evEnd(e), e.title, trip ? '출장' : '중요');
+    push(e.date, allDay ? null : t, allDay ? null : evEnd(e), e.title, trip ? (iconOfEvent(e) === 'travel' ? '여행' : '출장') : '중요');
   }
   for (const g of visibleG()) {
     if (g.date < from || g.date > to) continue;
     const st = statusOfG(g); if (st === 'absent' || st === 'cancel') continue;
     const trip = trips.has(iconOfG(g)), imp = impOfG(g) === 'high'; if (!trip && !imp) continue;
-    push(g.date, g.allDay ? null : toMin(g.time), g.allDay ? null : toMin(g.endTime), g.title, trip ? '출장' : '중요');
+    push(g.date, g.allDay ? null : toMin(g.time), g.allDay ? null : toMin(g.endTime), g.title, trip ? (iconOfG(g) === 'travel' ? '여행' : '출장') : '중요');
   }
   for (let d = from; d <= to; d = addDays(d, 1)) {
     try { for (const b of blocksOn(d)) if (trips.has(iconOfBlock(b))) push(d, b.allDay ? null : b.s, b.allDay ? null : b.e, b.label, '출장'); } catch {}
