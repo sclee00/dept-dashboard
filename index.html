@@ -239,7 +239,7 @@ html.askb .assist{padding-bottom:.3rem}html.askb .asmain{padding-bottom:.2rem;ga
 .cell.out{opacity:.42}
 .cell.past .citems{opacity:var(--past-o,.6)}
 .cell .ci2.pastit,.cell .crow.pastit{opacity:var(--past-o,.6);filter:grayscale(1)}.cell .crow.pastit .ci2.pastit{opacity:1;filter:none}
-.cell.today{border:2px solid var(--accent);padding:calc(.3rem - 1px) calc(.35rem - 1px)}
+.cell.today{border:2px solid var(--accent);padding:calc(.3rem - 1px) calc(.35rem - 1px)}.cell.today .dn .dd{background:var(--accent);color:var(--on-accent,#fff);border-radius:999px;padding:0 .38em;min-width:1.5em;display:inline-block;text-align:center}
 .cell.sel{background:var(--accent-soft);border-color:var(--accent)}
 .chead{display:flex;align-items:center;justify-content:space-between;gap:.25rem;min-width:0}
 .dn{font-family:var(--mono);font-weight:500;font-size:.92rem;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:.3rem}
@@ -6251,7 +6251,7 @@ function renderCal() {
       d.getDay() === 0 ? 'sun' : '', d.getDay() === 6 ? 'sat' : '',
       s === t ? 'today' : '', s === UI.selDay ? 'sel' : '', s < t ? 'past' : '', workWin(s) ? '' : 'off', tripDay(s) ? 'trip' : ''].join(' ');
     html += `<div role="button" tabindex="0" class="${cls}" data-act="pickDay" data-day="${s}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일${tripDay(s) ? ', 출장' : ''}, 항목 ${items.length}개">
-      <span class="chead"><span class="dn">${wk && (d.getDate() === 1 || i === 0) ? `<b>${d.getMonth() + 1}월</b>` : ''}${d.getDate()}${s === t ? '<em>오늘</em>' : ''}</span>${freeBadge(s)}</span>
+      <span class="chead"><span class="dn">${wk && (d.getDate() === 1 || i === 0) ? `<b>${d.getMonth() + 1}월</b>` : ''}<span class="dd">${d.getDate()}</span></span>${freeBadge(s)}</span>
       <span class="citems">${shown.map(x => { const tip = esc((x.tm ? x.tm + ' ' : '') + x.tx) + (x.dk ? ' · 끌어서 날짜 옮기기' : ''), drag = x.dk ? ` draggable="true" data-dk="${esc(x.dk)}"` : '', st = x.gc ? ` style="--gc:${esc(x.gc)}"` : '';
         const fa = x.tr ? fxAttrs(x.tr) : { cls: '', st: '', data: '' }, sty = [x.gc ? `--gc:${esc(x.gc)}` : '', fa.st].filter(Boolean).join(';');
         const chip = `<span class="ci2 ${x.cls || ''} ${fa.cls}"${sty ? ` style="${sty}"` : ''}${fa.data}${titles ? '' : ` title="${tip}"${drag}`}>${ic(x.ic, x.kc || '')}</span>`;
