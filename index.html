@@ -3895,14 +3895,26 @@ function hostGemPlace() {
   if (typeof window.hostGemPlace !== 'function') return;
   const box = $('qGemBox'), dpr = window.devicePixelRatio || 1;
   const vis = box && UI.qtab === 'gem' && !document.body.classList.contains('locked') && !document.body.classList.contains('mini') && !(UI.dlg && UI.dlg !== 'gem') && box.offsetParent !== null;
-  const r = vis ? box.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
+  // the program's view is a window laid over the page and is not clipped by it: cut it to what is actually visible
+  // (inside every scrolling/clipping parent and the window), or it spills over the panel's edge
+  let r = { x: 0, y: 0, width: 0, height: 0 };
+  if (vis) {
+    const b = box.getBoundingClientRect(); let L = b.left, T = b.top, R = b.right, B = b.bottom;
+    for (let el = box.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+      const cs = getComputedStyle(el); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const q = el.getBoundingClientRect(), bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+      L = Math.max(L, q.left + bl); T = Math.max(T, q.top + bt); R = Math.min(R, q.left + bl + el.clientWidth); B = Math.min(B, q.top + bt + el.clientHeight);
+    }
+    L = Math.max(L, 0); T = Math.max(T, 0); R = Math.min(R, innerWidth); B = Math.min(B, innerHeight);
+    if (R - L > 0 && B - T > 0) r = { x: L, y: T, width: R - L, height: B - T };
+  }
   const k = [Math.round(r.x * dpr), Math.round(r.y * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr), vis ? 1 : 0].join(',');
   if (k === hostGemPlace.k) return; hostGemPlace.k = k;
   window.hostGemPlace(Math.round(r.x * dpr), Math.round(r.y * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr), !!vis).catch(() => {});
 }
 // the program says its Gemini view was closed (only that view — never the dashboard): leave the Gemini tab
 window.__hostGemClosed = () => { try { if (UI.qtab === 'gem') qTab('as'); hostGemPlace.k = ''; toast('Gemini 창만 닫았어요. 다시 쓰려면 Gemini 탭을 누르세요.'); } catch {} };
-if (typeof window.hostGemPlace === 'function') { setInterval(hostGemPlace, 300); addEventListener('resize', () => { hostGemPlace.k = ''; hostGemPlace(); }); }
+if (typeof window.hostGemPlace === 'function') { setInterval(hostGemPlace, 300); addEventListener('resize', () => { hostGemPlace.k = ''; hostGemPlace(); }); addEventListener('scroll', () => hostGemPlace(), true); }
 const hostWebOn = () => typeof window.hostGemini === 'function' && gasOn() && S.settings.aiMode !== 'gemini' && S.settings.aiMode !== 'copy';
 function hostWebAsk(prompt, title, json, images) {
   return aiProgress(title, async setStatus => {
