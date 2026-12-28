@@ -16,6 +16,7 @@
  *               일정 설명(메모) 읽기·쓰기, 내 드라이브의 dashboard-data.json 읽기·쓰기 (아이폰 등 폴더 저장이 안 되는 기기용)
  * 버전 4부터 드라이브 권한이 추가되었습니다. 코드를 바꾼 뒤 authorize를 한 번 더 실행해 권한을 허용하세요.
  * 버전 21: 기억한 사진 보관 (photoPut / photoGet / photoDel) — 대시보드가 암호화해서 보낸 것만 데이터 폴더의 photos에 한 장씩 저장
+ * 버전 22: 여러 날에 걸친 시각 일정(시작 시각 ~ 마지막 날 끝 시각)을 그대로 고침 — 하루 연장해도 종일로 바뀌지 않음
  * 버전 18: 항공편 실시간 정보 (flight) — 인천공항 공공데이터(인천 출발편)와 AeroDataBox(전 세계)에서 게이트·변경 시각·상태를 가져옴.
  *          키는 flightKey로 스크립트 속성(ICN_KEY, ADB_KEY)에만 보관. 일정 만들기·고치기에 popup(분) 알림 추가.
  * 버전 17: 스스로 업데이트 (selfUpdate) — 대시보드에서 새 Code.gs를 보내면 KEY는 그대로 두고 코드를 바꾼 뒤 새 버전으로 배포
@@ -54,7 +55,7 @@ function doGet(e) {
   if (p.key !== KEY) return out({ ok: false, error: 'key' });
   try {
     switch (p.action) {
-      case 'ping': return out({ ok: true, email: Session.getEffectiveUser().getEmail(), tz: Session.getScriptTimeZone(), version: 21, learnFire: !!PropertiesService.getScriptProperties().getProperty('ROUTINE_TOKEN'), flight: { icn: !!PropertiesService.getScriptProperties().getProperty('ICN_KEY'), adb: !!PropertiesService.getScriptProperties().getProperty('ADB_KEY') }, forward: dashAddress(), gemini: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), advanced: typeof Calendar !== 'undefined' });
+      case 'ping': return out({ ok: true, email: Session.getEffectiveUser().getEmail(), tz: Session.getScriptTimeZone(), version: 22, learnFire: !!PropertiesService.getScriptProperties().getProperty('ROUTINE_TOKEN'), flight: { icn: !!PropertiesService.getScriptProperties().getProperty('ICN_KEY'), adb: !!PropertiesService.getScriptProperties().getProperty('ADB_KEY') }, forward: dashAddress(), gemini: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), advanced: typeof Calendar !== 'undefined' });
       case 'dataGet': return out(Object.assign({ ok: true }, dataGet(p)));
       case 'dataFiles': return out({ ok: true, current: PropertiesService.getScriptProperties().getProperty('DATA_FILE_ID') || '', files: dataFiles() });
       case 'dataUse': return out(Object.assign({ ok: true }, dataUse(p)));
@@ -487,7 +488,8 @@ function fmt(d, f) {
 
 function timeRange(p) {
   const st = toDate(p.date, p.time);
-  let en = p.endTime ? toDate(p.date, p.endTime) : null;
+  // a timed event over several days (스키 1/13 22:00 – 1/15 23:00): the end is on its own day
+  let en = p.endTime ? toDate(p.endDate && p.endDate > p.date ? p.endDate : p.date, p.endTime) : null;
   if (!en || en <= st) en = new Date(st.getTime() + 3600000);
   return [st, en];
 }

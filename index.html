@@ -1734,8 +1734,8 @@ function renderLegend() {
 function googleBody(doc) {
   const body = { summary: doc.title, location: doc.location || '' };
   if (toMin(doc.time) != null) {
-    const en = fromMin(Math.min(evEnd(doc), 1439));
-    body.start = { dateTime: `${doc.date}T${doc.time}:00`, timeZone: TZ }; body.end = { dateTime: `${doc.date}T${en}:00`, timeZone: TZ };
+    const span = isDate(doc.endDate) && doc.endDate > doc.date && toMin(doc.endTime) != null, en = span ? doc.endTime : fromMin(Math.min(evEnd(doc), 1439));
+    body.start = { dateTime: `${doc.date}T${doc.time}:00`, timeZone: TZ }; body.end = { dateTime: `${span ? doc.endDate : doc.date}T${en}:00`, timeZone: TZ };
   } else {
     const last = isDate(doc.endDate) && doc.endDate > doc.date ? doc.endDate : doc.date;
     body.start = { date: doc.date }; body.end = { date: addDays(last, 1) };
@@ -1761,7 +1761,7 @@ async function gUpdate(cal, gid, doc) {
     }
     if (oauthReady() && doc.titleOnly) { await gapi(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal || 'primary')}/events/${encodeURIComponent(gid)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ summary: doc.title, location: doc.location || '' }) }); return 'ok'; }
     if (gasOn()) {
-      await gas({ action: 'update', cal: cal || 'primary', id: gid, ...gScopeP(doc), ...(doc.memo && typeof doc.memo.text === 'string' ? { description: doc.memo.text } : {}), title: doc.title, date: doc.date, time: toMin(doc.time) != null ? doc.time : '', endTime: toMin(doc.time) != null ? fromMin(Math.min(evEnd(doc), 1439)) : '', endDate: doc.endDate || '', location: doc.location || '', days: repDays(doc) ? repDays(doc).join(',') : '', until: repDays(doc) && isDate(doc.repeat.until) ? doc.repeat.until : '' });
+      await gas({ action: 'update', cal: cal || 'primary', id: gid, ...gScopeP(doc), ...(doc.memo && typeof doc.memo.text === 'string' ? { description: doc.memo.text } : {}), title: doc.title, date: doc.date, time: toMin(doc.time) != null ? doc.time : '', endTime: toMin(doc.time) != null ? (isDate(doc.endDate) && doc.endDate > doc.date && toMin(doc.endTime) != null ? doc.endTime : fromMin(Math.min(evEnd(doc), 1439))) : '', endDate: doc.endDate || '', location: doc.location || '', days: repDays(doc) ? repDays(doc).join(',') : '', until: repDays(doc) && isDate(doc.repeat.until) ? doc.repeat.until : '' });
       return 'ok';
     }
     if (oauthReady()) {
@@ -3887,6 +3887,8 @@ function hostGemPlace() {
   if (k === hostGemPlace.k) return; hostGemPlace.k = k;
   window.hostGemPlace(Math.round(r.x * dpr), Math.round(r.y * dpr), Math.round(r.width * dpr), Math.round(r.height * dpr), !!vis).catch(() => {});
 }
+// the program says its Gemini view was closed (only that view — never the dashboard): leave the Gemini tab
+window.__hostGemClosed = () => { try { if (UI.qtab === 'gem') qTab('as'); hostGemPlace.k = ''; toast('Gemini 창만 닫았어요. 다시 쓰려면 Gemini 탭을 누르세요.'); } catch {} };
 if (typeof window.hostGemPlace === 'function') { setInterval(hostGemPlace, 300); addEventListener('resize', () => { hostGemPlace.k = ''; hostGemPlace(); }); }
 const hostWebOn = () => typeof window.hostGemini === 'function' && gasOn() && S.settings.aiMode !== 'gemini' && S.settings.aiMode !== 'copy';
 function hostWebAsk(prompt, title, json, images) {
@@ -4682,6 +4684,8 @@ function cleanChange(a) {
   if (typeof a.absent === 'boolean') ch.absent = a.absent;
   return ch;
 }
+// a Google timed span (22:00 – next days 23:00) keeps its times when its last day changes (Apps Script 22+)
+const spanKeeps = it => !!(it && it.kind === 'g' && it.o.spanTimed && it.o.stTime && it.o.enTime && (!gasOn() || gsHas() >= 22));
 function cleanRefAction(a) {
   const it = refItem(a.ref); if (!it) return null;
   const x = { type: a.type, ref: String(a.ref), title: it.title, notes: [] };
@@ -4699,7 +4703,7 @@ function cleanRefAction(a) {
   if (it.kind === 'g' && it.o.recurring) x.notes.push('구글 반복 일정 — 실행하면 이 날만/전체 중 묻습니다');
   if (it.kind === 'g' && !gasOn()) x.notes.push('구글 일정을 고치려면 Apps Script 연결이 필요합니다');
   // a longer span is kept as an all-day span (as in the edit dialog): say so when the item had times
-  if (x.ch.endDate && (it.kind === 'g' ? it.o.spanTimed || !it.o.allDay : !!it.o.time) && x.ch.endDate > (x.ch.date || it.o.date)) x.notes.push('여러 날 일정이라 종일 일정으로 바뀝니다');
+  if (x.ch.endDate && !spanKeeps(it) && (it.kind === 'g' ? it.o.spanTimed || !it.o.allDay : !!it.o.time) && x.ch.endDate > (x.ch.date || it.o.date)) x.notes.push('여러 날 일정이라 종일 일정으로 바뀝니다');
   if (x.ch.time && !x.ch.endTime && it.kind !== 't') { const o = it.o, len = it.kind === 'g' ? (o.allDay ? 60 : toMin(o.endTime) - toMin(o.time)) : (o.time ? evEnd(o) - toMin(o.time) : 60); x.ch.endTime = fromMin(Math.min(toMin(x.ch.time) + (len > 0 ? len : 60), 1439)); }
   return Object.keys(x.ch).length ? x : null;
 }
@@ -4711,7 +4715,7 @@ function describeRef(a) {
   const c = a.ch || {}, parts = [];
   if (c.title && it && c.title !== it.title) parts.push(`이름 → ${c.title}`);
   if (c.date) parts.push(`${it ? fmtShort(it.o.date) : ''} → ${fmtShort(c.date)}`);
-  if (c.endDate) parts.push(`마지막 날 → ${fmtShort(c.endDate)}${it && (it.kind === 'g' ? it.o.spanTimed || !it.o.allDay : !!it.o.time) ? ' (종일로)' : ''}`);
+  if (c.endDate) parts.push(`마지막 날 → ${fmtShort(c.endDate)}${it && spanKeeps(it) ? ` (${it.o.enTime}까지)` : it && (it.kind === 'g' ? it.o.spanTimed || !it.o.allDay : !!it.o.time) ? ' (종일로)' : ''}`);
   if (c.allDay) parts.push('종일로'); else if (c.time) parts.push(`${c.time}–${c.endTime || ''}`);
   if (c.due) parts.push(`기한 → ${fmtShort(c.due)}`);
   if (c.imp) parts.push(c.imp === 'high' ? '중요로' : '일반으로');
@@ -4756,7 +4760,8 @@ async function applyRefAction(a) {
   if (typeof c.absent === 'boolean') setMark(a.ref, { absent: c.absent });
   if (!(c.title || c.date || c.time || c.allDay || c.endDate)) return { n: 1 };
   const nd = c.date || g.date, len = g.allDay && g.endDate > g.date ? Math.round((parse(g.endDate) - parse(g.date)) / 86400000) : 0;
-  const doc = c.endDate && c.endDate > nd ? { title: c.title || g.title, date: nd, endDate: c.endDate, location: g.loc || '' }
+  const keepT = c.endDate && !c.time && !c.allDay && spanKeeps({ kind: 'g', o: g });
+  const doc = c.endDate && c.endDate > nd ? { title: c.title || g.title, date: nd, endDate: c.endDate, location: g.loc || '', ...(keepT ? { time: g.stTime, endTime: g.enTime } : {}) }
     : c.endDate && g.allDay ? { title: c.title || g.title, date: nd, endDate: '', location: g.loc || '' }
     : (c.allDay || (g.allDay && !c.time)) ? { title: c.title || g.title, date: nd, endDate: len ? addDays(nd, len) : '', location: g.loc || '' }
     : { title: c.title || g.title, date: nd, time: c.time || g.time, endTime: c.time ? c.endTime : (g.endTime === '24:00' ? '23:59' : g.endTime), location: g.loc || '' };
@@ -9941,7 +9946,7 @@ async function asLocal(text, t, act) {
         if (nl <= x.date) return asSay(`${jo(x.title, '은', '는')} ${fmtShort(x.date)}에 시작해요. 마지막 날은 그 뒤로 말씀해 주세요.`), true;
         if (nl === last0) return asSay(`${jo(x.title, '은', '는')} 이미 ${fmtShort(nl)}까지예요.`), true;
         const acts = cleanActions([{ type: 'update', ref: x.ref, endDate: nl }]);
-        if (acts.length) { asCtxSet({ title: x.title, day: x.date }); return asSay(`${jo(x.title, '을', '를')} ${fmtShort(x.date)}부터 ${fmtShort(nl)}까지로 바꿀까요?${(x.src === 'g' ? x.o.spanTimed || !x.o.allDay : !!x.o.time) ? ' 시각이 있던 일정이라 종일 일정으로 바뀌어요.' : ''} 확인하고 실행을 눌러 주세요.`, asCard(acts), true), true; }
+        if (acts.length) { asCtxSet({ title: x.title, day: x.date }); return asSay(`${jo(x.title, '을', '를')} ${fmtShort(x.date)}부터 ${fmtShort(nl)}까지로 바꿀까요?${x.src === 'g' && spanKeeps({ kind: 'g', o: x.o }) ? ` 시각은 그대로(${fmtShort(x.date)} ${x.o.stTime} ~ ${fmtShort(nl)} ${x.o.enTime})예요.` : (x.src === 'g' ? x.o.spanTimed || !x.o.allDay : !!x.o.time) ? ' 시각이 있던 일정이라 종일 일정으로 바뀌어요.' : ''} 확인하고 실행을 눌러 주세요.`, asCard(acts), true), true; }
       }
     }
   }
@@ -13377,7 +13382,7 @@ async function pushAllG() {
    versions and, at one press, sends it to my Apps Script, which replaces and redeploys itself, then checks the new version answers. */
 const GS = { v: 0, code: '', busy: false, paste: false }; try { GS.paste = localStorage.getItem('dashGsPaste') === '1'; } catch {}
 // the fingerprint of the Code.gs this page was published with: a file that was changed on its own is never sent to my Apps Script
-const GS_SHA = '4af2e0f57666de9692a4981b6257ad9aabecc07fe57e6d2d8907f093b14559d6';
+const GS_SHA = '562016157a3b11eae5bb4c15a5a86ce17335b77b1c8be5fa35f8d17f242d92f9';
 const gsHas = () => +((UI.ping && UI.ping.ok !== false && UI.ping.version) || 0);
 const gsNew = () => GS.v > 0 && gsHas() > 0 && GS.v > gsHas();
 async function gsLoad() {
@@ -13549,7 +13554,7 @@ try {
     .observe(ps, { childList: true, subtree: true, characterData: true });
 } catch {}
 setInterval(() => { if (UI.qtab === 'stat' && !document.hidden) renderStat(); }, 30000);
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { homeMonth: () => homeMonth(), openEdit: (k, i) => openEdit(k, i), gKey: g => gKey(g), shSet: (k, v) => shSet(k, v), shGet: k => shGet(k), kvKeys: () => lst('asKV').map(y => y.k), commandPromptShort: (a, b) => commandPromptShort(a, b), appleShort: () => appleShort(), appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dd = { G, homeMonth: () => homeMonth(), openEdit: (k, i) => openEdit(k, i), gKey: g => gKey(g), shSet: (k, v) => shSet(k, v), shGet: k => shGet(k), kvKeys: () => lst('asKV').map(y => y.k), commandPromptShort: (a, b) => commandPromptShort(a, b), appleShort: () => appleShort(), appleAutoDesc: () => appleAutoDesc(), aiRunRaw: (a, b, c) => aiRunRaw(a, b, c), appleFits: (a, b) => appleFits(a, b), appleHtml: () => appleHtml(), aiDiag: () => aiDiag(), setGas: (g, gp) => { gas = g; gasPost = gp; }, gsRemind, PHM, phUnlock, TTS, asSpeakText: (a, b) => asSpeakText(a, b), GS, gsCheck: f => gsCheck(f), phGuess: f => phGuess(f), phGuessText: (a, b) => phGuessText(a, b), phTicketName: s => phTicketName(bcbpParse(s).flights), phMatch: (a, b) => phMatch(a, b), phHandle: (a, b) => phHandle(a, b), phList: () => phList(), kvGet: k => kvGet(k), kvSet: (k, v) => kvSet(k, v), alarmIconChange: (p, to) => alarmIconChange(p, to), alarmIconTick: () => alarmIconTick(), lnWaiting: () => lnWaiting(), photoIn: f => photoIn(f), tmTest: () => ({ tmEnded, tmAutoAsk, tmRouteTick, tmBackCheck, tmOn, GEO, LAY, NET, tmTripAll: () => tripsSoon(30, 5), tmTrip, tmLeg, tmDir, tmRouteKey, tmPlaceKey, tmRouteCalc, shSet, shGet, tmPhase, tmChips, tmSet, dawnPrep, iconFor, boatOf, alarmWhen, alarmTick }), iconFor: (t, f) => iconFor(t, f), ticketFromFiles: f => ticketFromFiles(f), phoneSetup: m => phoneSetup(m), AS, asInUse: m => asInUse(m), newsSame: (a, b) => newsSame(a, b), wakeRe: () => wakeRe(), newsParse: x => newsParse(x), newsImportant: x => newsImportant(x), learnDigest: () => learnDigest(), aiProgress: (...a) => aiProgress(...a), aiLogAdd: (...a) => aiLogAdd(...a), gapReportText: () => gapReportText(), rtFromText: x => rtFromText(x), rtTick: () => rtTick(), whereAmI: () => whereAmI(), blParse: x => blParse(x), blPick: () => blPick(), blNudge: () => blNudge(), S, UI, lst, lstSet, listBaseSave, NEWS, devNoteAdd: (...a) => devNoteAdd(...a), newsRemark: () => newsRemark(), newsParse: (...a) => newsParse(...a), newsDedupe: (...a) => newsDedupe(...a), newsHead: (...a) => newsHead(...a), aiRuleSet: (...a) => aiRuleSet(...a), pastWeeksText: (...a) => pastWeeksText(...a), sayTitle: (...a) => sayTitle(...a), asNotify: (...a) => asNotify(...a), ENC, encPack: (...a) => encPack(...a), encOpen: (...a) => encOpen(...a), encDerive: (...a) => encDerive(...a), encUse: (...a) => encUse(...a), LEARN, learnFind: (...a) => learnFind(...a), add: (...a) => add(...a), patch: (...a) => patch(...a), autoRules: () => autoRules(), cmdTpl: (...a) => cmdTpl(...a), cmdRuleLearn: (...a) => cmdRuleLearn(...a), cmdRuleUse: (...a) => cmdRuleUse(...a), placeAnswer: (...a) => placeAnswer(...a), placeLearn: (...a) => placeLearn(...a), tripsSoon: (...a) => tripsSoon(...a), sample, aiRun, gLoad, parseG, impOfEvent, impLegacyAsk, G, add, UNDO, undoArm, doUndo, patchItem: (c, id, d) => patch(c, id, d), replyFmt, delegFmt, fixNames, keyLine, snapshot, mergeIn, renderAll, FS, G, parseEdit, normalizeCmd, pickDT, parseCommand, multiAdd: x => multiAdd(x), busyOn: d => busyOn(d) };
 })();
 </script>
 
