@@ -3864,7 +3864,16 @@ function relayCancel() { const r = UI.relay; UI.relay = null; UI.dlg = null; $('
 const aiAuto = () => S.settings.aiMode === 'gemini' && gasOn();
 // in the Windows program there is no Chrome extension: Gemini web is asked through Chrome (a small page there takes the job from my Apps Script)
 // the Windows program shows Gemini itself in the bottom "Gemini" tab (its own Edge view placed over that tab)
-const hostGemOn = () => typeof window.hostGemAsk === 'function' && S.settings.aiMode !== 'gemini' && S.settings.aiMode !== 'copy';
+// the program (DeptDashboard.exe) that runs this page: before 1.5.4 its Gemini view could get stuck as a separate white
+// "Gemini" window, and closing that closed the whole program — so the in-app Gemini is used only from 1.5.4, and an
+// older program says so (which file is running, so a stale shortcut or autostart is easy to spot)
+const HOST = { v: '', exe: '' };
+const verGE = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return true; };
+if (typeof window.hostInfo === 'function') setTimeout(() => window.hostInfo().then(r => {
+  HOST.v = (r && r.version) || ''; HOST.exe = (r && r.exe) || '';
+  if (HOST.v && !verGE(HOST.v, '1.5.4')) toast(`이 프로그램(DeptDashboard.exe ${HOST.v})은 예전 것이에요. Gemini 창을 닫으면 대시보드까지 꺼지는 문제가 남아 있어요. 새로 빌드한 DeptDashboard.exe로 실행해 주세요.${HOST.exe ? ' 지금 실행 중인 파일: ' + HOST.exe : ''}`, { ms: 20000 });
+}).catch(() => {}), 1500);
+const hostGemOn = () => typeof window.hostGemAsk === 'function' && (!HOST.v || verGE(HOST.v, '1.5.4')) && S.settings.aiMode !== 'gemini' && S.settings.aiMode !== 'copy';
 const HOSTGEM = {};
 window.__hostGemStatus = (id, t) => { const h = HOSTGEM[id]; if (h) h.status(t); };
 window.__hostGemDone = (id, r) => { const h = HOSTGEM[id]; if (!h) return; delete HOSTGEM[id]; let o = null; try { o = JSON.parse(r); } catch {} h.done(o || { error: 'run', message: '답을 읽지 못했습니다.' }); };
