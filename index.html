@@ -6196,6 +6196,8 @@ function freeBadge(day) {
   return `<span class="free ${cls}" title="근무시간 중 빈 시간 ${durKo(n)}">${lab}</span>`;
 }
 /* ---------- trip days: a day holding an item whose icon is 출장 (or other chosen icons) gets a tinted cell ---------- */
+// 출장(서류가방)·여행(여행가방)은 예전 비행기 아이콘과 똑같이 '떠나는 일정'으로 봄 (이장님 12-28)
+const isGoIcon = k => k === 'plane' || k === 'trip' || k === 'travel';
 const TRIP_DEF = { on: true, color: '#2f6fb3', strength: 32, icons: ['trip', 'plane', 'travel'] };
 const tripCfg = () => ({ ...TRIP_DEF, ...((S.settings && S.settings.trip) || {}) });
 function tripDay(day) {
@@ -9826,7 +9828,7 @@ async function asLocal(text, t, act) {
         if (d && f.date !== d && parse(f.date).getDay() !== parse(d).getDay()) asSay(`${dayLab(d)}에는 타실 비행기가 없어요. ${name}은 ${sayDay(tr.start)}부터 ${jo(sayDay(tr.end), '이에요', '예요')}.`);
         asCtxSet({ trip: tr.dest || '', day: f.date, title: '' });
         return asSay(f.endTime ? `${sayDay(f.date)} ${jo(sayTitle(f.title), '은', '는')} ${sayHM(toMin(f.time))}에 떠나서 ${sayHM(toMin(f.endTime))}에 도착해요.` : `도착 시각은 달력에 없어요. ${sayDay(f.date)} ${sayHM(toMin(f.time))}에 떠나는 ${jo(sayTitle(f.title), '이에요', '예요')}.`), true; }
-      const fls = tr.items.filter(x => x.time && ((x.icon === 'plane' && !/출장/.test(x.title)) || /flight|항공|비행|→|->/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+      const fls = tr.items.filter(x => x.time && ((isGoIcon(x.icon) && !/출장|여행/.test(x.title)) || /flight|항공|비행|→|->/i.test(x.title))).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
       const out = fls[0], back = fls.length > 1 ? fls[fls.length - 1] : null, goLab = !back && out && /\bto\s+(gimpo|incheon|seoul)\b|김포행|인천행|→\s*(김포|인천)/i.test(out.title || '') ? '오는 편은' : '가는 편은', hotel = a.hotel || (tripHotel(tr) || {}).title;
       const fS = f => `${sayDay(f.date)} ${sayHM(toMin(f.time))} ${sayTitle(f.title)}`;
       asCtxSet({ trip: tr.dest || '', day: tr.start, title: name });
@@ -10492,7 +10494,7 @@ function tripScanItems(from, to) {
 }
 // travel itself, by the title: "출장준비", "출장비 정산", a meeting at a hotel are not travel
 const TRIP_NOT = /준비|신청|보고|정산|결과|품의|서류|계획|복명|취소|반납|결재/;
-const isTripItem = x => !!travelKind(x.title) || (!TRIP_NOT.test(x.title) && (['trip', 'plane', 'train', 'bed'].includes(x.icon) || TRIP_RE.test(x.title))) || (x.end > x.date && /학회|conference|워크숍|workshop|심포지엄/i.test(x.title));
+const isTripItem = x => !!travelKind(x.title) || (!TRIP_NOT.test(x.title) && (['trip', 'plane', 'travel', 'train', 'bed'].includes(x.icon) || TRIP_RE.test(x.title))) || (x.end > x.date && /학회|conference|워크숍|workshop|심포지엄/i.test(x.title));
 // trips that start within `days` days: the first travel item, and the related ones up to two weeks later (return flight, check-out)
 function tripsSoon(days = 5, back = 0) {
   const t = todayStr(), all = tripScanItems(addDays(t, -back - 14), addDays(t, days + 14)).filter(isTripItem), trips = [];
@@ -10650,7 +10652,7 @@ const KR_PLACES = /김포|제주|김해|부산|대구|광주|청주|여수|울�
 function tripIntl(tr, p) {
   const a = (p && p.ai) || {};
   if (a.domestic === true) return false; if (a.domestic === false) return true;
-  const flights = tr.items.filter(x => x.icon === 'plane' || /항공|비행|flight|공항/i.test(x.title) || /\b[A-Z0-9]{2}\s?\d{2,4}\b/.test(x.title));
+  const flights = tr.items.filter(x => isGoIcon(x.icon) || /항공|비행|flight|공항/i.test(x.title) || /\b[A-Z0-9]{2}\s?\d{2,4}\b/.test(x.title));
   // every flight names a Korean domestic airport ("Flight to ○○" with a domestic airport) → domestic, whatever a place lookup says
   const KR_AP = /김포|제주|김해|대구|광주|청주|여수|울산|포항|양양|원주|사천|군산|무안|gimpo|jeju|gimhae|busan|daegu|gwangju|cheongju|yeosu|ulsan|pohang|yangyang|wonju|sacheon|gunsan|muan/i;
   if (flights.length && flights.every(x => KR_AP.test(x.title)) && !flights.some(x => /인천|incheon|icn/i.test(x.title))) return false;
@@ -10673,7 +10675,7 @@ function tripConflicts(tr) {
 // what seems to be missing from the bookings
 function tripMissing(tr, p) {
   const out = [], intl = tripIntl(tr, p), titles = tr.items.map(x => x.title + ' ' + x.memo).join(' | ');
-  const flights = tr.items.filter(x => x.icon === 'plane' || /항공|비행|flight|→|->/i.test(x.title));
+  const flights = tr.items.filter(x => isGoIcon(x.icon) || /항공|비행|flight|→|->/i.test(x.title));
   if (flights.length === 1 && intl) out.push('돌아오는 항공편이 일정에 없습니다. 귀국편을 예약했는지 확인하세요.');
   const hotel = tr.items.some(x => /호텔|hotel|숙소|airbnb|에어비앤비|체크인|check-?in|inn|resort/i.test(x.title + ' ' + x.loc));
   if (tr.end > tr.start && !hotel) out.push('숙소 일정이 보이지 않습니다. 숙소를 예약했다면 일정으로 넣어 두면 공항→숙소 길까지 챙겨 드립니다.');
@@ -11073,7 +11075,7 @@ function placeAnswer(tr) {
   const hotelItem = tripHotel(tr);
   const route = hotelItem && aiRules().find(x => x.type === 'route' && (placeKey(hotelItem.title + hotelItem.loc).includes(x.key)));
   if (hotelItem && !route) return null; // a new hotel: ask once
-  const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /항공|비행|flight|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && (x.icon === 'plane' || /항공|비행|flight/i.test(x.title)));
+  const fl = tr.items.find(x => x.time && (isGoIcon(x.icon) || /항공|비행|flight|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && (isGoIcon(x.icon) || /항공|비행|flight/i.test(x.title)));
   let flight = null;
   if (fl) { const apName = /김포/.test(fl.title) ? '김포공항' : /인천|ICN/i.test(fl.title) || pl.domestic === false ? '인천공항' : ''; const ap = aiRules().find(x => x.type === 'airport' && x.home === tripHome() && apName && placeKey(apName).includes(x.key.slice(0, 2)));
     if (!ap) return null; flight = { date: fl.date, time: fl.time, airport: ap.airport, intl: pl.domestic === false, homeMin: ap.homeMin, how: ap.how }; }
@@ -11231,7 +11233,7 @@ async function asWeekNarr(next) {
   for (const tr of trips) {
     const p = await tripPlan(tr), a = (p && p.ai) || {}, name = tripName(tr, p);
     say.push(phrase('tripOpen', { label, name }));
-    const fl = tr.items.find(x => x.time && (x.icon === 'plane' || /flight|항공|비행|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && /flight|항공|비행|→/i.test(x.title));
+    const fl = tr.items.find(x => x.time && (isGoIcon(x.icon) || /flight|항공|비행|→|->/i.test(x.title)) && x.date === tr.start) || tr.items.find(x => x.time && /flight|항공|비행|→/i.test(x.title));
     const hotel = a.hotel || (tripHotel(tr) || {}).title;
     const bits = [];
     if (fl) bits.push(`${sayDay(fl.date)} ${sayHM(toMin(fl.time))} ${jo(sayTitle(fl.title), '이고', '고')}`);
