@@ -6247,7 +6247,8 @@ function renderCal() {
     const s = ymd(d), items = filtItems(cellItems(s));
     const shown = items.length > UI.cap ? items.slice(0, Math.max(1, UI.cap - 1)) : items;
     const more = items.length - shown.length;
-    const cls = ['cell', !wk && d.getMonth() !== m.getMonth() ? 'out' : '', d.getDay() === 0 ? 'sun' : '', d.getDay() === 6 ? 'sat' : '',
+    const cls = ['cell', !wk && d.getMonth() !== m.getMonth() && s < t ? 'out' : '',   // other-month days are dimmed only when already past
+      d.getDay() === 0 ? 'sun' : '', d.getDay() === 6 ? 'sat' : '',
       s === t ? 'today' : '', s === UI.selDay ? 'sel' : '', s < t ? 'past' : '', workWin(s) ? '' : 'off', tripDay(s) ? 'trip' : ''].join(' ');
     html += `<div role="button" tabindex="0" class="${cls}" data-act="pickDay" data-day="${s}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일${tripDay(s) ? ', 출장' : ''}, 항목 ${items.length}개">
       <span class="chead"><span class="dn">${wk && (d.getDate() === 1 || i === 0) ? `<b>${d.getMonth() + 1}월</b>` : ''}${d.getDate()}${s === t ? '<em>오늘</em>' : ''}</span>${freeBadge(s)}</span>
