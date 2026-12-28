@@ -6199,7 +6199,8 @@ function freeBadge(day) {
 // 출장(서류가방)·여행(여행가방)은 예전 비행기 아이콘과 똑같이 '떠나는 일정'으로 봄 (이장님 12-28)
 const isGoIcon = k => k === 'plane' || k === 'trip' || k === 'travel';
 const TRIP_DEF = { on: true, color: '#2f6fb3', strength: 32, icons: ['trip', 'plane', 'travel'] };
-const tripCfg = () => ({ ...TRIP_DEF, ...((S.settings && S.settings.trip) || {}) });
+// a saved choice made when 출장 was the plane icon: 비행기 칸 색 = 출장·여행도 (이장님 12-28: 출장·여행은 비행기와 똑같이)
+const tripCfg = () => { const c = { ...TRIP_DEF, ...((S.settings && S.settings.trip) || {}) }; if ((c.icons || []).includes('plane')) c.icons = [...new Set([...c.icons, 'trip', 'travel'])]; return c; };
 function tripDay(day) {
   const c = tripCfg(); if (!c.on || !(c.icons || []).length) return false;
   const set = new Set(c.icons);
