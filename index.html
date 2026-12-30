@@ -7922,6 +7922,8 @@ function multiAdd(raw) {
   let t = normalizeCmd(String(raw || '')).replace(/\s+/g, ' ').trim();
   // "일정추가 ○/○ 10시 A 11시 B": the verb said first → same as said last
   { const HEAD = /^(?:(?:일정|스케줄)\s*(?:추가|등록)|추가|등록)(?:\s*해\s*줘|\s*해|\s*하기)?\s*[:：,]?\s+(?=\S)/; if (HEAD.test(t) && !MA_TAIL.test(t)) t = t.replace(HEAD, '') + ' 추가'; }
+  // "○월 ○일 오후 대청소"(넣는 말 없이 날 + 때 + 이름): 그 때의 빈 곳에 1시간 (parseCommand가 오후 전체로 잡던 것)
+  if (!MA_TAIL.test(t) && /^(\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|내일|모레|글피|(?:다음\s*주|이번\s*주)\s*[월화수목금토일]요일)\s*(?:에\s*)?(오전|오후|저녁|아침)\s+[가-힣A-Za-z]{2,}(?:\s+[가-힣A-Za-z]{1,})?$/.test(t) && !/(일정|약속|스케줄|뭐|있|어때|날씨|빈|시간|회의록|[?？])\s*$/.test(t)) t += ' 추가';
   if (!MA_TAIL.test(t) || /[?？]\s*$/.test(t)) return null;
   if (/옮겨|바꿔|변경|수정|취소|지워|지우|삭제|미뤄|당겨|늦춰|루틴|매주|매일|평일|매월|할\s*일|보관함|준비물|사야|부터|까지|~|빈\s*시간|가능한\s*시간|불가|전에\s*\d|\d\s*분|\d\s*시간/.test(t)) return null;
   t = t.replace(MA_TAIL, '').trim();
@@ -8439,6 +8441,7 @@ async function asHandle(text) {
     if (odd.length && odd[0].bl) { const x = odd[0]; return asSay(`"${x.title}"는 보관함에 있는 할 일 이름이에요${isDate(x.date) ? `(${fmtShort(x.date)}까지)` : ''}. 예전에 "틀렸어"라고 하신 말이 잘못 들어간 것 같아요. 필요 없으면 아래 "했어"를 눌러 주세요.`, `<div class="row"><button class="btn small primary" type="button" data-act="blDone" data-id="${esc(x.bl)}">했어</button></div>`), true; }
     if (odd.length) { const x = odd[0], acts = cleanActions([{ type: 'delete', ref: x.ref }]);
       return asSay(`"${x.title}"는 ${x.task ? '할 일' : '일정'} 이름이에요${isDate(x.date) ? `(${fmtShort(x.date)})` : ''}. 예전에 "틀렸어"라고 하신 말이 잘못 들어간 것 같아요.${acts.length ? ' 필요 없으면 아래에서 실행을 눌러 지워 주세요.' : ''}`, acts.length ? asCard(acts) : '', !!acts.length), true; }
+    if (!/^뭐가틀렸/.test(t)) return asSay('지금은 "틀렸어"라는 이름의 일정이나 할 일이 없어요(이미 지웠거나 정리된 것 같아요). 제 답이 틀렸을 때는 "틀렸어. 원하는 답"처럼 말씀해 주시면 그대로 배울게요.'), true;
     if (/^뭐가틀렸/.test(t)) { const prev = [...AS.log].reverse().find((m, i) => i > 0 && m.who === 'ai'); return asSay(prev ? '제 답이 틀렸다는 뜻이 아니라면 다시 물어봐 주세요. 제 답이 틀렸으면 "틀렸어. 원하는 답"처럼 말씀해 주시면 그대로 배울게요.' : '무엇이 틀렸는지 잘 모르겠어요. 다시 물어봐 주세요.'), true; }
   }
   { const m = text.match(/^\s*틀렸(?:어요|어|다|네|습니다|잖아|는데)?(?=[\s.!,…~:：]|$)\s*[.!,…~:：]*\s*(.*)$/s);
@@ -8525,6 +8528,7 @@ async function asHandle(text) {
   if (!act && /뉴스|속보|헤드라인|기사/.test(t)) return asNews(/속보/.test(t) ? 5 : 5);
   if (!act && /출장|여행|비행기|항공편|공항|숙소|환율/.test(t) && !/추가|넣어|등록|잡아|지워|삭제/.test(t)) return tripAsk(t);
   // "다음 주 화요일 일정 뭐 있어", "이번 주 목요일 일정": that one day, not the whole week
+  if (!act && /^(다음주|이번주|담주)[월화수목금토일]요일(오전|오후|아침|저녁|낮|밤)(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일|바빠|바쁘|바쁜가|바쁠까|한가|어때)/.test(t) && !/(빈시간|비어|날씨|넣어|추가|잡아|옮겨|취소|지워)/.test(t)) { const d = dayOf(text); if (d) return asDaysSay([d], '', partOf(t)); }
   if (!act && /^(다음주|이번주|담주)[월화수목금토일]요일(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일|바빠|바쁘|바쁜가|바쁠까|한가|어때)/.test(t) && !/(빈시간|비어|날씨|넣어|추가|잡아|옮겨|취소|지워)/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === todayStr()); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} 일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html); } }
   if (!act && /다음주|이번주(일정|계획|브리핑|어때|뭐)?$|주간(정리|브리핑|요약)?|한주/.test(t) && !/빈시간|비는시간|비어|한가|시간(이)?(언제)?(되|돼|비|나|있|괜찮)/.test(t) && !/^(다음주|이번주|담주)[월화수목금토일]요일(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일)/.test(t)) { if (/주간정리|지난주|이번주정리/.test(t)) { const w = asWeekly(false); asSay(w.text, w.html); } return asWeekNarr(/다음주|주간|한주/.test(t) || (new Date().getDay() >= 5 && !/이번주/.test(t))); }
   if (!act && /브리핑|일정|스케줄|뭐있|알려|요약|어때/.test(t)) return asBrief(range);
@@ -9639,13 +9643,22 @@ async function asLocal(text, t, act) {
     if (d && !rest) { asCtxSet({ day: d, title: '' }); const full = `${parse(d).getMonth() + 1}월 ${parse(d).getDate()}일 ${WD[parse(d).getDay()]}요일이에요.`, w = (text.match(DAYWORD) || [])[0] || ''; return asSay(/\d/.test(w) ? full : `${jo(w.trim(), '은', '는')} ${full}`), true; }
   }
   // the week as a whole: "이번 주 제일 바쁜 날", "이번 주 중요한 거"
-  if (!act && /(이번|다음|담)주/.test(t) && /(바쁜|바빠|빡빡|한가한|널널한|여유로운)[가-힣]*날|언제(가)?(제일|가장)?(바빠|바쁘|한가)|중요한?(거|것|일정|회의|일)/.test(t)) {
+  // "요즘 바빠?", "요새 많이 바빠?": the next 7 days at a glance
+  if (!act && /^(요즘|요새|최근)(에)?(많이|좀|너무)?(바빠|바쁘|바쁜가|바쁘나|바쁠까|정신없|일정많|빡빡)/.test(t) && !/(넣|추가|잡아|옮겨|취소)/.test(t)) {
+    const all = [...Array(7)].map((_, i) => addDays(todayStr(), i)).map(d => ({ d, rows: asDayList(d, d === todayStr()) })), n = all.reduce((a, x) => a + x.rows.length, 0);
+    if (!n) return asSay('앞으로 일주일은 잡힌 일정이 없어서 여유 있어요.'), true;
+    const best = all.slice().sort((a, b) => b.rows.length - a.rows.length)[0], free = all.filter(x => !x.rows.length && ![0, 6].includes(parse(x.d).getDay()));
+    asCtxSet({ day: best.d, title: '' });
+    return asSay(`앞으로 일주일 일정은 ${n}개예요. ${n >= 10 ? '좀 바쁜 편이에요. ' : n <= 3 ? '여유 있는 편이에요. ' : ''}가장 바쁜 날은 ${dayLab(best.d)}(${best.rows.length}개)${free.length ? `이고, 평일 중 ${free.slice(0, 3).map(x => dayLab(x.d)).join(', ')}은 비어 있어요` : '이에요'}.`, asListHtml(best.rows)), true;
+  }
+  if (!act && /(이번|다음|담)주/.test(t) && /(바쁜|바빠|빡빡|한가한|널널한|여유로운)[가-힣]*날|언제(가)?(제일|가장)?(바빠|바쁘|한가)|언제(쯤)?(쉬어|쉴|쉬나|쉬지|쉬면|놀아|놀수|놀까|한가|여유)|중요한?(거|것|일정|회의|일)/.test(t)) {
     const nxt = /(다음|담)주/.test(t), mon = addDays(todayStr(), -((parse(todayStr()).getDay() + 6) % 7) + (nxt ? 7 : 0)), days = [...Array(7)].map((_, i) => addDays(mon, i)).filter(d => d >= todayStr()), wk = nxt ? '다음 주' : '이번 주';
     const all = days.map(d => ({ d, rows: asDayList(d, d === todayStr()) }));
     if (/중요/.test(t)) { const im = all.flatMap(x => x.rows.filter(r => r.imp || r.due).map(r => ({ ...r, d: x.d })));
       asCtxSet({ day: im.length ? im[0].d : '', title: im.length === 1 ? im[0].title : '' });
       return asSay(im.length ? `${wk} ${nxt ? '' : '남은 '}중요한 일정은 ${im.length}개예요. ${im.slice(0, 5).map(r => `${dayLab(r.d)} ${asLine(r).replace(/, 중요$/, '')}`).join(', ')}.` : `${wk}에는 중요로 표시된 일정이나 마감이 없어요.`, im.length ? `<ul class="aslist">${im.map(r => `<li><b>${esc(fmtShort(r.d))}${r.s >= 0 ? ' ' + fromMin(r.s) : ''}</b><span>${esc(r.title)}</span></li>`).join('')}</ul>` : ''), true; }
-    const free = /한가|널널|여유/.test(t), pool = free ? all.filter(x => ![0, 6].includes(parse(x.d).getDay())) : all, best = (pool.length ? pool : all).slice().sort((a, b) => (free ? 1 : -1) * (a.rows.length - b.rows.length))[0];
+    const free = /한가|널널|여유|쉬|쉴|놀/.test(t), pool = free ? all.filter(x => ![0, 6].includes(parse(x.d).getDay())) : all, best = (pool.length ? pool : all).slice().sort((a, b) => (free ? 1 : -1) * (a.rows.length - b.rows.length))[0];
+    if (/쉬|쉴|놀/.test(t)) { const em = all.filter(x => !x.rows.length); if (em.length) { asCtxSet({ day: em[0].d, title: '' }); return asSay(`${wk}${nxt ? '에' : ' 남은 날 중'} ${em.map(x => dayLab(x.d)).join(', ')}이 비어 있어요. 그날은 잡힌 일정이 없어요.`), true; } }
     if (!free && !best.rows.length) return asSay(`${wk}에는 ${nxt ? '' : '남은 '}일정이 없어서 바쁜 날이 없어요.`), true;
     asCtxSet({ day: best.d, title: '' });
     return asSay(`${wk}에서 가장 ${free ? '한가한' : '바쁜'} 날은 ${jo(dayLab(best.d), '이에요', '예요')}. ${best.rows.length ? `일정이 ${best.rows.length}개예요. ${best.rows.slice(0, 5).map(asLine).join(', ')}.` : '잡힌 일정이 없어요.'}`, asListHtml(best.rows)), true;
@@ -10111,6 +10124,15 @@ async function asLocal(text, t, act) {
     const d = dayOf(text) || today, rows = asDayList(d, d === today);
     asCtxSet({ day: d, title: '' });
     { const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} ${d === today ? '남은 ' : ''}일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 ${d === today ? '남은 ' : ''}일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html), true; }
+  }
+  // 이름만 말한 것("학생 면담", "기술회의"): 그 이름(면담·미팅·상담은 같은 말로)의 다가오는 일정을 말함
+  if (!act && /^[가-힣A-Za-z0-9 ]{2,16}$/.test(String(text).trim()) && String(text).trim().split(/\s+/).length <= 3 && !/[다요야어지까니죠네래]$/.test(String(text).trim()) && !/\d|정오|자정|오전|오후|아침|점심|저녁|밤|새벽|오늘|내일|모레|어제|요일|주말|다음|이번|지난/.test(String(text))) {
+    const raw = String(text).trim(), alts = [raw];
+    for (const [a, b] of [['면담', '미팅'], ['미팅', '면담'], ['상담', '미팅'], ['면담', '상담'], ['미팅', '회의']]) if (raw.includes(a)) alts.push(raw.replace(a, b));
+    { const lw = raw.split(/\s+/).pop(); if (lw !== raw && /^(면담|미팅|상담|회의|세미나|강의|수업|약속|모임|회식)$/.test(lw)) alts.push(lw, ...(/면담|상담/.test(lw) ? ['미팅'] : lw === '미팅' ? ['면담'] : [])); }
+    let hits = []; for (const k of alts) { hits = evFind(k, today, addDays(today, 60)); if (hits.length) break; }
+    if (hits.length) { const nm = new Set(hits.map(h => normT(h.title))).size > 1 ? raw : sayTitle(hits[0].title); asCtxSet({ day: hits[0].date, title: hits.length === 1 ? hits[0].title : '' });
+      return asSay(hits.length === 1 ? `${jo(nm, '은', '는')} ${jo(evSay(hits[0]), '이에요', '예요')}.` : `${nm} 일정은 두 달 안에 ${hits.length}번 있어요. ${hits.slice(0, 4).map(h => evSay(h) + (nm === raw ? ' ' + sayTitle(h.title) : '')).join(', ')}.`), true; }
   }
   return false;
 }
