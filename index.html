@@ -9972,6 +9972,14 @@ async function asLocal(text, t, act) {
         if (st === 'done') return asSay(`${jo(x.title, '은', '는')} 이미 완료로 표시돼 있어요.`), true;
         return asSay(`네, ${evSay(x)}에 ${jo(x.title, '이', '가')} 있어요.${(x.o.location || x.o.loc) ? ` 장소는 ${x.o.location || x.o.loc}예요.` : ''}`), true; } }
   }
+  // "오늘 쿠폰 만료 뭐야?": a name and "뭐야" — say the matching items (only when the calendar has them)
+  if (!act && /뭐(야|지|예요|에요|있어|있지)?[?？]*$/.test(t) && !/날씨|기온|비와|눈와|메뉴|준비물|루틴|보관함|메일|뜻|의미/.test(t)) {
+    const d = dayOf(text), kw = kwOf(text.replace(/(은|는|이|가)?\s*뭐\s*(야|지|예요|에요|있어|있지)?[?？\s]*$/, ' '));
+    if (d && !kw && !/일정|스케줄|약속|계획|할일/.test(t)) return asBrief(d), true;   // "내일 뭐야?": that day ("○ 일정 뭐 있어" is answered below)
+    if (kw && normT(kw).length >= 2 && !/^(일정|스케줄|약속|계획|할일|일)$/.test(normT(kw))) { const hits = evFind(kw, d || today, d || addDays(today, 30));
+      if (hits.length) { asCtxSet({ title: hits[0].title, day: hits[0].date }); const ls = hits.slice(0, 3).map(h => `${evSay(h)} ${h.title}`).join(', ');
+        return asSay(`${d ? '' : '앞으로 한 달 안에 '}${jo(ls, '이', '가')} 있어요.`), true; } }
+  }
   // a question about one item: "교수회의 몇 시야?", "송년회 언제야?", "결혼식 어디야?"
   // "공청회 몇 시에 끝나?", "편성 기간 언제 끝나": the item's end (its end time, or the last day of a several-day item)
   const endQ = !act && /(끝나|마치|종료)(나|니|지|요|는|냐|죠|었|ㅂ|는데|는거|는시간|는날|는때|야|시간|일|날)*[?？]*$|끝나는(시간|날|때)|종료(시간|일)|마치는시간/.test(t) && !/(출장|렌트|렌터|여행|루틴|회의록|정산)/.test(t);
@@ -9997,6 +10005,8 @@ async function asLocal(text, t, act) {
           const subj = /까지/.test(t) ? ((text.match(/^\s*(.+?)\s*(?:은|는|이|가)?\s*(?:언제|며칠|몇\s*시|무슨\s*요일)\s*까지/) || [])[1] || kw).replace(/\s+/g, ' ').trim() : x.title;
           return asSay(`${jo(subj, '은', '는')} ${n < 0 ? '지난 ' : ''}${wd}(${rel}${parse(x.date).getMonth() + 1}월 ${parse(x.date).getDate()}일)${x.s != null && x.s >= 0 ? ' ' + sayHM(x.s) : ''}까지예요.${n < 0 ? ' 이미 지났어요.' : ''}`), true; }
         if (/무슨요일|며칠/.test(t)) return asSay(`${jo(x.title, '은', '는')} ${parse(x.date).getMonth() + 1}월 ${parse(x.date).getDate()}일 ${jo(WD[parse(x.date).getDay()] + '요일' + (x.s != null && x.s >= 0 ? ' ' + sayHM(x.s) : ''), '이에요', '예요')}.`), true;
+        // "HSN2027 언제야?" for a several-day item: both ends, not only the first day
+        if (x.o.endDate && x.o.endDate > x.date) return asSay(`${jo(x.title, '은', '는')} ${dayLab(x.date)}${x.s != null && x.s >= 0 ? ' ' + sayHM(x.s) : ''}부터 ${dayLab(x.o.endDate)}까지예요.`), true;
         return asSay(`${jo(x.title, '은', '는')} ${jo(evSay(x), '이에요', '예요')}.${hits.length > 1 ? ` 그 뒤로 ${hits.slice(1, 3).map(evSay).join(', ')}에도 있어요.` : ''}`), true; }
       // not on the calendar but a to-do with a due date: "추천서 언제까지야?" → "수요일(모레, 12월 16일)까지예요"
       { const k = normT(kw), tk = S.tasks.filter(x => !x.done && isDate(x.due) && normT(stripSt(x.title)).includes(k)).sort((a, b) => a.due.localeCompare(b.due))[0];
