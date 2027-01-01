@@ -1538,7 +1538,8 @@ const ICON_RULES = [
   [/서버|시스템|점검|전산|홈페이지|네트워크/, 'server'],
   [/투표|선거/, 'vote'],
   [/어머니|아버지|부모|가족|이사|집안/, 'home'],
-  [/회의|미팅|meeting|협의|논의/i, '회의'],
+  // 주총·총회도 회의 (이장님 1-1: "주총이라는 말은 그냥 회의라고 해")
+  [/회의|미팅|meeting|협의|논의|주총|총회/i, '회의'],
   [/행사|축제|전시|개막|기념식/, '행사'],
   [/마감|deadline|기한/i, '마감']
 ];
@@ -7712,7 +7713,11 @@ function asVoiceHtml() {
 // 이장님 1-1: "같은 말 두번 하지마" — the same words right after themselves (nothing said in between) are shown once
 function asDedup(v) { return v.filter((m, i) => { if (m.who !== 'ai' || m.html) return true; const before = v.slice(0, i), lastMe = before.map(o => o.who).lastIndexOf('me');
   return !before.some((o, k) => o.who === 'ai' && !o.html && o.text === m.text && (k > lastMe || Math.abs((o.at || 0) - (m.at || 0)) < 10 * 60000)); }); }
+// 비서가 바꿔 말하는 낱말: "○○ 임시주총" → "○○ 회의" (이장님 1-1: "주총이라는 말은 그냥 회의라고 해")
+const SAY_JO = { 은: '는', 이: '가', 을: '를', 과: '와', 이에요: '예요', 이고: '고', 으로: '로', 이랑: '랑', 이나: '나' };
+const sayWords = s => typeof s === 'string' ? s.replace(/(\s?)(?:임시|정기)?\s*(?:주주\s*총회|주총)(이에요|이고|으로|이랑|이나|은|이|을|과)?(?![가-힣])/g, (m, sp, j) => sp + '회의' + (j ? SAY_JO[j] : '')).replace(/(?:임시|정기)?(?:주주\s*총회|주총)/g, '회의') : s;
 function asSay(text, html, speak) {
+  text = sayWords(text);
   const last = AS.log[AS.log.length - 1];
   if (last && last.who === 'ai' && last.text === text && (last.html || '') === (html || '')) { asRenderLog(); return; }
   AS.log.push({ who: 'ai', text, html: html || '', at: Date.now() });
@@ -8534,7 +8539,8 @@ async function asHandle(text) {
   if (!act && /출장|여행|비행기|항공편|공항|숙소|환율/.test(t) && !/추가|넣어|등록|잡아|지워|삭제/.test(t)) return tripAsk(t);
   // "다음 주 화요일 일정 뭐 있어", "이번 주 목요일 일정": that one day, not the whole week
   if (!act && /^(다음주|이번주|담주)[월화수목금토일]요일(오전|오후|아침|저녁|낮|밤)(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일|바빠|바쁘|바쁜가|바쁠까|한가|어때)/.test(t) && !/(빈시간|비어|날씨|넣어|추가|잡아|옮겨|취소|지워)/.test(t)) { const d = dayOf(text); if (d) return asDaysSay([d], '', partOf(t)); }
-  if (!act && /^(다음주|이번주|담주)[월화수목금토일]요일(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일|바빠|바쁘|바쁜가|바쁠까|한가|어때)/.test(t) && !/(빈시간|비어|날씨|넣어|추가|잡아|옮겨|취소|지워)/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === todayStr()); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} 일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html); } }
+  // "수요일 바빠?"(주 없이 요일만 + 바빠·한가): 가까운 그 요일 하루
+  if (!act && /^(?:(다음주|이번주|담주)[월화수목금토일]요일(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일|바빠|바쁘|바쁜가|바쁠까|한가|어때)|[월화수목금토일]요일(에|에는|은|는)?(바빠|바쁘|바쁜가|바쁠까|한가|널널))/.test(t) && !/(빈시간|비어|날씨|넣어|추가|잡아|옮겨|취소|지워)/.test(t)) { const d = dayOf(text); if (d) { const rows = asDayList(d, d === todayStr()); asCtxSet({ day: d, title: '' }); const du = asDuesSay(d, rows); return asSay((rows.length ? `${dayLab(d)} 일정은 ${rows.length}개예요. ${rows.slice(0, 6).map(asLine).join(', ')}.` : `${dayLab(d)}은 일정이 없어요.`) + (du.say ? ' ' + du.say : ''), asListHtml(rows) + du.html); } }
   if (!act && /다음주|이번주(일정|계획|브리핑|어때|뭐)?$|주간(정리|브리핑|요약)?|한주/.test(t) && !/빈시간|비는시간|비어|한가|시간(이)?(언제)?(되|돼|비|나|있|괜찮)/.test(t) && !/^(다음주|이번주|담주)[월화수목금토일]요일(에|에는|은|는)?(일정|스케줄|약속|뭐|무슨일)/.test(t)) { if (/주간정리|지난주|이번주정리/.test(t)) { const w = asWeekly(false); asSay(w.text, w.html); } return asWeekNarr(/다음주|주간|한주/.test(t) || (new Date().getDay() >= 5 && !/이번주/.test(t))); }
   if (!act && /브리핑|일정|스케줄|뭐있|알려|요약|어때/.test(t)) return asBrief(range);
   asCommand(text);
@@ -9674,7 +9680,7 @@ async function asLocal(text, t, act) {
     const kw = kwOf(text.replace(/몇\s*(개|건|번|차례)[가-힣]*|얼마나\s*(있|많)[가-힣]*|(이번|다음|담|금)\s*주|일주일/g, ' ')).replace(/(^|\s)(일정|스케줄|약속)(이|은|는)?(?=\s|$)/g, ' ').trim();
     if ((d || wk) && kw.length >= 2) {
       const td = todayStr(), mon = addDays(td, -((parse(td).getDay() + 6) % 7) + (wk === 'n' ? 7 : 0)), days = wk ? [...Array(7)].map((_, i) => addDays(mon, i)).filter(x => x >= td) : [d];
-      const meet = /^(회의|미팅|면담|모임)$/.test(kw), re = meet ? /회의|미팅|면담|세미나|공청회|간담회|위원회|meeting|zoom|줌|협의|워크숍|워크샵/i : null, k = normT(kw);
+      const meet = /^(회의|미팅|면담|모임)$/.test(kw), re = meet ? /회의|미팅|면담|세미나|공청회|간담회|위원회|주총|총회|meeting|zoom|줌|협의|워크숍|워크샵/i : null, k = normT(kw);
       const hit = days.flatMap(day => asDayList(day, false).filter(r => re ? re.test(r.title) : normT(r.title).includes(k)).map(r => ({ ...r, d: day })));
       const lab = wk ? (wk === 'n' ? '다음 주' : '이번 주') : dayLab(d);
       asCtxSet({ day: hit.length ? hit[0].d : (d || ''), title: hit.length === 1 ? hit[0].title : '' });
@@ -10143,7 +10149,7 @@ async function asLocal(text, t, act) {
   // 이름만 말한 것("학생 면담", "기술회의"): 그 이름(면담·미팅·상담은 같은 말로)의 다가오는 일정을 말함
   if (!act && /^[가-힣A-Za-z0-9 ]{2,16}$/.test(String(text).trim()) && String(text).trim().split(/\s+/).length <= 3 && !/[다요야어지까니죠네래]$/.test(String(text).trim()) && !/\d|정오|자정|오전|오후|아침|점심|저녁|밤|새벽|오늘|내일|모레|어제|요일|주말|다음|이번|지난/.test(String(text))) {
     const raw = String(text).trim(), alts = [raw];
-    for (const [a, b] of [['면담', '미팅'], ['미팅', '면담'], ['상담', '미팅'], ['면담', '상담'], ['미팅', '회의']]) if (raw.includes(a)) alts.push(raw.replace(a, b));
+    for (const [a, b] of [['면담', '미팅'], ['미팅', '면담'], ['상담', '미팅'], ['면담', '상담'], ['미팅', '회의'], ['회의', '주총'], ['주총', '회의']]) if (raw.includes(a)) alts.push(raw.replace(a, b));
     { const lw = raw.split(/\s+/).pop(); if (lw !== raw && /^(면담|미팅|상담|회의|세미나|강의|수업|약속|모임|회식)$/.test(lw)) alts.push(lw, ...(/면담|상담/.test(lw) ? ['미팅'] : lw === '미팅' ? ['면담'] : [])); }
     let hits = []; for (const k of alts) { hits = evFind(k, today, addDays(today, 60)); if (hits.length) break; }
     if (hits.length) { const nm = new Set(hits.map(h => normT(h.title))).size > 1 ? raw : sayTitle(hits[0].title); asCtxSet({ day: hits[0].date, title: hits.length === 1 ? hits[0].title : '' });
@@ -11296,7 +11302,7 @@ function sayTitle(title) {
   const learnt = (typeof aiRules === 'function' ? aiRules() : []).find(x => x.type === 'say' && x.k === t);
   if (learnt) return learnt.v;
   if (/[a-z]{3}/i.test(t) && (t.match(/[가-힣]/g) || []).length < 2 && t.length > 14) SAY_ASK.add(t);
-  return t;
+  return sayWords(t);
 }
 const SAY_ASK = new Set();
 // English titles met in a briefing: Gemini turns them into spoken Korean once, for every later briefing
