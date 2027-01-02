@@ -1319,6 +1319,7 @@ button.hw{cursor:pointer}button.hw:hover{border-color:var(--accent)}
         <button class="iconbtn" data-act="openFinder" data-ok="finder" draggable="true" type="button"><span data-ic="search"></span>빈 시간 찾기</button>
         <button class="iconbtn" data-act="openBusy" data-ok="busy" draggable="true" type="button"><span data-ic="lock"></span>불가 시간</button>
         <button class="iconbtn" id="gemBtn" data-act="gemDockOpen" data-ok="gemini" draggable="true" type="button" hidden title="Gemini 창 열기/닫기"><span data-ic="spark"></span>Gemini</button>
+        <button class="iconbtn" id="geoBtn" data-act="geoRefresh" data-ok="geo" draggable="true" type="button" hidden title="누르면 지금 위치를 읽어요"><span data-ic="pin"></span><span class="geolab">위치 업데이트</span></button>
         <button class="iconbtn" data-act="settings" data-ok="settings" draggable="true" type="button"><span data-ic="gear"></span>설정</button>
       </div>
   </div>
@@ -8828,6 +8829,8 @@ function tmSet(on, quiet, auto) {
   const key = tr && tr.start <= addDays(t, 1) && tr.end >= t ? tr.key : tr && !auto ? tr.key : 'day:' + t;
   shSet('tripMode', on ? { on: 1, key, at: Date.now(), ...(auto ? { auto: 1 } : {}) } : { on: 0, at: Date.now(), offKey: old.key || '' });
   tmApply(); try { if (AS.open) renderAssist(); } catch {}
+  // 출장모드로 바꿀 때는 위치를 새로 읽음(12시간 기억과 상관없이) — 길찾기·근처·현지 날씨가 지금 계신 곳 기준이 되게 (이장님 1-2)
+  if (on && !old.on && !devIsPC() && navigator.geolocation) { if (!LAY.geoOn) { LAY.geoOn = true; saveLayout(); } geoNow(true).catch(() => {}); }
   if (quiet) return;
   if (on) {
     const c = tr ? tmClock(tr) : null;
@@ -11630,11 +11633,32 @@ Object.assign(PH, {
    location (if allowed) is matched against the saved 학교/집 points. "여기가 집이야" / "여기가 학교야" saves them. */
 const RT_GO = /검도|운동|헬스|수영|요가|필라테스|테니스|골프|등산|산책|조깅|러닝|탁구|배드민턴|축구|농구|볼링|도장|교회|성당|절|학원|병원|치료|레슨/;
 const devIsPC = () => !/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
-const GEO = { at: 0, pos: null, busy: false };
-function geoNow() {
+/* 위치는 12시간 동안 이 기기에 기억해 두고 다시 묻지 않음 — 아이폰 Safari는 위치를 읽을 때마다 허락 창을 띄우기 때문 (이장님 1-2).
+   다시 읽는 때: 12시간이 지났을 때, 출장모드로 바꿀 때, "📍 위치 업데이트" 버튼, "여기가 집이야". */
+const GEO_TTL = 12 * 3600000;
+const GEO = (() => { try { const c = JSON.parse(localStorage.getItem('dashGeoLast') || 'null'); if (c && c.lat != null && c.at) return { at: c.at, pos: { lat: c.lat, lng: c.lng, acc: c.acc }, busy: false }; } catch {} return { at: 0, pos: null, busy: false }; })();
+function geoNow(force) {
   if (!navigator.geolocation || !LAY.geoOn) return Promise.resolve(null);
-  if (GEO.pos && Date.now() - GEO.at < 10 * 60000) return Promise.resolve(GEO.pos);
-  return new Promise(res => { try { navigator.geolocation.getCurrentPosition(p => { GEO.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; GEO.at = Date.now(); res(GEO.pos); }, () => res(null), { maximumAge: 600000, timeout: 8000 }); } catch { res(null); } });
+  if (!force && GEO.pos && GEO.at && Date.now() - GEO.at < GEO_TTL) return Promise.resolve(GEO.pos);
+  return new Promise(res => { try { navigator.geolocation.getCurrentPosition(p => { GEO.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; GEO.at = Date.now();
+    try { localStorage.setItem('dashGeoLast', JSON.stringify({ ...GEO.pos, at: GEO.at })); } catch {} geoBtnSync(); res(GEO.pos); }, () => res(GEO.pos && GEO.at ? GEO.pos : null), { maximumAge: force ? 0 : 600000, timeout: force ? 15000 : 8000 }); } catch { res(null); } });
+}
+// the "📍 위치 업데이트" tool button: only on a phone or tablet; shows when the location was last read
+function geoBtnSync() {
+  const b = document.getElementById('geoBtn'); if (!b) return;
+  b.hidden = devIsPC() || !navigator.geolocation;
+  const t = GEO.at ? new Date(GEO.at) : null, lab = b.querySelector('.geolab');
+  if (lab) lab.textContent = t ? `위치 ${todayStr() === ymd(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate() + ' '}${pad(t.getHours())}:${pad(t.getMinutes())}` : '위치 업데이트';
+  b.title = t ? '마지막으로 위치를 읽은 때 · 누르면 지금 위치로 업데이트' : '누르면 지금 위치를 읽어요';
+}
+async function geoRefresh(say) {
+  if (!navigator.geolocation) { toast('이 기기에서는 위치를 쓸 수 없어요.'); return null; }
+  if (!LAY.geoOn) { LAY.geoOn = true; saveLayout(); }
+  const old = GEO.at, p = await geoNow(true).catch(() => null), ok = p && GEO.at !== old;
+  geoBtnSync();
+  const msg = ok ? '지금 위치로 업데이트했어요. 날씨와 루틴 알림에 씁니다. 12시간 동안은 다시 묻지 않아요.' : '위치를 못 받았어요. 아이폰 설정 → 앱 → Safari → 위치에서 허용해 주세요.';
+  if (say) asSay(msg); else toast(msg);
+  return ok ? p : null;
 }
 const geoKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dg = r(b.lng - a.lng); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const PLACE_DEF = { school: { lat: 37.4508, lng: 126.6572 } }; // 인하대학교
@@ -12945,6 +12969,7 @@ document.addEventListener('click', async ev0 => {
       case 'importData': return $('importFile').click();
       case 'signOut': if (G.token && gisLoaded()) google.accounts.oauth2.revoke(G.token, () => {}); G.token = null; G.exp = 0; G.events = []; G.storedAt = 0; G.changedAt = 0; gCacheClear(); DRIVE.fileId = null; DRIVE.remoteMod = null; renderAll(); toast('구글 연결을 해제했습니다. 데이터는 드라이브와 이 브라우저에 남아 있습니다.'); return;
       case 'openFinder': UI.dlg = 'finder'; return openFinder(el.dataset.ctx || null);
+      case 'geoRefresh': { el.disabled = true; await geoRefresh(false); el.disabled = false; return; }
       case 'slotTog': { const k = el.dataset.k; UI.finder.sel.has(k) ? UI.finder.sel.delete(k) : UI.finder.sel.add(k); return renderFinder(); }
       case 'slotCopy': {
         const txt = selLines().join('\n'); if (!txt) return toast('시간을 하나 이상 골라 주세요.');
@@ -13388,6 +13413,7 @@ setInterval(() => { renderHeader(); if (UI.selDay === todayStr()) renderDay(fals
 
 /* ---------- boot ---------- */
 applyOrder(document.querySelector('.tools'), 'tools');
+try { geoBtnSync(); } catch {}
 applySecOrder();
 loadLocal();
 try { if (lst('asLog').length || lst('asKV').length) listsAdopt(new Set(['asLog', 'asKV'])); else if (AS.log.length) asLogSave(); } catch (e) { console.warn('asLog load', e); }
